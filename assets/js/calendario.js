@@ -4374,26 +4374,46 @@ function renderAdminWeeklyGrid() {
                 </div>
             `;
         } else {
-            const availableTimesForDay = generateTimeSlots(window.businessWebConfig?.hora_apertura, window.businessWebConfig?.hora_cierre, interval, dateString, isTodosProf ? null : adminWeeklySelectedProf);
+            const baseTimesForDay = generateTimeSlots(window.businessWebConfig?.hora_apertura, window.businessWebConfig?.hora_cierre, interval, dateString, isTodosProf ? null : adminWeeklySelectedProf);
+            // Asegurar que TODOS los turnos existentes del día (incluyendo pendientes vencidos o de otros servicios/horarios)
+            // siempre tengan su bloque visible en la grilla y nunca queden ocultos
+            const mergedTimesSet = new Set(baseTimesForDay);
+            dayAptsParsed.forEach(a => {
+                if (a && a._rawHora && /^\d{2}:\d{2}$/.test(a._rawHora)) {
+                    mergedTimesSet.add(a._rawHora);
+                }
+            });
+            const availableTimesForDay = Array.from(mergedTimesSet).sort((a, b) => a.localeCompare(b));
+            const renderedAptIds = new Set();
             
-            availableTimesForDay.forEach(time => {
-                if (window.isTimeInBreak(time, dateString)) return;
+            availableTimesForDay.forEach((time, timeIdx) => {
+                const hasExactAptAtTime = dayAptsParsed.some(a => a._rawHora === time);
+                if (!hasExactAptAtTime && window.isTimeInBreak(time, dateString)) return;
                 
                 const [sh, sm] = time.split(':').map(Number);
                 const slotStartMins = sh * 60 + sm;
-                const slotEndMins = slotStartMins + interval;
+                const nextTimeStr = availableTimesForDay[timeIdx + 1];
+                let slotEndMins = slotStartMins + interval;
+                if (nextTimeStr) {
+                    const [nh, nm] = nextTimeStr.split(':').map(Number);
+                    const nextMins = nh * 60 + nm;
+                    if (nextMins > slotStartMins && nextMins < slotEndMins) {
+                        slotEndMins = nextMins;
+                    }
+                }
                 const slotDate = new Date(date.getFullYear(), date.getMonth(), date.getDate(), sh, sm, 0, 0);
                 const isPastSlot = isPast || (isToday && slotDate.getTime() <= now.getTime());
                 
                 // 1. Turnos que inician en este horario (ordenados por quién reservó primero: created_at ASC, id ASC)
                 const startingApts = dayAptsParsed
-                    .filter(a => a._rawHora === time || (a._startMins >= slotStartMins && a._startMins < slotEndMins))
+                    .filter(a => !renderedAptIds.has(String(a.id)) && (a._rawHora === time || (a._startMins >= slotStartMins && a._startMins < slotEndMins)))
                     .sort((a, b) => {
                         const ta = a.created_at ? new Date(String(a.created_at).replace(/-/g, '/')).getTime() : 0;
                         const tb = b.created_at ? new Date(String(b.created_at).replace(/-/g, '/')).getTime() : 0;
                         if (ta !== tb) return ta - tb;
                         return (parseInt(a.id, 10) || 0) - (parseInt(b.id, 10) || 0);
                     });
+                startingApts.forEach(a => renderedAptIds.add(String(a.id)));
                 
                 // 2. Turnos en curso (iniciaron antes y continúan en este tramo)
                 const ongoingApts = dayAptsParsed.filter(a => a._startMins < slotStartMins && a._endMins > slotStartMins);
@@ -4407,17 +4427,20 @@ function renderAdminWeeklyGrid() {
                     const isAnyBlock = startingApts.every(a => a.estado === 'bloqueado');
                     const pendingInSlot = startingApts.filter(a => a.estado === 'pendiente');
                     const isAnyPend = pendingInSlot.length > 0;
+                    const isExpiredPendingSlot = isPastSlot && isAnyPend && startingApts.every(a => a.estado === 'pendiente');
                     
-                    let bgClass = isPast 
-                        ? 'bg-slate-100/90 dark:bg-slate-800/90 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300' 
-                        : (isAnyBlock 
-                            ? 'bg-rose-50/90 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800 text-rose-900 dark:text-rose-200' 
-                            : (isAnyPend 
-                                ? 'bg-amber-50/90 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200' 
-                                : 'bg-sky-50/90 dark:bg-sky-950/40 border-sky-300 dark:border-sky-800 text-sky-900 dark:text-sky-200'));
+                    let bgClass = isExpiredPendingSlot
+                        ? 'bg-slate-100/95 dark:bg-slate-800/90 border-rose-300/90 dark:border-rose-800/70 text-slate-700 dark:text-slate-300'
+                        : (isPastSlot 
+                            ? 'bg-slate-100/90 dark:bg-slate-800/90 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300' 
+                            : (isAnyBlock 
+                                ? 'bg-rose-50/90 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800 text-rose-900 dark:text-rose-200' 
+                                : (isAnyPend 
+                                    ? 'bg-amber-50/90 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200' 
+                                    : 'bg-sky-50/90 dark:bg-sky-950/40 border-sky-300 dark:border-sky-800 text-sky-900 dark:text-sky-200')));
 
-                    slot.className = `p-2 text-left rounded-xl border transition-all shadow-xs cursor-pointer hover:shadow-md hover:scale-[1.01] ${bgClass} w-full`;
-                    const queueTriggerHtml = (effectiveIsAdmin && isAnyPend)
+                    slot.className = `p-2.5 text-left rounded-xl border transition-all shadow-xs cursor-pointer hover:shadow-md hover:scale-[1.01] ${bgClass} w-full`;
+                    const queueTriggerHtml = (effectiveIsAdmin && isAnyPend && !isPastSlot)
                         ? `<button type="button" onclick="event.stopPropagation(); window.openWeeklySlotQueuePanel('${dateString}', '${time}')" class="text-[9px] font-black px-1.5 py-0.5 rounded-md bg-amber-500 hover:bg-amber-600 text-white transition-colors cursor-pointer" title="Ver solicitudes pendientes por orden de llegada">${pendingInSlot.length > 1 ? `Cola (${pendingInSlot.length})` : 'Ver cola'}</button>`
                         : '';
                     slot.innerHTML = `<div class="font-extrabold text-[11px] mb-1 flex justify-between items-center gap-1"><span class="font-black">${time} hs</span>${queueTriggerHtml}</div>`;
@@ -4426,9 +4449,10 @@ function renderAdminWeeklyGrid() {
                     startingApts.forEach(apt => {
                         const isB = apt.estado === 'bloqueado';
                         const isP = apt.estado === 'pendiente';
+                        const isExpiredPend = isP && isPastSlot;
                         if (isP) pendOrderCounter++;
                         const pendOrderBadge = (isP && pendingInSlot.length > 1)
-                            ? `<span class="text-[8px] font-black px-1 py-0.2 rounded bg-amber-500 text-white shrink-0">#${pendOrderCounter}</span>`
+                            ? `<span class="text-[8px] font-black px-1 py-0.2 rounded ${isExpiredPend ? 'bg-slate-400' : 'bg-amber-500'} text-white shrink-0">#${pendOrderCounter}</span>`
                             : '';
                         const isAttended = typeof window.isTurnoAsistido === 'function' ? window.isTurnoAsistido(apt) : (parseInt(apt.asistio) === 1 || apt.asistio === 'si' || apt.asistio === true || apt.estado === 'atendido');
                         const isNoAsistio = parseInt(apt.no_asistio) === 1 || apt.no_asistio === 'si' || apt.no_asistio === true;
@@ -4440,9 +4464,11 @@ function renderAdminWeeklyGrid() {
                                 ? '<span class="text-[8px] font-black uppercase px-1.5 py-0.2 rounded-md bg-emerald-200 dark:bg-emerald-900 text-emerald-900 dark:text-emerald-200 shrink-0">✓ Asistió</span>'
                                 : (isNoAsistio
                                     ? '<span class="text-[8px] font-black uppercase px-1.5 py-0.2 rounded-md bg-rose-200 dark:bg-rose-900 text-rose-900 dark:text-rose-200 shrink-0">✕ No Asistió</span>'
-                                    : (isP
-                                        ? '<span class="text-[8px] font-black uppercase px-1.5 py-0.2 rounded-md bg-amber-200 dark:bg-amber-900 text-amber-900 dark:text-amber-200 shrink-0">⏳ Pendiente</span>'
-                                        : '<span class="text-[8px] font-black uppercase px-1.5 py-0.2 rounded-md bg-sky-200 dark:bg-sky-900 text-sky-900 dark:text-sky-200 shrink-0">✅ Reservado</span>')));
+                                    : (isExpiredPend
+                                        ? '<span class="text-[8px] font-black uppercase px-1.5 py-0.2 rounded-md bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800 shrink-0">⌛ Vencido</span>'
+                                        : (isP
+                                            ? '<span class="text-[8px] font-black uppercase px-1.5 py-0.2 rounded-md bg-amber-200 dark:bg-amber-900 text-amber-900 dark:text-amber-200 shrink-0">⏳ Pendiente</span>'
+                                            : '<span class="text-[8px] font-black uppercase px-1.5 py-0.2 rounded-md bg-sky-200 dark:bg-sky-900 text-sky-900 dark:text-sky-200 shrink-0">✅ Reservado</span>'))));
 
                         const divApt = document.createElement('div');
                         divApt.id = 'turno-' + apt.id;
@@ -4451,7 +4477,7 @@ function renderAdminWeeklyGrid() {
                         
                         if (effectiveIsAdmin && !isB) {
                             divApt.draggable = true;
-                            divApt.title = "Haz clic para editar, cobrar, marcar asistencia o cancelar turno";
+                            divApt.title = isExpiredPend ? "Turno pendiente vencido sin confirmar. Haz clic para ver detalles o enviarlo a papelera." : "Haz clic para editar, cobrar, marcar asistencia o cancelar turno";
                             divApt.addEventListener('dragstart', (e) => {
                                 e.stopPropagation();
                                 e.dataTransfer.setData('text/plain', apt.id);
@@ -4463,16 +4489,26 @@ function renderAdminWeeklyGrid() {
                         const profBadge = (isTodosProf && apt.profesional) ? `<span class="text-[8px] font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-1 py-0.2 rounded border border-slate-200 dark:border-slate-700 ml-1">👤 ${apt.profesional}</span>` : '';
                         const durText = apt._dur ? `<span class="text-[8px] opacity-75 font-semibold">(${apt._dur}m)</span>` : '';
                         
-                        const quickPendingActions = (effectiveIsAdmin && isP && !isPast && !isB) ? `
-                            <div class="flex items-center gap-1 mt-1.5 pt-1 border-t border-amber-300/60 dark:border-amber-700/50">
-                                <button type="button" onclick="event.stopPropagation(); window.confirmarTurnoAdmin('${apt.id}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[9px] sm:text-[10px] font-extrabold py-1 px-1.5 rounded-lg transition-colors flex items-center justify-center gap-0.5 shadow-2xs cursor-pointer" title="Confirmar turno">
-                                    <span class="material-symbols-outlined text-[12px]">check_circle</span> Confirmar
-                                </button>
-                                <button type="button" onclick="event.stopPropagation(); window.cancelarTurnoAdmin('${apt.id}')" class="bg-rose-100 hover:bg-rose-200 dark:bg-rose-950/60 dark:hover:bg-rose-900/80 text-rose-700 dark:text-rose-300 text-[9px] sm:text-[10px] font-extrabold py-1 px-1.5 rounded-lg transition-colors flex items-center justify-center cursor-pointer" title="Cancelar / Rechazar turno">
-                                    <span class="material-symbols-outlined text-[12px]">close</span>
-                                </button>
-                            </div>
-                        ` : '';
+                        const quickPendingActions = (effectiveIsAdmin && isP && !isB)
+                            ? (isExpiredPend
+                                ? `
+                                    <div class="flex items-center gap-1 mt-1.5 pt-1 border-t border-rose-200/70 dark:border-rose-800/50">
+                                        <button type="button" onclick="event.stopPropagation(); window.cancelarTurnoAdmin('${apt.id}')" class="w-full bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 dark:hover:bg-rose-900/80 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800 text-[9px] sm:text-[10px] font-extrabold py-1 px-2 rounded-lg transition-colors flex items-center justify-center gap-1 cursor-pointer" title="Enviar turno vencido a la papelera">
+                                            <span class="material-symbols-outlined text-[12px]">delete_outline</span> Enviar a papelera
+                                        </button>
+                                    </div>
+                                `
+                                : `
+                                    <div class="flex items-center gap-1 mt-1.5 pt-1 border-t border-amber-300/60 dark:border-amber-700/50">
+                                        <button type="button" onclick="event.stopPropagation(); window.confirmarTurnoAdmin('${apt.id}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[9px] sm:text-[10px] font-extrabold py-1 px-1.5 rounded-lg transition-colors flex items-center justify-center gap-0.5 shadow-2xs cursor-pointer" title="Confirmar turno">
+                                            <span class="material-symbols-outlined text-[12px]">check_circle</span> Confirmar
+                                        </button>
+                                        <button type="button" onclick="event.stopPropagation(); window.cancelarTurnoAdmin('${apt.id}')" class="bg-rose-100 hover:bg-rose-200 dark:bg-rose-950/60 dark:hover:bg-rose-900/80 text-rose-700 dark:text-rose-300 text-[9px] sm:text-[10px] font-extrabold py-1 px-1.5 rounded-lg transition-colors flex items-center justify-center cursor-pointer" title="Cancelar / Rechazar turno">
+                                            <span class="material-symbols-outlined text-[12px]">close</span>
+                                        </button>
+                                    </div>
+                                `)
+                            : '';
 
                         divApt.innerHTML = `
                             <div class="font-black text-[10px] leading-tight flex items-center justify-between gap-1" title="${escapeHtml(clientName)}">
