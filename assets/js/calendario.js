@@ -3922,6 +3922,20 @@ function renderAdminWeeklyProfs() {
     // Obtenemos solo los profesionales que tienen asignado al menos 1 servicio o turnos (excluyendo Agendatina DEMO u otros sin servicios)
     const allProfs = getUniqueProfessionals();
     const profDisplayMap = window.formatProfDisplayNames(allProfs);
+
+    // Si el negocio tiene un solo profesional (o ninguno asignado explícitamente), ocultar "Todos los profesionales"
+    // y mantener todos los turnos del negocio visibles automáticamente sin filtro restrictivo
+    if (allProfs.length <= 1) {
+        adminWeeklySelectedProf = 'todos';
+        globalSelectedProfessional = '';
+        const soloName = allProfs.length === 1 ? (profDisplayMap[allProfs[0]] || allProfs[0]) : 'Profesional único';
+        const soloBadge = document.createElement('div');
+        soloBadge.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-1.5 shrink-0 border shadow-sm bg-[#FC8712] text-white border-[#FC8712]';
+        soloBadge.innerHTML = `<span class="material-symbols-outlined text-[16px]">person</span><span>${escapeHtml(soloName)}</span>`;
+        container.appendChild(soloBadge);
+        return;
+    }
+
     let matchingProfs = [];
     let otherProfs = [];
     
@@ -3939,7 +3953,7 @@ function renderAdminWeeklyProfs() {
     const activeBtnStyle = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-1.5 shrink-0 cursor-pointer transition-all border shadow-md bg-[#FC8712] text-white border-[#FC8712] scale-[1.02] ring-2 ring-[#FC8712]/20';
     const activeTodosStyle = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-1.5 shrink-0 cursor-pointer transition-all border shadow-md bg-gradient-to-r from-[#D11149] to-[#FC8712] text-white border-transparent scale-[1.02] ring-2 ring-[#FC8712]/20';
 
-    // 1. Botón "Todos los profesionales"
+    // 1. Botón "Todos los profesionales" (solo cuando hay 2 o más profesionales)
     const isTodosActive = adminWeeklySelectedProf === 'todos' || !adminWeeklySelectedProf;
     const btnTodos = document.createElement('button');
     btnTodos.className = isTodosActive ? activeTodosStyle : defaultBtnStyle;
@@ -4189,13 +4203,14 @@ function renderAdminWeeklyGrid() {
         const dayName = new Intl.DateTimeFormat('es-ES', { weekday: 'short' }).format(date).toUpperCase();
         const isMultiSelected = isMultiSelectMode && selectedDates.includes(dateString);
 
-        // Turnos del día filtrados por profesional
+        // Turnos del día filtrados por profesional (en negocios de 1 solo profesional siempre mostrar todos)
+        const isSingleProfBusiness = (typeof getUniqueProfessionals === 'function' && getUniqueProfessionals().length <= 1);
         const dayApts = allAppointments.filter(a => {
             if (a.fecha !== dateString) return false;
             if (a.estado === 'eliminado' || a.estado === 'cancelado' || a.estado === 'rechazado' || window.isCalendarClassTurno(a)) return false;
             if (window.currentUserIsProfOnlyOwn && window.currentProfOnlyOwnName) {
                 if (!a.profesional || !window.isSameProf(a.profesional, window.currentProfOnlyOwnName)) return false;
-            } else if (!isTodosProf && a.profesional && adminWeeklySelectedProf) {
+            } else if (!isSingleProfBusiness && !isTodosProf && a.profesional && adminWeeklySelectedProf) {
                 if (!window.isSameProf(a.profesional, adminWeeklySelectedProf)) return false;
             }
             return true;
