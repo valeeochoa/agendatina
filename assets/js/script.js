@@ -417,6 +417,115 @@ window.closeConfirm = function () {
     setTimeout(() => { if (modal) modal.classList.add('hidden'); }, 300);
 };
 
+window.getPendingWaNoticesKey = function () {
+    const bizId = (window.currentBusinessData && window.currentBusinessData.id) || 'default';
+    return 'agendatina_pending_wa_notices_' + bizId;
+};
+
+window.getPendingWaNotices = function () {
+    try {
+        const raw = localStorage.getItem(window.getPendingWaNoticesKey());
+        const arr = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(arr)) return [];
+        // Auto-limpiar recordatorios de más de 7 días
+        const cutoff = Date.now() - (7 * 24 * 60 * 60 * 1000);
+        return arr.filter(item => item && item.id && (!item.createdAt || item.createdAt > cutoff));
+    } catch (e) {
+        return [];
+    }
+};
+
+window.savePendingWaNotices = function (list) {
+    try {
+        localStorage.setItem(window.getPendingWaNoticesKey(), JSON.stringify(Array.isArray(list) ? list : []));
+    } catch (e) {}
+};
+
+window.addPendingWaNotices = function (items) {
+    if (!Array.isArray(items) || items.length === 0) return;
+    const current = window.getPendingWaNotices();
+    const byId = new Map(current.map(i => [String(i.id), i]));
+    items.forEach(item => {
+        if (!item || !item.id || !item.waUrl) return;
+        byId.set(String(item.id), { ...item, createdAt: Date.now() });
+    });
+    window.savePendingWaNotices(Array.from(byId.values()));
+    window.renderPendingWaNoticesBanner();
+};
+
+window.markPendingWaNoticeDone = function (noticeId, openUrl = false) {
+    const current = window.getPendingWaNotices();
+    const found = current.find(i => String(i.id) === String(noticeId));
+    if (openUrl && found && found.waUrl) {
+        window.open(found.waUrl, '_blank');
+    }
+    const updated = current.filter(i => String(i.id) !== String(noticeId));
+    window.savePendingWaNotices(updated);
+    window.renderPendingWaNoticesBanner();
+};
+
+window.renderPendingWaNoticesBanner = function () {
+    const existing = document.getElementById('pendingWaNoticesBanner');
+    const isAdminPage = !!(document.getElementById('adminWeeklyView') || document.getElementById('adminControls') || document.getElementById('lista-pendientes') || document.getElementById('dashGreeting'));
+    if (!isAdminPage) {
+        if (existing) existing.remove();
+        return;
+    }
+
+    const pending = window.getPendingWaNotices();
+    if (pending.length === 0) {
+        if (existing) existing.remove();
+        return;
+    }
+
+    const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    let banner = existing;
+    if (!banner) {
+        banner = document.createElement('div');
+        banner.id = 'pendingWaNoticesBanner';
+        banner.className = 'fixed bottom-4 right-4 z-[9500] w-[calc(100%-2rem)] max-w-md bg-white dark:bg-slate-900 border-2 border-amber-400 dark:border-amber-600 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in duration-300';
+        document.body.appendChild(banner);
+    }
+
+    const itemsHtml = pending.map(item => `
+        <div class="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60">
+            <div class="min-w-0 flex-1">
+                <p class="font-bold text-slate-900 dark:text-white text-xs sm:text-sm truncate">${esc(item.nombre)}</p>
+                <p class="text-[11px] text-slate-600 dark:text-slate-400 truncate">${esc(item.servicio || 'Turno')} · ${esc(item.fecha)} ${esc(item.hora)} hs</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="window.markPendingWaNoticeDone('${esc(item.id)}', true)" class="bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1 shadow-2xs transition-colors cursor-pointer" title="Abrir WhatsApp para avisar">
+                    <span class="material-symbols-outlined text-[14px]">chat</span> Avisar
+                </button>
+                <button type="button" onclick="window.markPendingWaNoticeDone('${esc(item.id)}', false)" class="bg-white dark:bg-slate-800 hover:bg-slate-100 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 text-[11px] font-bold px-2 py-1.5 rounded-lg transition-colors cursor-pointer" title="Marcar como ya avisado">
+                    Ya avisé
+                </button>
+            </div>
+        </div>
+    `).join('');
+
+    banner.innerHTML = `
+        <div class="px-4 py-3 bg-amber-500 text-white flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+                <span class="material-symbols-outlined text-[20px] shrink-0">notifications_active</span>
+                <p class="text-xs sm:text-sm font-extrabold truncate">Falta avisar cancelación (${pending.length})</p>
+            </div>
+            <span class="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded-full shrink-0">Pendiente</span>
+        </div>
+        <div class="p-3 space-y-2 max-h-56 overflow-y-auto custom-scrollbar">
+            ${itemsHtml}
+        </div>
+    `;
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+    setTimeout(() => {
+        if (typeof window.renderPendingWaNoticesBanner === 'function') {
+            window.renderPendingWaNoticesBanner();
+        }
+    }, 900);
+});
+
 window.showConfirmWhatsAppQueueModal = function (confirmedTurno, rejectedList = []) {
     const existing = document.getElementById('confirmWhatsAppQueueModal');
     if (existing) existing.remove();
@@ -437,7 +546,10 @@ window.showConfirmWhatsAppQueueModal = function (confirmedTurno, rejectedList = 
     const confUrl = confCel ? `https://wa.me/${confCel}?text=${encodeURIComponent(confMsg)}` : '';
 
     const rejectedItems = Array.isArray(rejectedList) ? rejectedList : [];
+    const noticesToPersist = [];
+
     const rejectedHtml = rejectedItems.map((r) => {
+        const rId = String(r.id || Math.random().toString(36).slice(2));
         const rNombre = r.nombre || 'Cliente';
         const rCel = String(r.celular || '').replace(/\D/g, '');
         const rFecha = formatDateDisplay(r.fecha || (confirmedTurno && confirmedTurno.fecha));
@@ -445,17 +557,27 @@ window.showConfirmWhatsAppQueueModal = function (confirmedTurno, rejectedList = 
         const rServ = r.servicio || confServ;
         const rMsg = `Hola ${rNombre}, lamentamos avisarte que el turno del ${rFecha} a las ${rHora} hs para ${rServ} en ${negocio} ya no está disponible porque otra persona justo lo reservó antes. Si querés, podés elegir otro horario disponible en nuestro calendario. ¡Gracias!`;
         const rUrl = rCel ? `https://wa.me/${rCel}?text=${encodeURIComponent(rMsg)}` : '';
+        if (rUrl) {
+            noticesToPersist.push({
+                id: rId,
+                nombre: rNombre,
+                fecha: rFecha,
+                hora: rHora,
+                servicio: rServ,
+                waUrl: rUrl
+            });
+        }
         return `
-            <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-amber-50/90 dark:bg-amber-950/35 border border-amber-200/80 dark:border-amber-800/60">
+            <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-amber-50/90 dark:bg-amber-950/35 border border-amber-200/80 dark:border-amber-800/60" data-wa-row-id="${esc(rId)}">
                 <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-1.5">
-                        <span class="text-[10px] font-black uppercase px-1.5 py-0.5 rounded-md bg-amber-200/80 text-amber-900">Turno ocupado</span>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <span data-wa-status-pill="1" class="text-[10px] font-black uppercase px-1.5 py-0.5 rounded-md bg-rose-100 text-rose-800 border border-rose-200">Falta avisar</span>
                         <p class="font-bold text-slate-900 dark:text-white text-sm truncate">${esc(rNombre)}</p>
                     </div>
                     <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5 truncate">${esc(rServ)} · ${rFecha} ${rHora} hs</p>
                 </div>
                 ${rUrl ? `
-                    <button type="button" data-wa-url="${esc(rUrl)}" onclick="window.openWaQueueNotice(this)" class="shrink-0 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5 shadow-sm cursor-pointer">
+                    <button type="button" data-wa-required="1" data-wa-sent="0" data-wa-client-name="${esc(rNombre)}" data-notice-id="${esc(rId)}" data-wa-url="${esc(rUrl)}" onclick="window.openWaQueueNotice(this)" class="shrink-0 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5 shadow-sm cursor-pointer">
                         <span class="material-symbols-outlined text-[16px]">chat</span>
                         <span>Avisar a ${esc(rNombre.split(' ')[0])}</span>
                     </button>
@@ -463,6 +585,10 @@ window.showConfirmWhatsAppQueueModal = function (confirmedTurno, rejectedList = 
             </div>
         `;
     }).join('');
+
+    if (noticesToPersist.length > 0) {
+        window.addPendingWaNotices(noticesToPersist);
+    }
 
     const modal = document.createElement('div');
     modal.id = 'confirmWhatsAppQueueModal';
@@ -479,7 +605,7 @@ window.showConfirmWhatsAppQueueModal = function (confirmedTurno, rejectedList = 
                         <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">${rejectedItems.length > 0 ? 'Avisá al cliente confirmado y a quienes solicitaron el mismo horario.' : 'Podés avisarle por WhatsApp que su turno fue confirmado.'}</p>
                     </div>
                 </div>
-                <button type="button" onclick="document.getElementById('confirmWhatsAppQueueModal')?.remove()" class="w-8 h-8 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer">
+                <button type="button" onclick="window.tryCloseConfirmWhatsAppQueueModal()" class="w-8 h-8 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer">
                     <span class="material-symbols-outlined text-[20px]">close</span>
                 </button>
             </div>
@@ -489,13 +615,13 @@ window.showConfirmWhatsAppQueueModal = function (confirmedTurno, rejectedList = 
                     <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-emerald-50/90 dark:bg-emerald-950/35 border border-emerald-200/80 dark:border-emerald-800/60">
                         <div class="min-w-0 flex-1">
                             <div class="flex items-center gap-1.5">
-                                <span class="text-[10px] font-black uppercase px-1.5 py-0.5 rounded-md bg-emerald-200/80 text-emerald-900">Confirmado</span>
+                                <span data-wa-status-pill="1" class="text-[10px] font-black uppercase px-1.5 py-0.5 rounded-md bg-emerald-200/80 text-emerald-900">Confirmado</span>
                                 <p class="font-bold text-slate-900 dark:text-white text-sm truncate">${esc(confNombre)}</p>
                             </div>
                             <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5 truncate">${esc(confServ)} · ${confFecha} ${confHora} hs</p>
                         </div>
                         ${confUrl ? `
-                            <button type="button" data-wa-url="${esc(confUrl)}" onclick="window.openWaQueueNotice(this)" class="shrink-0 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5 shadow-sm cursor-pointer">
+                            <button type="button" data-wa-sent="0" data-wa-url="${esc(confUrl)}" onclick="window.openWaQueueNotice(this)" class="shrink-0 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5 shadow-sm cursor-pointer">
                                 <span class="material-symbols-outlined text-[16px]">chat</span>
                                 <span>Avisar a ${esc(confNombre.split(' ')[0])}</span>
                             </button>
@@ -508,24 +634,82 @@ window.showConfirmWhatsAppQueueModal = function (confirmedTurno, rejectedList = 
                         <div class="space-y-2.5">${rejectedHtml}</div>
                     </div>
                 ` : ''}
+                <div id="waQueueCloseWarning" class="hidden p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 space-y-2.5">
+                    <p id="waQueueCloseWarningText" class="text-xs font-bold text-rose-800 dark:text-rose-200 leading-snug"></p>
+                    <div class="flex items-center justify-end gap-2 flex-wrap">
+                        <button type="button" onclick="document.getElementById('waQueueCloseWarning')?.classList.add('hidden')" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-rose-200 dark:border-rose-700 text-rose-700 dark:text-rose-200 text-xs font-bold cursor-pointer">Quedarme y avisar</button>
+                        <button type="button" onclick="document.getElementById('confirmWhatsAppQueueModal')?.remove()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer">Salir (me lo recordará después)</button>
+                    </div>
+                </div>
             </div>
-            <div class="px-5 py-4 sm:px-6 bg-slate-50/80 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800 flex justify-end">
-                <button type="button" onclick="document.getElementById('confirmWhatsAppQueueModal')?.remove()" class="px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs sm:text-sm font-bold hover:opacity-90 transition-all cursor-pointer">Listo</button>
+            <div class="px-5 py-4 sm:px-6 bg-slate-50/80 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                <span id="waQueuePendingHint" class="text-[11px] font-semibold text-amber-700 dark:text-amber-300">${noticesToPersist.length > 0 ? `Falta avisar a ${noticesToPersist.length} ${noticesToPersist.length === 1 ? 'persona' : 'personas'}` : ''}</span>
+                <button type="button" onclick="window.tryCloseConfirmWhatsAppQueueModal()" class="px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs sm:text-sm font-bold hover:opacity-90 transition-all cursor-pointer">Listo</button>
             </div>
         </div>
     `;
-    modal.addEventListener('click', (ev) => { if (ev.target === modal) modal.remove(); });
+    modal.addEventListener('click', (ev) => {
+        if (ev.target === modal) window.tryCloseConfirmWhatsAppQueueModal();
+    });
     document.body.appendChild(modal);
+};
+
+window.tryCloseConfirmWhatsAppQueueModal = function () {
+    const modal = document.getElementById('confirmWhatsAppQueueModal');
+    if (!modal) return;
+    const pendingBtns = Array.from(modal.querySelectorAll('button[data-wa-required="1"][data-wa-sent="0"]'));
+    if (pendingBtns.length === 0) {
+        modal.remove();
+        return;
+    }
+    const names = pendingBtns.map(b => b.getAttribute('data-wa-client-name') || 'el cliente').join(', ');
+    const warnBox = document.getElementById('waQueueCloseWarning');
+    const warnTxt = document.getElementById('waQueueCloseWarningText');
+    if (warnBox && warnTxt) {
+        warnTxt.textContent = `⚠️ Todavía no le avisaste a ${names} que su turno se canceló porque otra persona lo reservó antes. Si salís ahora, te dejaremos un recordatorio visible en pantalla.`;
+        warnBox.classList.remove('hidden');
+        warnBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
 };
 
 window.openWaQueueNotice = function (btn) {
     if (!btn) return;
     const url = btn.getAttribute('data-wa-url');
     if (url) window.open(url, '_blank');
+    btn.setAttribute('data-wa-sent', '1');
     btn.classList.remove('bg-emerald-600', 'hover:bg-emerald-700', 'bg-amber-500', 'hover:bg-amber-600');
-    btn.classList.add('bg-slate-200', 'text-slate-700', 'dark:bg-slate-700', 'dark:text-slate-200');
+    btn.classList.add('bg-emerald-100', 'text-emerald-800', 'dark:bg-emerald-950/60', 'dark:text-emerald-300');
     const spanTxt = btn.querySelector('span:last-child');
-    if (spanTxt) spanTxt.textContent = 'Aviso abierto ✓';
+    if (spanTxt) spanTxt.textContent = 'Avisado ✓';
+
+    const row = btn.closest('[data-wa-row-id]');
+    if (row) {
+        const pill = row.querySelector('[data-wa-status-pill="1"]');
+        if (pill) {
+            pill.className = 'text-[10px] font-black uppercase px-1.5 py-0.5 rounded-md bg-emerald-200/80 text-emerald-900';
+            pill.textContent = 'Avisado ✓';
+        }
+    }
+
+    const noticeId = btn.getAttribute('data-notice-id');
+    if (noticeId) {
+        window.markPendingWaNoticeDone(noticeId, false);
+    }
+
+    const modal = document.getElementById('confirmWhatsAppQueueModal');
+    if (modal) {
+        const remaining = modal.querySelectorAll('button[data-wa-required="1"][data-wa-sent="0"]').length;
+        const hintEl = document.getElementById('waQueuePendingHint');
+        if (hintEl) {
+            hintEl.textContent = remaining > 0
+                ? `Falta avisar a ${remaining} ${remaining === 1 ? 'persona' : 'personas'}`
+                : '✓ Todos los avisos fueron enviados';
+            if (remaining === 0) {
+                hintEl.className = 'text-[11px] font-bold text-emerald-600 dark:text-emerald-400';
+                document.getElementById('waQueueCloseWarning')?.classList.add('hidden');
+            }
+        }
+    }
 };
 
 window.confirmarTurnoAdmin = function (id) {
