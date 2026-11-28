@@ -555,11 +555,24 @@ window.confirmarTurnoAdmin = function (id) {
             .then(data => {
                 if (data.success) {
                     showToast('Turno confirmado exitosamente', 'success');
+                    const rechazados = Array.isArray(data.otros_pendientes_rechazados) ? data.otros_pendientes_rechazados : [];
+                    if (rechazados.length > 0) {
+                        const rejIds = new Set(rechazados.map(r => String(r.id)));
+                        if (Array.isArray(window.agendaData)) {
+                            window.agendaData = window.agendaData.filter(t => !rejIds.has(String(t.id)));
+                        }
+                        if (typeof allAppointments !== 'undefined' && Array.isArray(allAppointments)) {
+                            allAppointments = allAppointments.filter(t => !rejIds.has(String(t.id)));
+                        }
+                        rejIds.forEach(rid => {
+                            const domEl = document.getElementById('turno-' + rid);
+                            if (domEl) domEl.remove();
+                        });
+                    }
                     if (typeof window.closeWeeklySlotQueuePanel === 'function') window.closeWeeklySlotQueuePanel();
                     if (typeof window.refreshCalendarData === 'function') window.refreshCalendarData();
                     if (typeof window.cargarAgenda === 'function') window.cargarAgenda();
 
-                    const rechazados = Array.isArray(data.otros_pendientes_rechazados) ? data.otros_pendientes_rechazados : [];
                     if (data.turno && (data.turno.celular || rechazados.length > 0)) {
                         setTimeout(() => {
                             window.showConfirmWhatsAppQueueModal(data.turno, rechazados);

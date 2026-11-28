@@ -4207,7 +4207,8 @@ function renderAdminWeeklyGrid() {
         const isSingleProfBusiness = (typeof getUniqueProfessionals === 'function' && getUniqueProfessionals().length <= 1);
         const dayApts = allAppointments.filter(a => {
             if (a.fecha !== dateString) return false;
-            if (a.estado === 'eliminado' || a.estado === 'cancelado' || a.estado === 'rechazado' || window.isCalendarClassTurno(a)) return false;
+            const st = String(a.estado || '').trim().toLowerCase();
+            if (!st || st === 'eliminado' || st === 'cancelado' || st === 'rechazado' || window.isCalendarClassTurno(a)) return false;
             if (window.currentUserIsProfOnlyOwn && window.currentProfOnlyOwnName) {
                 if (!a.profesional || !window.isSameProf(a.profesional, window.currentProfOnlyOwnName)) return false;
             } else if (!isSingleProfBusiness && !isTodosProf && a.profesional && adminWeeklySelectedProf) {
@@ -4373,7 +4374,7 @@ function renderAdminWeeklyGrid() {
         
         const slotsContainer = document.createElement('div');
         slotsContainer.className = isExpandedDay
-            ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 w-full'
+            ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-start w-full'
             : 'flex flex-col gap-1.5 max-h-[500px] overflow-y-auto pr-0.5 custom-scrollbar w-full flex-1';
         
         const horasOcupadas = [...(cal_bookedSlots[dateString] || []), ...window.getBreakTimes(dateString)];

@@ -114,14 +114,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             if (!empty($idsRechazar)) {
+                // Asegurar que la columna fecha_eliminado exista y que estado acepte 'eliminado' (si era ENUM heredado)
+                try { $pdo->query("SELECT fecha_eliminado FROM turnos LIMIT 1"); }
+                catch (Exception $eCol) { try { $pdo->exec("ALTER TABLE turnos ADD COLUMN fecha_eliminado DATETIME DEFAULT NULL"); } catch (Exception $eCol2) {} }
+
                 $placeholders = implode(',', array_fill(0, count($idsRechazar), '?'));
                 $paramsUpd = array_merge($idsRechazar, [$id_negocio]);
                 try {
                     $pdo->prepare("UPDATE turnos SET estado = 'eliminado', fecha_eliminado = NOW() WHERE id IN ($placeholders) AND id_negocio = ?")->execute($paramsUpd);
                 } catch (Exception $eRej) {
-                    // Fallback si no existe columna fecha_eliminado
-                    $pdo->prepare("UPDATE turnos SET estado = 'eliminado' WHERE id IN ($placeholders) AND id_negocio = ?")->execute($paramsUpd);
+                    try {
+                        $pdo->prepare("UPDATE turnos SET estado = 'eliminado' WHERE id IN ($placeholders) AND id_negocio = ?")->execute($paramsUpd);
+                    } catch (Exception $eRej2) {}
                 }
+
+                // Verificar si algún registro quedó con estado vacío '' (por ENUM legacy sin 'eliminado') y corregir a VARCHAR(50)
+                try {
+                    $stmtVerify = $pdo->prepare("SELECT id, estado FROM turnos WHERE id IN ($placeholders)");
+                    $stmtVerify->execute($idsRechazar);
+                    $rowsV = $stmtVerify->fetchAll(PDO::FETCH_ASSOC);
+                    $needsFix = false;
+                    foreach ($rowsV as $rv) {
+                        if ($rv['estado'] !== 'eliminado' && $rv['estado'] !== 'cancelado') {
+                            $needsFix = true;
+                            break;
+                        }
+                    }
+                    if ($needsFix) {
+                        try { $pdo->exec("ALTER TABLE turnos MODIFY COLUMN estado VARCHAR(50) NOT NULL DEFAULT 'pendiente'"); } catch (Exception $eMod) {}
+                        $pdo->prepare("UPDATE turnos SET estado = 'eliminado', fecha_eliminado = NOW() WHERE id IN ($placeholders)")->execute($idsRechazar);
+                    }
+                } catch (Exception $eVer) {}
             }
         }
 
