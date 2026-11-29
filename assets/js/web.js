@@ -446,17 +446,67 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (data.cursos_json && document.getElementById('publicCursosList')) {
                     try {
                         const cursos = JSON.parse(data.cursos_json);
+                        window.publicCursosListData = Array.isArray(cursos) ? cursos : [];
                         const container = document.getElementById('publicCursosList');
                         container.innerHTML = '';
-                        if (cursos.length > 0) {
-                            cursos.forEach(c => {
-                                const img = c.foto ? `<img src="${c.foto}" alt="${c.nombre}" class="w-full h-48 object-cover rounded-2xl mb-4 shadow-sm">` : '';
-                                container.innerHTML += `<div class="bg-white rounded-3xl p-6 text-left border border-slate-100 shadow-sm hover:shadow-xl transition-all hover:-translate-y-1">${img}<h3 class="text-xl font-bold text-slate-800">${c.nombre}</h3>${c.descripcion ? `<p class="text-sm text-slate-500 mt-3 leading-relaxed">${c.descripcion}</p>` : ''}</div>`;
+                        if (window.publicCursosListData.length > 0) {
+                            window.publicCursosListData.forEach((c, idx) => {
+                                const safeTitle = String(c.nombre || 'Certificado').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                                const safeDesc = String(c.descripcion || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                                const img = c.foto
+                                    ? `<div class="relative overflow-hidden rounded-2xl mb-4 bg-slate-100 border border-slate-200/70"><img src="${c.foto}" alt="${safeTitle}" class="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"><span class="absolute bottom-2.5 right-2.5 bg-slate-900/75 backdrop-blur-xs text-white text-[11px] font-bold px-2.5 py-1 rounded-xl inline-flex items-center gap-1 shadow-sm"><span class="material-symbols-outlined text-[14px]">zoom_in</span> Ampliar</span></div>`
+                                    : '';
+                                container.innerHTML += `<div onclick="window.openWebCertModal(${idx})" class="group cursor-pointer bg-white rounded-3xl p-6 text-left border border-slate-200/80 shadow-sm hover:shadow-xl hover:border-primary/40 transition-all hover:-translate-y-1 flex flex-col">${img}<h3 class="text-xl font-bold text-slate-800 group-hover:text-primary transition-colors">${safeTitle}</h3>${safeDesc ? `<p class="text-sm text-slate-500 mt-2.5 leading-relaxed line-clamp-3 flex-1">${safeDesc}</p>` : ''}<div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-primary"><span>Ver detalle completo</span><span class="material-symbols-outlined text-[16px] group-hover:translate-x-0.5 transition-transform">open_in_full</span></div></div>`;
                             });
                             document.getElementById('sectionCursos')?.classList.remove('hidden');
                         }
                     } catch (e) {}
                 }
+
+                window.openWebCertModal = function(idx) {
+                    const list = window.publicCursosListData || [];
+                    const c = list[idx];
+                    if (!c) return;
+                    const modal = document.getElementById('webCertModal');
+                    const content = document.getElementById('webCertModalContent');
+                    const titleEl = document.getElementById('webCertModalTitle');
+                    const imgWrap = document.getElementById('webCertModalImgWrap');
+                    const imgEl = document.getElementById('webCertModalImg');
+                    const descEl = document.getElementById('webCertModalDesc');
+                    if (titleEl) titleEl.textContent = c.nombre || 'Certificado';
+                    if (imgWrap && imgEl) {
+                        if (c.foto) {
+                            imgEl.src = c.foto;
+                            imgWrap.classList.remove('hidden');
+                        } else {
+                            imgEl.src = '';
+                            imgWrap.classList.add('hidden');
+                        }
+                    }
+                    if (descEl) {
+                        if (c.descripcion && String(c.descripcion).trim()) {
+                            descEl.textContent = c.descripcion;
+                            descEl.classList.remove('hidden');
+                        } else {
+                            descEl.textContent = '';
+                            descEl.classList.add('hidden');
+                        }
+                    }
+                    if (modal && content) {
+                        modal.classList.remove('hidden');
+                        setTimeout(() => { modal.classList.remove('opacity-0'); content.classList.remove('scale-95'); }, 10);
+                    }
+                };
+
+                window.closeWebCertModal = function() {
+                    const modal = document.getElementById('webCertModal');
+                    const content = document.getElementById('webCertModalContent');
+                    if (modal && content) {
+                        modal.classList.add('opacity-0');
+                        content.classList.add('scale-95');
+                        setTimeout(() => modal.classList.add('hidden'), 200);
+                    }
+                };
                 
                 // Consolidar equipo / profesionales
                 let allProfs = [];

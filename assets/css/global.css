@@ -254,9 +254,7 @@ a {
 .time-slot,
 .time-slot *,
 .mini-time-slot,
-.mini-time-slot *,
-#timeSlots *,
-#weeklyTimeSlots * {
+.mini-time-slot * {
     white-space: nowrap !important;
     word-break: keep-all !important;
 }

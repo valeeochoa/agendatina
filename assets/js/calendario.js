@@ -2308,10 +2308,12 @@ function populateCalendarViewFilter() {
     const select = document.getElementById('calendarViewFilter');
     const pillsWrapper = document.getElementById('calendarViewFilterPills');
 
-    if (window.currentUserIsProfOnlyOwn) {
+    const isClientMonthlyView = !isAdmin || isPreviewMode;
+    if (window.currentUserIsProfOnlyOwn || isClientMonthlyView) {
         if (filterContainer) filterContainer.style.setProperty('display', 'none', 'important');
         return;
     }
+    if (filterContainer) filterContainer.style.removeProperty('display');
 
     const uniqueProfs = getUniqueProfessionals();
     const profDisplayMap = window.formatProfDisplayNames(uniqueProfs);

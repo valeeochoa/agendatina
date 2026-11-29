@@ -345,10 +345,12 @@ if ($method === 'GET') {
 
     try {
         $negocios = [];
+        try { $pdo->query("SELECT email_verificado FROM usuarios LIMIT 1"); } catch (Throwable $eEv) { try { $pdo->exec("ALTER TABLE usuarios ADD COLUMN email_verificado TINYINT DEFAULT 0"); } catch (Throwable $eEv2) {} }
+
         try {
             $stmt = $pdo->query("
             SELECT n.id, n.nombre_fantasia, n.ruta, n.plan, n.max_profesionales, n.estado_pago, n.fecha_alta, n.dias_prueba,
-                   n.ultimo_pago, n.comprobante, n.codigo_descuento, n.descuento_aplicado_pct, n.descuento_por_prof_pct, n.precio_pactado, u.nombre_completo, u.email, u.id AS id_usuario_admin,
+                   n.ultimo_pago, n.comprobante, n.codigo_descuento, n.descuento_aplicado_pct, n.descuento_por_prof_pct, n.precio_pactado, u.nombre_completo, u.email, COALESCE(u.email_verificado, 0) AS email_verificado, u.id AS id_usuario_admin,
                    COALESCE(cw.tipo_calendario, 'clasico') AS tipo_calendario,
                    an.nota AS nota_interna
             FROM negocios n
@@ -378,7 +380,7 @@ if ($method === 'GET') {
         try {
             $stmt = $pdo->query("
                 SELECT n.id, n.nombre_fantasia, n.ruta, n.plan, n.max_profesionales, n.estado_pago, n.fecha_alta, n.dias_prueba,
-                       n.ultimo_pago, n.comprobante, u.nombre_completo, u.email, u.id AS id_usuario_admin,
+                       n.ultimo_pago, n.comprobante, u.nombre_completo, u.email, COALESCE(u.email_verificado, 0) AS email_verificado, u.id AS id_usuario_admin,
                        COALESCE(cw.tipo_calendario, 'clasico') AS tipo_calendario,
                        an.nota AS nota_interna
                 FROM negocios n
