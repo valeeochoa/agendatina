@@ -583,9 +583,74 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     loadRegisteredTeamForWeb();
 
+    window.updateProfWebPhotoPreview = function(src, labelText = 'Foto actual cargada') {
+        const wrap = document.getElementById('profWebPhotoPreviewWrap');
+        const img = document.getElementById('profWebPhotoPreviewImg');
+        const lbl = document.getElementById('profWebPhotoPreviewLabel');
+        if (!wrap || !img) return;
+        const cleanSrc = String(src || '').trim();
+        if (cleanSrc) {
+            img.src = cleanSrc;
+            if (lbl) lbl.textContent = labelText;
+            wrap.classList.remove('hidden');
+        } else {
+            img.src = '';
+            wrap.classList.add('hidden');
+        }
+    };
+
+    window.clearProfWebPhoto = function() {
+        const fileInp = document.getElementById('profWebPhotoFile');
+        const urlInp = document.getElementById('profWebPhoto');
+        const b64Inp = document.getElementById('profWebPhotoBase64');
+        const remInp = document.getElementById('profWebPhotoRemoved');
+        if (fileInp) fileInp.value = '';
+        if (urlInp) urlInp.value = '';
+        if (b64Inp) b64Inp.value = '';
+        if (remInp) remInp.value = '1';
+        window.updateProfWebPhotoPreview('');
+        if (typeof showToast === 'function') showToast('Foto quitada. Guardá para aplicar el cambio en la base de datos.', 'info');
+    };
+
+    document.getElementById('profWebPhotoFile')?.addEventListener('change', function() {
+        const file = this.files && this.files[0];
+        if (!file) return;
+        if (file.size > 2 * 1024 * 1024) {
+            if (typeof showToast === 'function') showToast('La foto es muy pesada (máx 2MB).', 'error');
+            this.value = '';
+            return;
+        }
+        const remInp = document.getElementById('profWebPhotoRemoved');
+        if (remInp) remInp.value = '0';
+        const urlInp = document.getElementById('profWebPhoto');
+        if (urlInp) urlInp.value = '';
+        const reader = new FileReader();
+        reader.onload = (ev) => window.updateProfWebPhotoPreview(ev.target.result, 'Nueva foto seleccionada');
+        reader.readAsDataURL(file);
+    });
+
+    document.getElementById('profWebPhoto')?.addEventListener('input', function() {
+        const val = this.value.trim();
+        const remInp = document.getElementById('profWebPhotoRemoved');
+        if (val) {
+            if (remInp) remInp.value = '0';
+            window.updateProfWebPhotoPreview(val, 'Foto desde enlace');
+        } else {
+            const b64Val = document.getElementById('profWebPhotoBase64')?.value || '';
+            if (b64Val && (!remInp || remInp.value !== '1')) {
+                window.updateProfWebPhotoPreview(b64Val, 'Foto actual cargada');
+            } else {
+                window.updateProfWebPhotoPreview('');
+            }
+        }
+    });
+
     window.openProfWebModal = async function(index = -1) {
         if (profWebForm) profWebForm.reset();
         document.getElementById('profWebIndex').value = index;
+        if (document.getElementById('profWebPhotoBase64')) document.getElementById('profWebPhotoBase64').value = '';
+        if (document.getElementById('profWebPhotoRemoved')) document.getElementById('profWebPhotoRemoved').value = '0';
+        window.updateProfWebPhotoPreview('');
 
         const modalTitle = document.getElementById('profWebModalTitle');
         const quickSec = document.getElementById('profWebQuickSelectSection');
@@ -593,11 +658,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (index > -1 && window.profesionalesWebData[index]) {
             const p = window.profesionalesWebData[index];
+            const existingFoto = String(p.foto || '').trim();
             if (modalTitle) modalTitle.textContent = 'Editar Profesional';
             if (document.getElementById('profWebName')) document.getElementById('profWebName').value = p.nombre || '';
             if (document.getElementById('profWebDesc')) document.getElementById('profWebDesc').value = p.descripcion || '';
-            if (document.getElementById('profWebPhoto')) document.getElementById('profWebPhoto').value = p.foto || '';
-            if (document.getElementById('profWebPhotoBase64')) document.getElementById('profWebPhotoBase64').value = p.foto || '';
+            // No volcar strings base64 enormes en el input URL; solo mostrar URLs http(s) reales
+            if (document.getElementById('profWebPhoto')) {
+                document.getElementById('profWebPhoto').value = /^https?:\/\//i.test(existingFoto) ? existingFoto : '';
+            }
+            if (document.getElementById('profWebPhotoBase64')) document.getElementById('profWebPhotoBase64').value = existingFoto;
+            if (existingFoto) {
+                window.updateProfWebPhotoPreview(existingFoto, 'Foto actual cargada');
+            }
             if (quickSec) quickSec.classList.add('hidden');
         } else {
             if (modalTitle) modalTitle.textContent = 'Añadir al Equipo Web';
@@ -715,9 +787,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         
         let photoBase64 = document.getElementById('profWebPhotoBase64') ? document.getElementById('profWebPhotoBase64').value : '';
+        const photoRemoved = document.getElementById('profWebPhotoRemoved') && document.getElementById('profWebPhotoRemoved').value === '1';
 
         const saveProf = (fotoToSave) => {
-            prof.foto = fotoToSave;
+            prof.foto = fotoToSave || '';
             if (index > -1) {
                 window.profesionalesWebData[index] = prof;
                 if (typeof showToast === 'function') showToast('Profesional actualizado', 'success');
@@ -727,6 +800,10 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             renderProfesionalesWeb();
             closeProfWebModal();
+            // Guardar automáticamente en la base de datos para que el cambio o borrado de foto persista de inmediato
+            if (typeof saveWebDataBtn !== 'undefined' && saveWebDataBtn && !saveWebDataBtn.disabled) {
+                saveWebDataBtn.click();
+            }
         };
 
         const fileInput = document.getElementById('profWebPhotoFile');
@@ -739,8 +816,12 @@ document.addEventListener('DOMContentLoaded', () => {
             const reader = new FileReader();
             reader.onload = (e) => saveProf(e.target.result);
             reader.readAsDataURL(file);
+        } else if (prof.foto) {
+            saveProf(prof.foto);
+        } else if (photoRemoved) {
+            saveProf('');
         } else {
-            saveProf(prof.foto || photoBase64);
+            saveProf(photoBase64);
         }
     });
 

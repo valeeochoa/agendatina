@@ -875,9 +875,24 @@
                     <textarea id="profWebDesc" rows="3" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-primary outline-none resize-none text-sm text-slate-700" placeholder="Ej: Especialista en Cosmiatría y Estética Integral. Más de 8 años de trayectoria..."></textarea>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Foto de Perfil</label>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Foto de Perfil</label>
+                    <!-- Vista previa de foto actual o seleccionada + botón eliminar -->
+                    <div id="profWebPhotoPreviewWrap" class="hidden mb-2.5 p-3 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <img id="profWebPhotoPreviewImg" src="" alt="Foto actual" class="w-14 h-14 rounded-2xl object-cover border border-slate-200 shadow-xs shrink-0 bg-white">
+                            <div class="min-w-0">
+                                <p id="profWebPhotoPreviewLabel" class="text-xs font-extrabold text-slate-800 truncate">Foto actual cargada</p>
+                                <p class="text-[11px] text-slate-500">Podés subir otra para reemplazarla o eliminarla.</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="window.clearProfWebPhoto()" class="shrink-0 inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition-colors cursor-pointer" title="Eliminar foto del profesional">
+                            <span class="material-symbols-outlined text-[15px]">delete</span>
+                            <span>Eliminar</span>
+                        </button>
+                    </div>
                     <input type="file" id="profWebPhotoFile" accept="image/png, image/jpeg, image/webp" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-primary outline-none transition-all file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100 cursor-pointer">
                     <input type="hidden" id="profWebPhotoBase64">
+                    <input type="hidden" id="profWebPhotoRemoved" value="0">
                     <input type="url" id="profWebPhoto" placeholder="O pega una URL: https://ejemplo.com/foto.jpg" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 mt-2 focus:ring-2 focus:ring-primary outline-none text-xs text-slate-600">
                 </div>
                 <button type="submit" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-extrabold py-3 rounded-xl mt-2 shadow-md shadow-teal-600/20 transition-all cursor-pointer flex items-center justify-center gap-2">
@@ -961,6 +976,6 @@
     </div>
 
     <script src="assets/js/script.js?v=1.8.0" defer></script>
-    <script src="assets/js/mi-web.js?v=1.8.0" defer></script>
+    <script src="assets/js/mi-web.js?v=1.8.1" defer></script>
 </body>
 </html>
