@@ -5149,25 +5149,64 @@ window.applyUserCustomColors = function (pColor, sColor, extraColors, bgColor) {
         }
 
         /* 5. Calendario y Franjas Horarias */
-        /* Cuadrados del Calendario Disponibles (con borde para elegir) */
+        /* Cuadrados del Calendario Mensual Disponibles */
         .calendar-day:not(.disabled), 
         .mini-calendar-day:not(.disabled),
-        #calendarDays > div:not(.disabled):not(:empty),
-        #weeklyCalendarDays > div:not(.disabled):not(:empty),
-        #adminWeeklyGrid > div:not(.disabled):not(:empty),
-        .weekly-day-card {
+        #calendarDays > div:not(.disabled):not(:empty) {
             background-color: color-mix(in srgb, ${pColor} 15%, #ffffff) !important;
             border: 1.5px solid color-mix(in srgb, ${sColor} 40%, #ffffff) !important;
             color: ${pColor} !important;
             font-weight: 800 !important;
         }
 
-        /* Cuadrados del Calendario Pasados, Cerrados o Deshabilitados: Color más tenue y SIN borde para elegir */
+        /* Calendario Semanal (Cliente y Admin): Estética limpia y elegante basada en blancos */
+        #adminWeeklyGrid > div:not(.disabled):not(:empty) {
+            background-color: #ffffff !important;
+            border: 1px solid #e2e8f0 !important;
+            color: #0f172a !important;
+            box-shadow: 0 4px 20px -8px rgba(15, 23, 42, 0.06) !important;
+        }
+        .dark #adminWeeklyGrid > div:not(.disabled):not(:empty) {
+            background-color: #0f172a !important;
+            border-color: #1e293b !important;
+            color: #f8fafc !important;
+        }
+        #weeklyCalendarDays > div:not(.disabled):not(.selected):not(:empty) {
+            background-color: #ffffff !important;
+            border: 1px solid #e2e8f0 !important;
+            color: #0f172a !important;
+            box-shadow: 0 2px 10px -4px rgba(15, 23, 42, 0.05) !important;
+        }
+        #weeklyCalendarDays > div:not(.disabled):not(.selected):not(:empty):hover {
+            border-color: ${pColor} !important;
+            background-color: color-mix(in srgb, ${pColor} 4%, #ffffff) !important;
+        }
+        #weeklyCalendarDays > div.disabled {
+            background-color: #f8fafc !important;
+            border: 1px solid #f1f5f9 !important;
+            color: #cbd5e1 !important;
+            box-shadow: none !important;
+            cursor: not-allowed !important;
+        }
+        #weeklyCalendarDays > div.selected {
+            background: ${pColor} !important;
+            color: #ffffff !important;
+            border: 1.5px solid ${pColor} !important;
+            font-weight: 800 !important;
+            transform: translateY(-2px) !important;
+            z-index: 10 !important;
+            box-shadow: 0 10px 22px -6px color-mix(in srgb, ${pColor} 45%, transparent) !important;
+        }
+        #weeklyCalendarDays > div.selected .cal-day-number,
+        #weeklyCalendarDays > div.selected span {
+            color: #ffffff !important;
+            text-shadow: none !important;
+        }
+
+        /* Cuadrados del Calendario Mensual Pasados, Cerrados o Deshabilitados */
         .calendar-day.disabled, 
         .mini-calendar-day.disabled,
-        #calendarDays > div.disabled,
-        #weeklyCalendarDays > div.disabled,
-        #adminWeeklyGrid > div.disabled {
+        #calendarDays > div.disabled {
             background-color: color-mix(in srgb, ${pColor} 8%, #ffffff) !important;
             border: 1.5px solid transparent !important;
             color: color-mix(in srgb, ${pColor} 50%, #94a3b8) !important;
@@ -5177,9 +5216,7 @@ window.applyUserCustomColors = function (pColor, sColor, extraColors, bgColor) {
 
         .dark .calendar-day.disabled, 
         .dark .mini-calendar-day.disabled,
-        .dark #calendarDays > div.disabled,
-        .dark #weeklyCalendarDays > div.disabled,
-        .dark #adminWeeklyGrid > div.disabled {
+        .dark #calendarDays > div.disabled {
             background-color: color-mix(in srgb, ${pColor} 12%, #0f172a) !important;
             border: 1.5px solid transparent !important;
             color: color-mix(in srgb, ${pColor} 40%, #64748b) !important;
@@ -5187,12 +5224,10 @@ window.applyUserCustomColors = function (pColor, sColor, extraColors, bgColor) {
             cursor: not-allowed !important;
         }
 
-        /* Día Seleccionado / Activo con Fondo Primario, Anillo Doble y Número en Color Secundario */
+        /* Día Seleccionado / Activo (Calendario Mensual) */
         .calendar-day.selected, 
         .mini-calendar-day.selected, 
-        #calendarDays > div.selected,
-        #weeklyCalendarDays > div.selected,
-        #adminWeeklyGrid > div.selected {
+        #calendarDays > div.selected {
             background: ${pColor} !important;
             color: #ffffff !important;
             border: 3px solid ${sColor} !important;
@@ -5213,9 +5248,7 @@ window.applyUserCustomColors = function (pColor, sColor, extraColors, bgColor) {
             box-shadow: 0 6px 16px -4px color-mix(in srgb, ${pColor} 45%, transparent) !important;
         }
         .calendar-day.selected .cal-day-number,
-        #calendarDays > div.selected .cal-day-number,
-        #weeklyCalendarDays > div.selected .cal-day-number,
-        #weeklyCalendarDays > div.selected > span:last-of-type {
+        #calendarDays > div.selected .cal-day-number {
             color: ${sColor} !important;
             text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25) !important;
         }
@@ -5223,20 +5256,37 @@ window.applyUserCustomColors = function (pColor, sColor, extraColors, bgColor) {
         /* Hover de Franjas Horarias */
         .time-slot:hover:not(.booked),
         #weeklyTimeSlots > button:not(.disabled):hover {
-            background-color: color-mix(in srgb, ${sColor} 20%, #ffffff) !important;
-            border-color: ${sColor} !important;
-            color: ${sColor} !important;
+            background-color: color-mix(in srgb, ${pColor} 6%, #ffffff) !important;
+            border-color: ${pColor} !important;
+            color: ${pColor} !important;
         }
 
         /* Navegación y Encabezados del Calendario */
-        #monthYear, #selectedDateText, #weekRangeDisplay, #weekMonthYear, #adminWeekMonthYear, #selectedDateLabel, .grid-cols-7 > div {
+        #monthYear, #selectedDateText, #weekRangeDisplay {
             color: ${pColor} !important;
             font-weight: 800 !important;
         }
-        button#prevWeek, button#nextWeek, button#adminPrevWeekBtn, button#adminNextWeekBtn, button#prevMonth, button#nextMonth {
+        #weekMonthYear, #adminWeekMonthYear, #selectedDateLabel {
+            color: #0f172a !important;
+            font-weight: 800 !important;
+        }
+        .dark #weekMonthYear, .dark #adminWeekMonthYear, .dark #selectedDateLabel {
+            color: #f8fafc !important;
+        }
+        button#prevMonth, button#nextMonth {
             background-color: color-mix(in srgb, ${pColor} 20%, #ffffff) !important;
             color: ${pColor} !important;
             border-color: color-mix(in srgb, ${pColor} 45%, #ffffff) !important;
+        }
+        button#prevWeek, button#nextWeek, button#adminPrevWeekBtn, button#adminNextWeekBtn {
+            background-color: #ffffff !important;
+            color: #334155 !important;
+            border-color: #e2e8f0 !important;
+        }
+        button#prevWeek:hover, button#nextWeek:hover, button#adminPrevWeekBtn:hover, button#adminNextWeekBtn:hover {
+            border-color: ${pColor} !important;
+            color: ${pColor} !important;
+            background-color: color-mix(in srgb, ${pColor} 6%, #ffffff) !important;
         }
         button#prevWeek:hover, button#nextWeek:hover, button#adminPrevWeekBtn:hover, button#adminNextWeekBtn:hover, button#prevMonth:hover, button#nextMonth:hover {
             background-color: color-mix(in srgb, ${pColor} 35%, #ffffff) !important;

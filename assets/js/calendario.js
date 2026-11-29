@@ -4233,10 +4233,10 @@ function renderAdminWeeklyGrid() {
 
         const realAptsCount = dayAptsParsed.filter(a => a.estado !== 'bloqueado').length;
 
-        // Estilos de la columna de día
-        let colCardClass = 'bg-white/95 dark:bg-slate-900/95 border-slate-200/90 dark:border-slate-800/90 shadow-sm hover:shadow-md';
-        let headerBgClass = 'bg-slate-100/90 dark:bg-slate-800/90 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-200/90';
-        let dayNameClass = 'text-slate-500 dark:text-slate-400 font-extrabold';
+        // Estilos de la columna de día (estética blanca y elegante)
+        let colCardClass = 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 shadow-[0_4px_20px_-8px_rgba(15,23,42,0.06)] hover:shadow-[0_8px_26px_-10px_rgba(15,23,42,0.1)]';
+        let headerBgClass = 'bg-white dark:bg-slate-800/80 border-slate-200/75 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:bg-slate-50/80';
+        let dayNameClass = 'text-slate-400 dark:text-slate-400 font-bold';
         let dateNumContent = '';
 
         if (isMultiSelected) {
@@ -4244,17 +4244,17 @@ function renderAdminWeeklyGrid() {
             dayNameClass = 'text-white/90 font-black';
             dateNumContent = `<div class="text-sm sm:text-base text-white font-black py-0.5">${date.getDate()}</div>`;
         } else if (isToday) {
-            colCardClass = 'bg-rose-50/30 dark:bg-rose-950/20 border-rose-300 dark:border-rose-900/50 shadow-md ring-1 ring-rose-500/20';
-            headerBgClass = 'bg-white dark:bg-slate-800 border-rose-300 dark:border-rose-800 text-slate-800 dark:text-slate-100 shadow-2xs';
-            dayNameClass = 'text-[#D11149] dark:text-[#fc8712] font-black';
-            dateNumContent = `<div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#D11149] text-white font-black flex items-center justify-center mx-auto text-xs sm:text-sm shadow-xs my-0.5">${date.getDate()}</div>`;
+            colCardClass = 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-[0_6px_24px_-8px_rgba(15,23,42,0.08)] ring-1 ring-primary/25';
+            headerBgClass = 'bg-white dark:bg-slate-800 border-primary/25 dark:border-rose-800 text-slate-900 dark:text-slate-100';
+            dayNameClass = 'text-primary font-extrabold';
+            dateNumContent = `<div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-primary text-white font-bold flex items-center justify-center mx-auto text-xs sm:text-sm shadow-xs my-0.5">${date.getDate()}</div>`;
         } else if (isPast) {
-            colCardClass = 'bg-slate-50/70 dark:bg-slate-900/40 border-slate-200/60 dark:border-slate-800/60 shadow-2xs opacity-85';
-            headerBgClass = 'bg-slate-200/60 dark:bg-slate-800/60 border-slate-300/60 dark:border-slate-700/60 text-slate-500 dark:text-slate-400 hover:bg-slate-300/60';
-            dayNameClass = 'text-slate-400 dark:text-slate-500 font-bold';
-            dateNumContent = `<div class="text-sm sm:text-base text-slate-600 dark:text-slate-300 font-black py-0.5">${date.getDate()}</div>`;
+            colCardClass = 'bg-white/85 dark:bg-slate-900/50 border-slate-200/60 dark:border-slate-800/60 opacity-85';
+            headerBgClass = 'bg-slate-50/70 dark:bg-slate-800/60 border-slate-200/60 dark:border-slate-700/60 text-slate-500 dark:text-slate-400 hover:bg-slate-100/70';
+            dayNameClass = 'text-slate-400 dark:text-slate-500 font-semibold';
+            dateNumContent = `<div class="text-sm sm:text-base text-slate-500 dark:text-slate-300 font-bold py-0.5">${date.getDate()}</div>`;
         } else {
-            dateNumContent = `<div class="text-sm sm:text-base text-slate-900 dark:text-slate-100 font-black py-0.5">${date.getDate()}</div>`;
+            dateNumContent = `<div class="text-sm sm:text-base text-slate-900 dark:text-slate-100 font-bold py-0.5">${date.getDate()}</div>`;
         }
 
         const isExpandedDay = (adminWeeklyExpandedDay === dateString);
