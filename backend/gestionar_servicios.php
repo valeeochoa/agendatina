@@ -150,8 +150,41 @@ if ($method === 'GET') {
             $ctxSvc = sincronizarPermisosSesion($pdo, $id_negocio, $_SESSION['user_id']);
         }
         
+        // Cargar fotos de profesionales configuradas en la web (profesionales_json) para heredarlas automáticamente en los servicios vinculados
+        $webProfPhotosMap = [];
+        try {
+            $stmtProfsWeb = $pdo->prepare("SELECT profesionales_json FROM configuracion_web WHERE id_negocio = :id LIMIT 1");
+            $stmtProfsWeb->execute(['id' => $id_negocio]);
+            $profsWebJson = $stmtProfsWeb->fetchColumn();
+            if ($profsWebJson) {
+                $parsedProfsWeb = json_decode($profsWebJson, true);
+                if (is_array($parsedProfsWeb)) {
+                    foreach ($parsedProfsWeb as $pw) {
+                        $pwName = mb_strtolower(trim((string)($pw['nombre'] ?? '')), 'UTF-8');
+                        $pwFoto = trim((string)($pw['foto'] ?? ''));
+                        if ($pwName !== '' && $pwFoto !== '') {
+                            $webProfPhotosMap[$pwName] = $pwFoto;
+                        }
+                    }
+                }
+            }
+        } catch (Exception $ePw) {}
+
         foreach ($servicios as &$serv) {
             $profActual = trim((string)($serv['profesional'] ?? ''));
+            if (empty($serv['foto_profesional']) && $profActual !== '' && !empty($webProfPhotosMap)) {
+                $profLow = mb_strtolower($profActual, 'UTF-8');
+                if (isset($webProfPhotosMap[$profLow])) {
+                    $serv['foto_profesional'] = $webProfPhotosMap[$profLow];
+                } else {
+                    foreach ($webProfPhotosMap as $kName => $kFoto) {
+                        if ($kName !== '' && (strpos($kName, $profLow) === 0 || strpos($profLow, $kName) === 0)) {
+                            $serv['foto_profesional'] = $kFoto;
+                            break;
+                        }
+                    }
+                }
+            }
             if (empty($profActual)) {
                 $serv['profesional'] = $ownerName ?: 'Cualquiera (Sin preferencia)';
             } elseif (!empty($activeTeamNames) && strcasecmp($profActual, 'Cualquiera (Sin preferencia)') !== 0 && strcasecmp($profActual, 'Cualquiera') !== 0) {

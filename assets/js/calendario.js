@@ -5869,13 +5869,24 @@ document.addEventListener('DOMContentLoaded', () => {
                     .filter(p => p && p !== 'Cualquiera (Sin preferencia)' && p !== 'Cualquiera' && p !== 'Sin Asignar' && p !== 'Todos');
                 const uniqueProfessionals = [...new Set(professionals)];
 
+                let profHintEl = document.getElementById('profSelectRequiredHint');
+                if (!profHintEl && profSelect.parentElement) {
+                    profHintEl = document.createElement('p');
+                    profHintEl.id = 'profSelectRequiredHint';
+                    profHintEl.className = 'hidden text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-1.5 mt-1.5 flex items-center gap-1.5';
+                    profHintEl.innerHTML = '<span class="material-symbols-outlined text-[15px] text-amber-600">person_search</span><span>Elegí un profesional para este servicio</span>';
+                    profSelect.insertAdjacentElement('afterend', profHintEl);
+                }
+
                 profSelect.innerHTML = '';
                 if (uniqueProfessionals.length === 0) {
                     profSelect.innerHTML = '<option value="Cualquiera" selected>Profesional disponible</option>';
+                    if (profHintEl) profHintEl.classList.add('hidden');
                 } else if (uniqueProfessionals.length === 1) {
                     profSelect.innerHTML = `<option value="${escapeHtml(uniqueProfessionals[0])}" selected>${escapeHtml(uniqueProfessionals[0])}</option>`;
+                    if (profHintEl) profHintEl.classList.add('hidden');
                 } else {
-                    profSelect.innerHTML = '<option value="" disabled>Seleccioná un profesional...</option>';
+                    profSelect.innerHTML = '<option value="" selected disabled>Elegí un profesional...</option>';
                     uniqueProfessionals.forEach(prof => {
                         profSelect.innerHTML += `<option value="${escapeHtml(prof)}">${escapeHtml(prof)}</option>`;
                     });
@@ -5885,12 +5896,21 @@ document.addEventListener('DOMContentLoaded', () => {
                     ? uniqueProfessionals.find(u => (typeof window.isSameProf === 'function' ? window.isSameProf(u, globalSelectedProfessional) : u === globalSelectedProfessional))
                     : null;
 
-                if (matchedGlobal) {
+                if (uniqueProfessionals.length > 1) {
+                    // Servicio ofrecido por varios profesionales: dejar vacío para que el cliente elija y avisarle
+                    profSelect.value = '';
+                    globalSelectedProfessional = '';
+                    if (profHintEl) profHintEl.classList.remove('hidden');
+                    const globalFilter = document.getElementById('calendarViewFilter');
+                    if (globalFilter) globalFilter.value = '';
+                } else if (matchedGlobal) {
                     profSelect.value = matchedGlobal;
                     globalSelectedProfessional = matchedGlobal;
-                } else if (uniqueProfessionals.length >= 1) {
+                    if (profHintEl) profHintEl.classList.add('hidden');
+                } else if (uniqueProfessionals.length === 1) {
                     profSelect.value = uniqueProfessionals[0];
                     globalSelectedProfessional = uniqueProfessionals[0];
+                    if (profHintEl) profHintEl.classList.add('hidden');
                     const globalFilter = document.getElementById('calendarViewFilter');
                     if (globalFilter) {
                         const optExists = Array.from(globalFilter.options).some(opt => opt.value === globalSelectedProfessional);
@@ -5898,6 +5918,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 } else {
                     globalSelectedProfessional = '';
+                    if (profHintEl) profHintEl.classList.add('hidden');
                     const globalFilter = document.getElementById('calendarViewFilter');
                     if (globalFilter) globalFilter.value = '';
                 }
@@ -5913,6 +5934,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (profSelect) {
             profSelect.addEventListener('change', (e) => {
+                if (e.target.value) {
+                    document.getElementById('profSelectRequiredHint')?.classList.add('hidden');
+                }
                 const rawVal = e.target.value;
                 globalSelectedProfessional = (!rawVal || rawVal === 'Cualquiera (Sin preferencia)' || rawVal === 'Cualquiera') ? '' : rawVal;
                 const globalFilter = document.getElementById('calendarViewFilter');

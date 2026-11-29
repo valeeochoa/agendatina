@@ -6,7 +6,7 @@
     <title>Cargando... | Agendatina</title>
     <link rel="icon" id="favicon" href="public/logo.png" type="image/png">
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@300;400;500;600;700;800&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
     <link rel="preload" href="assets/css/global.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
     <noscript><link rel="stylesheet" href="assets/css/global.css"></noscript>
@@ -193,32 +193,62 @@
         </section>
 
         <!-- Cómo Funciona (3 Pasos Simples) -->
-        <section id="sectionComoFunciona" class="py-20 px-6 bg-gradient-to-b from-white to-slate-50 border-y border-slate-100">
+        <section id="sectionComoFunciona" class="py-20 px-6 bg-slate-100/80 border-y border-slate-200/80">
             <div class="max-w-6xl mx-auto">
-                <div class="text-center mb-16">
-                    <span class="text-xs font-bold uppercase tracking-widest text-primary mb-2 block">Paso a Paso</span>
-                    <h2 class="text-3xl md:text-4xl font-extrabold font-display mb-4 text-slate-800">¿Cómo Reservar tu Turno?</h2>
+                <div class="text-center mb-14">
+                    <span class="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-widest text-primary bg-primary/10 px-3.5 py-1 rounded-full mb-3">Paso a Paso</span>
+                    <h2 class="text-3xl md:text-4xl font-extrabold font-display mb-4 text-slate-900">¿Cómo Reservar tu Turno?</h2>
                     <div class="w-20 h-1 bg-primary mx-auto rounded-full"></div>
-                    <p class="text-slate-500 text-sm mt-3 max-w-lg mx-auto">Agendar tu cita es rápido, simple y no requiere descargar ninguna aplicación.</p>
+                    <p class="text-slate-600 text-sm sm:text-base mt-3 max-w-lg mx-auto font-medium">Agendar tu cita es rápido, simple y no requiere descargar ninguna aplicación.</p>
                 </div>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-8 relative">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-7 relative">
                     <!-- Paso 1 -->
-                    <div class="bg-white rounded-3xl p-8 border border-slate-100 shadow-sm hover:shadow-xl transition-all duration-300 relative group hover:-translate-y-1">
-                        <div class="w-14 h-14 rounded-2xl bg-primary/10 text-primary font-black text-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">1</div>
-                        <h3 class="text-xl font-bold text-slate-800 mb-2">Elegí tu Servicio</h3>
-                        <p class="text-sm text-slate-500 leading-relaxed">Seleccioná el servicio o clase que deseás tomar junto al especialista de tu preferencia.</p>
+                    <div class="bg-white rounded-3xl p-7 sm:p-8 border border-slate-200/90 shadow-[0_12px_32px_-12px_rgba(15,23,42,0.1)] hover:shadow-[0_18px_40px_-12px_rgba(15,23,42,0.16)] transition-all duration-300 relative overflow-hidden group hover:-translate-y-1 flex flex-col">
+                        <div class="absolute top-0 inset-x-0 h-1.5 bg-primary"></div>
+                        <div class="flex items-center justify-between gap-3 mb-6">
+                            <div class="w-13 h-13 p-3 rounded-2xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center group-hover:scale-110 transition-transform">
+                                <span class="material-symbols-outlined text-[26px]">spa</span>
+                            </div>
+                            <span class="text-[11px] font-black uppercase tracking-widest text-primary bg-primary/10 px-3 py-1 rounded-full">Paso 01</span>
+                        </div>
+                        <h3 class="text-xl font-extrabold text-slate-900 mb-2">Elegí tu Servicio</h3>
+                        <p class="text-sm text-slate-600 leading-relaxed flex-1">Seleccioná el servicio o clase que deseás tomar junto al especialista de tu preferencia.</p>
+                        <div class="mt-5 pt-4 border-t border-slate-100 flex items-center gap-2 text-xs font-bold text-slate-500">
+                            <span class="material-symbols-outlined text-[16px] text-primary">check_circle</span>
+                            <span>Precios y duración visibles al instante</span>
+                        </div>
                     </div>
                     <!-- Paso 2 -->
-                    <div class="bg-white rounded-3xl p-8 border border-slate-100 shadow-sm hover:shadow-xl transition-all duration-300 relative group hover:-translate-y-1">
-                        <div class="w-14 h-14 rounded-2xl bg-orange-50 text-[#FC8712] font-black text-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">2</div>
-                        <h3 class="text-xl font-bold text-slate-800 mb-2">Seleccioná Fecha y Hora</h3>
-                        <p class="text-sm text-slate-500 leading-relaxed">Accedé al calendario en tiempo real y elegí el horario que mejor se adapte a tu rutina.</p>
+                    <div class="bg-white rounded-3xl p-7 sm:p-8 border border-slate-200/90 shadow-[0_12px_32px_-12px_rgba(15,23,42,0.1)] hover:shadow-[0_18px_40px_-12px_rgba(15,23,42,0.16)] transition-all duration-300 relative overflow-hidden group hover:-translate-y-1 flex flex-col">
+                        <div class="absolute top-0 inset-x-0 h-1.5 bg-[#FC8712]"></div>
+                        <div class="flex items-center justify-between gap-3 mb-6">
+                            <div class="w-13 h-13 p-3 rounded-2xl bg-orange-50 text-[#FC8712] border border-orange-200 flex items-center justify-center group-hover:scale-110 transition-transform">
+                                <span class="material-symbols-outlined text-[26px]">calendar_month</span>
+                            </div>
+                            <span class="text-[11px] font-black uppercase tracking-widest text-[#c26105] bg-orange-100/80 px-3 py-1 rounded-full">Paso 02</span>
+                        </div>
+                        <h3 class="text-xl font-extrabold text-slate-900 mb-2">Seleccioná Fecha y Hora</h3>
+                        <p class="text-sm text-slate-600 leading-relaxed flex-1">Accedé al calendario en tiempo real y elegí el horario que mejor se adapte a tu rutina.</p>
+                        <div class="mt-5 pt-4 border-t border-slate-100 flex items-center gap-2 text-xs font-bold text-slate-500">
+                            <span class="material-symbols-outlined text-[16px] text-[#FC8712]">bolt</span>
+                            <span>Disponibilidad actualizada 24/7</span>
+                        </div>
                     </div>
                     <!-- Paso 3 -->
-                    <div class="bg-white rounded-3xl p-8 border border-slate-100 shadow-sm hover:shadow-xl transition-all duration-300 relative group hover:-translate-y-1">
-                        <div class="w-14 h-14 rounded-2xl bg-emerald-500/10 text-emerald-600 font-black text-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">3</div>
-                        <h3 class="text-xl font-bold text-slate-800 mb-2">¡Listo, Turno Confirmado!</h3>
-                        <p class="text-sm text-slate-500 leading-relaxed">Completá tus datos de contacto y recibí la confirmación inmediata en tu celular.</p>
+                    <div class="bg-white rounded-3xl p-7 sm:p-8 border border-slate-200/90 shadow-[0_12px_32px_-12px_rgba(15,23,42,0.1)] hover:shadow-[0_18px_40px_-12px_rgba(15,23,42,0.16)] transition-all duration-300 relative overflow-hidden group hover:-translate-y-1 flex flex-col">
+                        <div class="absolute top-0 inset-x-0 h-1.5 bg-emerald-500"></div>
+                        <div class="flex items-center justify-between gap-3 mb-6">
+                            <div class="w-13 h-13 p-3 rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center group-hover:scale-110 transition-transform">
+                                <span class="material-symbols-outlined text-[26px]">verified</span>
+                            </div>
+                            <span class="text-[11px] font-black uppercase tracking-widest text-emerald-700 bg-emerald-100/80 px-3 py-1 rounded-full">Paso 03</span>
+                        </div>
+                        <h3 class="text-xl font-extrabold text-slate-900 mb-2">¡Listo, Turno Confirmado!</h3>
+                        <p class="text-sm text-slate-600 leading-relaxed flex-1">Completá tus datos de contacto y recibí la confirmación inmediata en tu celular.</p>
+                        <div class="mt-5 pt-4 border-t border-slate-100 flex items-center gap-2 text-xs font-bold text-slate-500">
+                            <span class="material-symbols-outlined text-[16px] text-emerald-600">notifications_active</span>
+                            <span>Sin descargar ninguna app</span>
+                        </div>
                     </div>
                 </div>
                 <div class="text-center mt-12">
@@ -243,30 +273,51 @@
 
         <!-- Ubicación -->
         <section id="sectionUbicacionMaps" class="hidden py-20 px-6 max-w-5xl mx-auto text-center">
-            <h2 class="text-3xl md:text-4xl font-extrabold font-display mb-10 text-slate-800">Dónde Encontrarnos</h2>
-            <div id="publicUbicacionMaps" class="w-full rounded-3xl overflow-hidden shadow-lg border border-slate-200 aspect-video md:aspect-[21/9]"></div>
+            <h2 class="text-3xl md:text-4xl font-extrabold font-display mb-3 text-slate-800">Dónde Encontrarnos</h2>
+            <p id="publicUbicacionAddress" class="hidden text-sm sm:text-base text-slate-500 font-medium mb-8"></p>
+            <div id="publicUbicacionMaps" class="w-full rounded-3xl overflow-hidden shadow-lg border border-slate-200 aspect-video md:aspect-[21/9] bg-slate-100"></div>
+            <div id="publicUbicacionExternalWrap" class="hidden mt-5">
+                <a id="publicUbicacionExternalLink" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 hover:text-primary border border-slate-200 font-bold text-xs sm:text-sm shadow-xs transition-all">
+                    <span class="material-symbols-outlined text-[18px] text-primary">location_on</span>
+                    <span>Abrir ubicación en Google Maps</span>
+                    <span class="material-symbols-outlined text-[15px]">open_in_new</span>
+                </a>
+            </div>
+        </section>
+
+        <!-- Contacto y Redes del Negocio -->
+        <section id="publicBusinessContactSection" class="hidden py-14 px-6 bg-white border-t border-slate-200/80">
+            <div class="max-w-4xl mx-auto text-center">
+                <h3 class="text-xl sm:text-2xl font-extrabold font-display text-slate-900 mb-2">¿Tenés alguna duda o consulta?</h3>
+                <p class="text-xs sm:text-sm text-slate-500 font-medium mb-6">Seguinos en nuestras redes o escribinos directo por WhatsApp.</p>
+                <div id="publicSocialLinks" class="hidden flex-wrap items-center justify-center gap-4"></div>
+            </div>
         </section>
     </main>
 
-    <footer id="agendatinaFooter" class="mt-16 py-10 border-t border-slate-200/80 bg-white/60 backdrop-blur-sm text-center">
-        <div class="max-w-5xl mx-auto px-4 flex flex-col items-center justify-center gap-3">
-            <div id="publicSocialLinks" class="hidden justify-center gap-4 mb-2"></div>
-            <a href="index.html" target="_blank" class="inline-flex items-center gap-2 hover:opacity-90 transition-all group">
-                <img src="public/logoletras.png" alt="Agendatina" class="h-16 sm:h-20 w-auto opacity-90 group-hover:opacity-100 transition-all drop-shadow-sm group-hover:scale-105">
+    <!-- Footer Oficial Agendatina (mismo estilo que index.html) -->
+    <footer id="agendatinaFooter" class="bg-gradient-to-r from-orange-100/70 via-amber-50/60 to-orange-100/70 text-slate-700 py-10 text-center border-t border-orange-200/80">
+        <div class="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-4">
+            <a href="index.html" target="_blank" class="flex items-center gap-3 hover:opacity-90 transition-opacity">
+                <img src="public/logo.png" alt="Agendatina" class="h-8 w-auto drop-shadow-sm">
+                <span class="font-brand font-semibold text-2xl tracking-tight text-[#d11149]">Agenda<span class="text-[#fc8712]">tina</span></span>
             </a>
-            <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs font-extrabold text-slate-400 mt-2">
-                <span>&copy; <span id="year"></span> <span id="footerName">Mi Negocio</span></span>
-                <span>•</span>
-                <a href="index.html" target="_blank" class="text-[#d11149] hover:underline transition-colors flex items-center gap-1">
-                    Conoce más sobre Agendatina <span class="material-symbols-outlined text-[14px]">open_in_new</span>
-                </a>
+            <div class="flex flex-col items-center md:items-end gap-1 text-sm">
+                <p class="font-medium text-slate-800">&copy; <span id="year"></span> <span id="footerName">Mi Negocio</span> · Potenciado por Agendatina.</p>
+                <div class="flex items-center gap-3 text-xs text-slate-500 mt-1 flex-wrap justify-center">
+                    <a href="terminos.html" target="_blank" class="hover:text-[#d11149] transition-colors underline font-medium">Términos y Condiciones</a>
+                    <span>•</span>
+                    <a href="index.html" target="_blank" class="text-[#d11149] hover:underline font-bold transition-colors flex items-center gap-1">
+                        Conocé más sobre Agendatina <span class="material-symbols-outlined text-[14px]">open_in_new</span>
+                    </a>
+                </div>
             </div>
         </div>
     </footer>
 
-    <!-- Botón Flotante de WhatsApp para Contacto Inmediato -->
-    <a id="btnFloatingWhatsApp" href="javascript:void(0)" target="_blank" class="hidden fixed bottom-6 right-6 z-40 bg-[#25D366] hover:bg-[#20ba59] text-white p-3.5 sm:p-4 rounded-full shadow-2xl hover:scale-110 active:scale-95 transition-all duration-300 items-center justify-center group" title="Escribinos por WhatsApp">
-        <svg class="w-7 h-7 sm:w-8 sm:h-8 fill-current" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.669-.699c.983.536 1.769.832 2.791.832h.001c3.182 0 5.767-2.587 5.768-5.766.001-3.181-2.586-5.768-5.769-5.768zm7.441 5.766c-.002 4.112-3.345 7.454-7.442 7.454-1.28 0-2.493-.326-3.565-.898l-3.965 1.04 1.058-3.864c-.66-1.121-1.028-2.42-1.028-3.732.002-4.112 3.346-7.454 7.443-7.454 4.112 0 7.459 3.342 7.459 7.454z"/></svg>
+    <!-- Botón Flotante de WhatsApp con Logo Oficial -->
+    <a id="btnFloatingWhatsApp" href="javascript:void(0)" target="_blank" class="hidden fixed bottom-6 right-6 z-40 bg-[#25D366] hover:bg-[#1ebe5d] text-white w-14 h-14 sm:w-15 sm:h-15 rounded-full shadow-[0_10px_28px_-4px_rgba(37,211,102,0.55)] hover:scale-110 active:scale-95 transition-all duration-300 items-center justify-center ring-4 ring-white/90 group" title="Ante cualquier duda, contactanos por WhatsApp">
+        <svg class="w-7 h-7 sm:w-8 sm:h-8 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
     </a>
 
     <!-- Barra Móvil Flotante "Reservar Turno" en Scroll -->
@@ -363,6 +414,6 @@
     </div>
 
     <script src="assets/js/script.js?v=1.6.0" defer></script>
-    <script src="assets/js/web.js?v=1.6.0" defer></script>
+    <script src="assets/js/web.js?v=1.6.1" defer></script>
 </body>
 </html>
