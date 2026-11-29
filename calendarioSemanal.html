@@ -27,6 +27,32 @@
       },
     };
   </script>
+  <style>
+    /* Fondo principal blanco limpio en el calendario semanal (sin tinte naranja en el body) */
+    html:not(.dark),
+    html:not(.dark).calendar-degrade-active,
+    html:not(.dark)[data-degrade="1"],
+    body#calBody,
+    body#calBody.calendar-degrade-active,
+    body#calBody[data-degrade="1"] {
+      background-color: #ffffff !important;
+      background-image: none !important;
+    }
+    html.dark,
+    html.dark body#calBody {
+      background-color: #020617 !important;
+      background-image: none !important;
+    }
+    /* Superficie del calendario con color del negocio difuminado de forma suave y elegante */
+    html:not(.dark) .weekly-brand-surface {
+      background-color: #ffffff !important;
+      background-image:
+        radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--color-primario, #D11149) 11%, transparent) 0%, transparent 52%),
+        radial-gradient(circle at 100% 100%, color-mix(in srgb, var(--color-primario, #D11149) 9%, transparent) 0%, transparent 55%),
+        linear-gradient(160deg, color-mix(in srgb, var(--color-primario, #D11149) 5%, #ffffff) 0%, #ffffff 48%, color-mix(in srgb, var(--color-primario, #D11149) 6%, #ffffff) 100%) !important;
+      border-color: color-mix(in srgb, var(--color-primario, #D11149) 20%, #e2e8f0) !important;
+    }
+  </style>
 </head>
 
 <body id="calBody" class="min-h-screen font-display text-slate-800 dark:text-slate-100 overflow-x-hidden transition-colors duration-300">
@@ -191,7 +217,7 @@
         </div>
 
         <!-- Calendario Semanal (7 días) -->
-        <div class="bg-white/95 dark:bg-slate-900/85 backdrop-blur-xl p-5 sm:p-8 rounded-3xl border border-slate-200/75 dark:border-slate-800 shadow-[0_12px_36px_-12px_rgba(15,23,42,0.08)]">
+        <div class="weekly-brand-surface bg-white dark:bg-slate-900/85 backdrop-blur-xl p-5 sm:p-8 rounded-3xl border border-slate-200/75 dark:border-slate-800 shadow-[0_12px_36px_-12px_rgba(15,23,42,0.08)]">
             <div class="flex items-center justify-between gap-4 mb-6 sm:mb-7">
                 <button id="prevWeek" class="w-10 h-10 sm:w-11 sm:h-11 shrink-0 flex items-center justify-center bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-2xl hover:bg-primary hover:text-white hover:border-primary text-slate-700 dark:text-slate-200 transition-all cursor-pointer" title="Semana Anterior">
                     <span class="material-symbols-outlined text-[20px]">chevron_left</span>
@@ -320,7 +346,7 @@
         </div>
 
         <!-- Grilla Semanal Responsive -->
-        <div class="bg-white dark:bg-slate-900 p-5 sm:p-8 rounded-3xl shadow-[0_10px_36px_-14px_rgba(15,23,42,0.06)] border border-slate-200/75 dark:border-slate-800 w-full overflow-hidden">
+        <div class="weekly-brand-surface bg-white dark:bg-slate-900 p-5 sm:p-8 rounded-3xl shadow-[0_10px_36px_-14px_rgba(15,23,42,0.06)] border border-slate-200/75 dark:border-slate-800 w-full overflow-hidden">
             <div class="grid grid-cols-1 lg:grid-cols-3 items-center mb-5 sm:mb-6 w-full gap-3">
                 <div class="flex items-center gap-2 flex-wrap justify-between sm:justify-center lg:justify-start">
                     <div class="flex items-center gap-2 flex-wrap">
@@ -365,7 +391,7 @@
             <!-- Barra de 7 días tocables (móvil o vista expandida) -->
             <div id="adminWeeklyMobileDayStrip" class="lg:hidden grid grid-cols-7 gap-2 mb-5 p-2 bg-slate-50/70 dark:bg-slate-800/60 rounded-2xl border border-slate-200/70 dark:border-slate-700/70"></div>
             
-            <div id="adminWeeklyGridScrollWrap" class="p-1 sm:p-2 bg-white dark:bg-slate-950/30 rounded-2xl overflow-x-auto custom-scrollbar">
+            <div id="adminWeeklyGridScrollWrap" class="p-1 sm:p-2 bg-transparent rounded-2xl overflow-x-auto custom-scrollbar">
                 <div id="adminWeeklyGrid" class="grid grid-cols-1 lg:grid-cols-7 gap-2 lg:gap-2.5 w-full">
                     <!-- Se inyectan las 7 columnas desde JS -->
                 </div>
