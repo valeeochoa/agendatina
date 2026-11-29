@@ -1591,10 +1591,17 @@ function loadDashboardData() {
             const cardCalendario = document.getElementById('cardCalendario');
             const cardClientes = document.getElementById('cardClientes');
 
+            const dashHeroBtnAgenda = document.getElementById('dashHeroBtnAgenda');
+            const dashHeroBtnCalendario = document.getElementById('dashHeroBtnCalendario');
+
             // Actualizar el enlace al calendario detectando si es mensual o semanal
+            const isWeekly = webData.tipo_calendario === 'semanal';
+            const calHref = isWeekly ? 'calendarioSemanal.html' : 'calendarioMensual.html';
             if (cardCalendario) {
-                const isWeekly = webData.tipo_calendario === 'semanal';
-                cardCalendario.href = isWeekly ? 'calendarioSemanal.html' : 'calendarioMensual.html';
+                cardCalendario.href = calHref;
+            }
+            if (dashHeroBtnCalendario) {
+                dashHeroBtnCalendario.href = calHref;
             }
 
             const isProfUser = (window.currentUserData.rol === 'profesional' || window.currentUserData.rol_en_local === 'profesional');
@@ -1611,16 +1618,27 @@ function loadDashboardData() {
                     cardAgenda.style.display = 'none'; // Plan simple: Oculta Agenda, Web y Clientes
                     cardWeb.style.display = 'none';
                     if (cardClientes) cardClientes.style.display = 'none';
+                    if (dashHeroBtnAgenda) dashHeroBtnAgenda.style.display = 'none';
+                    if (dashHeroBtnCalendario) {
+                        dashHeroBtnCalendario.className = 'flex items-center gap-2 px-4 py-2 bg-primary text-white font-bold text-xs rounded-lg hover:bg-primary/90 transition-colors shadow-sm';
+                        const calSpan = dashHeroBtnCalendario.querySelector('span:last-child');
+                        if (calSpan) {
+                            calSpan.className = '';
+                            calSpan.textContent = 'Ver Calendario';
+                        }
+                    }
                 } else if (planStr.includes('intermedio') || planStr.includes('profesional')) {
                     // Plan Profesional: Incluye Agenda y Página Web (mi-web). Solo Clientes/Alumnos es exclusivo de Premium
                     cardAgenda.style.display = 'flex';
                     cardWeb.style.display = 'flex';
                     if (cardClientes) cardClientes.style.display = 'none';
+                    if (dashHeroBtnAgenda) dashHeroBtnAgenda.style.display = 'flex';
                 } else {
                     // Plan Premium / Demo
                     cardAgenda.style.display = 'flex';
                     cardWeb.style.display = 'flex';
                     if (cardClientes) cardClientes.style.display = 'flex';
+                    if (dashHeroBtnAgenda) dashHeroBtnAgenda.style.display = 'flex';
                 }
 
                 if (cardClientes && !isPremAcc) {
