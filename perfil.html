@@ -166,9 +166,14 @@
                             
                             <div id="perfilLogoBox" class="sm:col-span-2 mt-1">
                                 <label class="block text-xs font-bold text-slate-500 mb-2 uppercase tracking-wider">Logo del Negocio</label>
-                                <div class="flex items-center gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
-                                    <img id="perfilLogoPreview" class="w-14 h-14 rounded-2xl object-cover hidden border-2 border-white shadow-md">
-                                    <input type="file" id="perfilLogo" name="logo_file" accept="image/png, image/jpeg, image/webp" class="w-full text-sm text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-primary/10 file:text-primary hover:file:bg-primary/20 cursor-pointer">
+                                <div class="flex items-center gap-3 sm:gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200/80 flex-wrap sm:flex-nowrap">
+                                    <img id="perfilLogoPreview" class="w-14 h-14 rounded-2xl object-cover hidden border-2 border-white shadow-md shrink-0 bg-white">
+                                    <input type="file" id="perfilLogo" name="logo_file" accept="image/png, image/jpeg, image/webp" class="w-full min-w-0 flex-1 text-sm text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-primary/10 file:text-primary hover:file:bg-primary/20 cursor-pointer">
+                                    <input type="hidden" id="perfilLogoRemoved" name="remove_logo" value="0">
+                                    <button type="button" id="btnRemovePerfilLogo" onclick="clearPerfilLogo()" class="hidden shrink-0 inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition-colors cursor-pointer" title="Eliminar logo actual">
+                                        <span class="material-symbols-outlined text-[16px]">delete</span>
+                                        <span>Eliminar</span>
+                                    </button>
                                 </div>
                             </div>
                             
@@ -804,6 +809,7 @@
                         const prev = document.getElementById('perfilLogoPreview');
                         prev.src = logoUrl;
                         prev.classList.remove('hidden');
+                        document.getElementById('btnRemovePerfilLogo')?.classList.remove('hidden');
                     }
 
                     if (data.colores_extra_json) {
@@ -819,16 +825,31 @@
                     }
                 }
             });
+
+            window.clearPerfilLogo = function() {
+                const inp = document.getElementById('perfilLogo');
+                const prev = document.getElementById('perfilLogoPreview');
+                const rem = document.getElementById('perfilLogoRemoved');
+                const btn = document.getElementById('btnRemovePerfilLogo');
+                if (inp) inp.value = '';
+                if (prev) { prev.src = ''; prev.classList.add('hidden'); }
+                if (rem) rem.value = '1';
+                if (btn) btn.classList.add('hidden');
+                if (typeof showToast === 'function') showToast('Logo quitado. Guardá los cambios para eliminarlo de la base de datos.', 'info');
+            };
             
             // Previsualizador en vivo para el input de logo
             document.getElementById('perfilLogo').addEventListener('change', function(e) {
                 const file = e.target.files[0];
                 if (file) {
+                    const rem = document.getElementById('perfilLogoRemoved');
+                    if (rem) rem.value = '0';
                     const reader = new FileReader();
                     reader.onload = function(event) {
                         const prev = document.getElementById('perfilLogoPreview');
                         prev.src = event.target.result;
                         prev.classList.remove('hidden');
+                        document.getElementById('btnRemovePerfilLogo')?.classList.remove('hidden');
                     };
                     reader.readAsDataURL(file);
                 }

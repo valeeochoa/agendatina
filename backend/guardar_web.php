@@ -777,20 +777,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
         
-        if (isset($data['remove_logo']) && $data['remove_logo'] == '1') {
-            $url_logo = '';
-        }
-        if (isset($data['remove_fondo']) && $data['remove_fondo'] == '1') {
-            $url_fondo = '';
-        }
-        
         $color_primario = isset($data['color_primario']) ? $data['color_primario'] : ($oldData['color_primario'] ?? '#D11149');
         $color_secundario = isset($data['color_secundario']) ? $data['color_secundario'] : ($oldData['color_secundario'] ?? '#FC8712');
         $color_primario_web = isset($data['color_primario_web']) ? $data['color_primario_web'] : ($oldData['color_primario_web'] ?? '#D11149');
         $color_secundario_web = isset($data['color_secundario_web']) ? $data['color_secundario_web'] : ($oldData['color_secundario_web'] ?? '#FC8712');
         $color_fondo = isset($data['color_fondo']) ? $data['color_fondo'] : ($oldData['color_fondo'] ?? '#ffffff');
-        $url_logo = isset($data['logo']) ? $data['logo'] : ($oldData['url_logo'] ?? '');
-        $url_fondo = isset($data['fondo']) ? $data['fondo'] : ($oldData['fondo'] ?? '');
+        $oldLogoPath = trim((string)($oldData['url_logo'] ?? ''));
+        $oldFondoPath = trim((string)($oldData['fondo'] ?? ''));
+        $url_logo = isset($data['logo']) ? $data['logo'] : $oldLogoPath;
+        $url_fondo = isset($data['fondo']) ? $data['fondo'] : $oldFondoPath;
+
+        $safeDeleteLocalUpload = function ($relPath) {
+            $relPath = trim((string)$relPath);
+            if ($relPath === '' || stripos($relPath, 'uploads/') !== 0) return;
+            $baseUploads = realpath(__DIR__ . '/../uploads');
+            $fullPath = realpath(__DIR__ . '/../' . $relPath);
+            if ($baseUploads && $fullPath && strpos($fullPath, $baseUploads) === 0 && is_file($fullPath)) {
+                @unlink($fullPath);
+            }
+        };
+
+        if (isset($data['remove_logo']) && $data['remove_logo'] == '1') {
+            $safeDeleteLocalUpload($oldLogoPath);
+            $url_logo = '';
+        } elseif ($oldLogoPath !== '' && $url_logo !== $oldLogoPath) {
+            $safeDeleteLocalUpload($oldLogoPath);
+        }
+        if (isset($data['remove_fondo']) && $data['remove_fondo'] == '1') {
+            $safeDeleteLocalUpload($oldFondoPath);
+            $url_fondo = '';
+        } elseif ($oldFondoPath !== '' && $url_fondo !== $oldFondoPath) {
+            $safeDeleteLocalUpload($oldFondoPath);
+        }
         $mensaje_bienvenida = isset($data['titulo']) ? $data['titulo'] : ($oldData['mensaje_bienvenida'] ?? '');
         $whatsapp_contacto = isset($data['whatsapp_contacto']) ? $data['whatsapp_contacto'] : ($oldData['whatsapp_contacto'] ?? '');
         $instagram_url = isset($data['instagram_url']) ? $data['instagram_url'] : ($oldData['instagram_url'] ?? '');

@@ -759,10 +759,19 @@
                         <input type="email" name="email_profesional" placeholder="ana@ejemplo.com" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-primary outline-none transition-all text-sm">
                     </div>
                     <div class="md:col-span-2">
-                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Foto del Profesional</label>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Foto del Profesional</label>
+                        <div id="svcProfPhotoPreviewWrap" class="hidden mb-2 p-2.5 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <img id="svcProfPhotoPreviewImg" src="" alt="Foto actual" class="w-12 h-12 rounded-xl object-cover border border-slate-200 bg-white shrink-0">
+                                <p id="svcProfPhotoPreviewLabel" class="text-xs font-bold text-slate-700 truncate">Foto actual cargada</p>
+                            </div>
+                            <button type="button" onclick="window.clearSvcProfPhoto()" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition-colors cursor-pointer" title="Eliminar foto">
+                                <span class="material-symbols-outlined text-[15px]">delete</span> Eliminar
+                            </button>
+                        </div>
                         <div class="space-y-2">
-                            <input type="file" name="foto_profesional_file" accept="image/png, image/jpeg, image/webp" class="text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20 cursor-pointer">
-                            <input type="text" name="foto_profesional" placeholder="O pega una URL directa..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 focus:ring-2 focus:ring-primary outline-none transition-all text-sm">
+                            <input type="file" name="foto_profesional_file" id="svcProfPhotoFile" accept="image/png, image/jpeg, image/webp" class="text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20 cursor-pointer">
+                            <input type="text" name="foto_profesional" id="svcProfPhotoUrl" placeholder="O pega una URL directa..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 focus:ring-2 focus:ring-primary outline-none transition-all text-sm">
                         </div>
                     </div>
                     <div>
@@ -804,22 +813,40 @@
                     <input type="hidden" name="descripcion" id="hiddenDesc">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Imágenes del Servicio (Máx 3 fotos)</label>
-                    <div class="space-y-2">
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Imágenes del Servicio (Máx 3 fotos)</label>
+                    <div class="space-y-3">
                         <input type="hidden" name="imagen1" id="hiddenImagen1">
                         <input type="hidden" name="imagen2" id="hiddenImagen2">
                         <input type="hidden" name="imagen3" id="hiddenImagen3">
-                        <div class="flex items-center gap-2">
-                            <input type="file" name="imagen1_file" id="imagen1_file" accept="image/*" class="text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:bg-primary/10 file:text-primary hover:file:bg-primary/20 cursor-pointer">
-                            <button type="button" onclick="document.getElementById('imagen1_file').value=''; document.getElementById('hiddenImagen1').value='';" class="text-red-500 hover:bg-red-50 p-1.5 rounded-lg" title="Borrar foto"><span class="material-symbols-outlined text-[18px]">delete</span></button>
+                        <div class="p-2.5 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-2">
+                            <div id="svcImg1PreviewWrap" class="hidden flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <img id="svcImg1PreviewImg" src="" alt="Foto 1" class="w-12 h-12 rounded-xl object-cover border border-slate-200 bg-white shrink-0">
+                                    <span id="svcImg1PreviewLabel" class="text-xs font-bold text-slate-700 truncate">Foto 1 cargada</span>
+                                </div>
+                                <button type="button" onclick="window.clearSvcImage(1)" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer"><span class="material-symbols-outlined text-[15px]">delete</span> Eliminar</button>
+                            </div>
+                            <input type="file" name="imagen1_file" id="imagen1_file" accept="image/*" class="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:bg-primary/10 file:text-primary hover:file:bg-primary/20 cursor-pointer">
                         </div>
-                        <div class="flex items-center gap-2">
-                            <input type="file" name="imagen2_file" id="imagen2_file" accept="image/*" class="text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:bg-primary/10 file:text-primary hover:file:bg-primary/20 cursor-pointer">
-                            <button type="button" onclick="document.getElementById('imagen2_file').value=''; document.getElementById('hiddenImagen2').value='';" class="text-red-500 hover:bg-red-50 p-1.5 rounded-lg" title="Borrar foto"><span class="material-symbols-outlined text-[18px]">delete</span></button>
+                        <div class="p-2.5 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-2">
+                            <div id="svcImg2PreviewWrap" class="hidden flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <img id="svcImg2PreviewImg" src="" alt="Foto 2" class="w-12 h-12 rounded-xl object-cover border border-slate-200 bg-white shrink-0">
+                                    <span id="svcImg2PreviewLabel" class="text-xs font-bold text-slate-700 truncate">Foto 2 cargada</span>
+                                </div>
+                                <button type="button" onclick="window.clearSvcImage(2)" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer"><span class="material-symbols-outlined text-[15px]">delete</span> Eliminar</button>
+                            </div>
+                            <input type="file" name="imagen2_file" id="imagen2_file" accept="image/*" class="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:bg-primary/10 file:text-primary hover:file:bg-primary/20 cursor-pointer">
                         </div>
-                        <div class="flex items-center gap-2">
-                            <input type="file" name="imagen3_file" id="imagen3_file" accept="image/*" class="text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:bg-primary/10 file:text-primary hover:file:bg-primary/20 cursor-pointer">
-                            <button type="button" onclick="document.getElementById('imagen3_file').value=''; document.getElementById('hiddenImagen3').value='';" class="text-red-500 hover:bg-red-50 p-1.5 rounded-lg" title="Borrar foto"><span class="material-symbols-outlined text-[18px]">delete</span></button>
+                        <div class="p-2.5 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-2">
+                            <div id="svcImg3PreviewWrap" class="hidden flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <img id="svcImg3PreviewImg" src="" alt="Foto 3" class="w-12 h-12 rounded-xl object-cover border border-slate-200 bg-white shrink-0">
+                                    <span id="svcImg3PreviewLabel" class="text-xs font-bold text-slate-700 truncate">Foto 3 cargada</span>
+                                </div>
+                                <button type="button" onclick="window.clearSvcImage(3)" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer"><span class="material-symbols-outlined text-[15px]">delete</span> Eliminar</button>
+                            </div>
+                            <input type="file" name="imagen3_file" id="imagen3_file" accept="image/*" class="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:bg-primary/10 file:text-primary hover:file:bg-primary/20 cursor-pointer">
                         </div>
                     </div>
                 </div>
@@ -921,9 +948,22 @@
                     <textarea id="cursoWebDesc" rows="3" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-primary outline-none resize-none text-sm" placeholder="Breve descripción o institución emisora..."></textarea>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Foto del Certificado</label>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Foto del Certificado</label>
+                    <div id="cursoWebPhotoPreviewWrap" class="hidden mb-2.5 p-3 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <img id="cursoWebPhotoPreviewImg" src="" alt="Foto certificado" class="w-14 h-14 rounded-2xl object-cover border border-slate-200 bg-white shrink-0">
+                            <div class="min-w-0">
+                                <p id="cursoWebPhotoPreviewLabel" class="text-xs font-extrabold text-slate-800 truncate">Foto actual cargada</p>
+                                <p class="text-[11px] text-slate-500">Podés subir otra para reemplazarla o eliminarla.</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="window.clearCursoWebPhoto()" class="shrink-0 inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition-colors cursor-pointer" title="Eliminar foto del certificado">
+                            <span class="material-symbols-outlined text-[15px]">delete</span> Eliminar
+                        </button>
+                    </div>
                     <input type="file" id="cursoWebPhoto" accept="image/png, image/jpeg, image/webp" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-primary outline-none file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20 cursor-pointer">
                     <input type="hidden" id="cursoWebPhotoBase64">
+                    <input type="hidden" id="cursoWebPhotoRemoved" value="0">
                 </div>
                 <button type="submit" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-extrabold py-3 rounded-xl mt-2 shadow-md transition-all cursor-pointer">Guardar Certificado</button>
             </form>
@@ -976,6 +1016,6 @@
     </div>
 
     <script src="assets/js/script.js?v=1.8.0" defer></script>
-    <script src="assets/js/mi-web.js?v=1.8.1" defer></script>
+    <script src="assets/js/mi-web.js?v=1.8.2" defer></script>
 </body>
 </html>

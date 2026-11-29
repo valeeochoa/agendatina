@@ -946,14 +946,59 @@ document.addEventListener('DOMContentLoaded', () => {
     const cursoWebModalContent = document.getElementById('cursoWebModalContent');
     const cursoWebForm = document.getElementById('cursoWebForm');
 
+    window.updateCursoWebPhotoPreview = function(src, labelText = 'Foto actual cargada') {
+        const wrap = document.getElementById('cursoWebPhotoPreviewWrap');
+        const img = document.getElementById('cursoWebPhotoPreviewImg');
+        const lbl = document.getElementById('cursoWebPhotoPreviewLabel');
+        if (!wrap || !img) return;
+        const cleanSrc = String(src || '').trim();
+        if (cleanSrc) {
+            img.src = cleanSrc;
+            if (lbl) lbl.textContent = labelText;
+            wrap.classList.remove('hidden');
+        } else {
+            img.src = '';
+            wrap.classList.add('hidden');
+        }
+    };
+
+    window.clearCursoWebPhoto = function() {
+        const inp = document.getElementById('cursoWebPhoto');
+        const b64 = document.getElementById('cursoWebPhotoBase64');
+        const rem = document.getElementById('cursoWebPhotoRemoved');
+        if (inp) inp.value = '';
+        if (b64) b64.value = '';
+        if (rem) rem.value = '1';
+        window.updateCursoWebPhotoPreview('');
+        if (typeof showToast === 'function') showToast('Foto del certificado quitada. Guardá para aplicar en la base de datos.', 'info');
+    };
+
+    document.getElementById('cursoWebPhoto')?.addEventListener('change', function() {
+        const file = this.files && this.files[0];
+        if (!file) return;
+        if (file.size > 2 * 1024 * 1024) {
+            if (typeof showToast === 'function') showToast('La imagen del certificado es muy pesada (máx 2MB).', 'error');
+            this.value = '';
+            return;
+        }
+        const rem = document.getElementById('cursoWebPhotoRemoved');
+        if (rem) rem.value = '0';
+        const reader = new FileReader();
+        reader.onload = (ev) => window.updateCursoWebPhotoPreview(ev.target.result, 'Nueva foto seleccionada');
+        reader.readAsDataURL(file);
+    });
+
     window.openCursoWebModal = function(index = -1) {
         if (cursoWebForm) cursoWebForm.reset();
         document.getElementById('cursoWebIndex').value = index;
+        if (document.getElementById('cursoWebPhotoRemoved')) document.getElementById('cursoWebPhotoRemoved').value = '0';
+        window.updateCursoWebPhotoPreview('');
         if (index > -1 && window.cursosWebData[index]) {
             const c = window.cursosWebData[index];
             if (document.getElementById('cursoWebName')) document.getElementById('cursoWebName').value = c.nombre || '';
             if (document.getElementById('cursoWebDesc')) document.getElementById('cursoWebDesc').value = c.descripcion || '';
             if (document.getElementById('cursoWebPhotoBase64')) document.getElementById('cursoWebPhotoBase64').value = c.foto || '';
+            if (c.foto) window.updateCursoWebPhotoPreview(c.foto, 'Foto actual cargada');
         } else {
             if (document.getElementById('cursoWebPhotoBase64')) document.getElementById('cursoWebPhotoBase64').value = '';
         }
@@ -985,13 +1030,17 @@ document.addEventListener('DOMContentLoaded', () => {
         const name = document.getElementById('cursoWebName').value;
         const desc = document.getElementById('cursoWebDesc').value;
         let photoBase64 = document.getElementById('cursoWebPhotoBase64') ? document.getElementById('cursoWebPhotoBase64').value : '';
+        const photoRemoved = document.getElementById('cursoWebPhotoRemoved') && document.getElementById('cursoWebPhotoRemoved').value === '1';
 
         const saveCurso = (base64Img) => {
-            const curso = { nombre: name, descripcion: desc, foto: base64Img };
+            const curso = { nombre: name, descripcion: desc, foto: base64Img || '' };
             if (index > -1) window.cursosWebData[index] = curso;
             else window.cursosWebData.push(curso);
             renderCursosWeb();
             closeCursoWebModal();
+            if (typeof saveWebDataBtn !== 'undefined' && saveWebDataBtn && !saveWebDataBtn.disabled) {
+                saveWebDataBtn.click();
+            }
         };
 
         if (fileInput && fileInput.files && fileInput.files[0]) {
@@ -999,8 +1048,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (file.size > 2 * 1024 * 1024) { // Límite de 2MB
                 if (typeof showToast === 'function') {
                     showToast('La imagen del certificado es muy pesada (máx 2MB).', 'error');
-                } else {
-                    alert('La imagen del certificado es muy pesada (máx 2MB).');
                 }
                 fileInput.value = ''; // Limpiar el input
                 return;
@@ -1009,6 +1056,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const reader = new FileReader();
             reader.onload = (e) => saveCurso(e.target.result);
             reader.readAsDataURL(file);
+        } else if (photoRemoved) {
+            saveCurso('');
         } else {
             saveCurso(photoBase64);
         }
@@ -1064,9 +1113,69 @@ document.addEventListener('DOMContentLoaded', () => {
     const serviceModalContent = document.getElementById('serviceDetailModalContent');
     const serviceForm = document.getElementById('serviceDetailForm');
 
+    window.updateSvcPhotoPreview = function(wrapId, imgId, lblId, src, labelText) {
+        const wrap = document.getElementById(wrapId);
+        const img = document.getElementById(imgId);
+        const lbl = document.getElementById(lblId);
+        if (!wrap || !img) return;
+        const cleanSrc = String(src || '').trim();
+        if (cleanSrc) {
+            img.src = cleanSrc;
+            if (lbl && labelText) lbl.textContent = labelText;
+            wrap.classList.remove('hidden');
+        } else {
+            img.src = '';
+            wrap.classList.add('hidden');
+        }
+    };
+
+    window.clearSvcProfPhoto = function() {
+        const f = document.getElementById('svcProfPhotoFile');
+        const u = document.getElementById('svcProfPhotoUrl');
+        if (f) f.value = '';
+        if (u) u.value = '';
+        window.updateSvcPhotoPreview('svcProfPhotoPreviewWrap', 'svcProfPhotoPreviewImg', 'svcProfPhotoPreviewLabel', '');
+    };
+
+    window.clearSvcImage = function(num) {
+        const f = document.getElementById('imagen' + num + '_file');
+        const h = document.getElementById('hiddenImagen' + num);
+        if (f) f.value = '';
+        if (h) h.value = '';
+        window.updateSvcPhotoPreview('svcImg' + num + 'PreviewWrap', 'svcImg' + num + 'PreviewImg', 'svcImg' + num + 'PreviewLabel', '');
+    };
+
+    document.getElementById('svcProfPhotoFile')?.addEventListener('change', function() {
+        const file = this.files && this.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => window.updateSvcPhotoPreview('svcProfPhotoPreviewWrap', 'svcProfPhotoPreviewImg', 'svcProfPhotoPreviewLabel', ev.target.result, 'Nueva foto seleccionada');
+        reader.readAsDataURL(file);
+    });
+
+    document.getElementById('svcProfPhotoUrl')?.addEventListener('input', function() {
+        const val = this.value.trim();
+        window.updateSvcPhotoPreview('svcProfPhotoPreviewWrap', 'svcProfPhotoPreviewImg', 'svcProfPhotoPreviewLabel', val, 'Foto desde enlace');
+    });
+
+    [1, 2, 3].forEach(num => {
+        document.getElementById('imagen' + num + '_file')?.addEventListener('change', function() {
+            const file = this.files && this.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => window.updateSvcPhotoPreview('svcImg' + num + 'PreviewWrap', 'svcImg' + num + 'PreviewImg', 'svcImg' + num + 'PreviewLabel', ev.target.result, `Nueva foto ${num} seleccionada`);
+            reader.readAsDataURL(file);
+        });
+    });
+
     window.openServiceDetailModal = function(id = null) {
         if (serviceForm) serviceForm.reset();
         document.getElementById('serviceIdInput').value = '';
+        if (document.getElementById('hiddenImagen1')) document.getElementById('hiddenImagen1').value = '';
+        if (document.getElementById('hiddenImagen2')) document.getElementById('hiddenImagen2').value = '';
+        if (document.getElementById('hiddenImagen3')) document.getElementById('hiddenImagen3').value = '';
+        window.updateSvcPhotoPreview('svcProfPhotoPreviewWrap', 'svcProfPhotoPreviewImg', 'svcProfPhotoPreviewLabel', '');
+        [1, 2, 3].forEach(n => window.updateSvcPhotoPreview('svcImg' + n + 'PreviewWrap', 'svcImg' + n + 'PreviewImg', 'svcImg' + n + 'PreviewLabel', ''));
         document.getElementById('serviceModalTitle').textContent = 'Añadir Nuevo Servicio';
         if (document.getElementById('descEditor')) document.getElementById('descEditor').innerHTML = '';
         
@@ -1084,10 +1193,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (serviceForm.elements.profesional) serviceForm.elements.profesional.value = service.profesional || '';
                 if (serviceForm.elements.email_profesional) serviceForm.elements.email_profesional.value = service.email_profesional || '';
                 if (serviceForm.elements.foto_profesional) serviceForm.elements.foto_profesional.value = service.foto_profesional || '';
+                if (service.foto_profesional) {
+                    window.updateSvcPhotoPreview('svcProfPhotoPreviewWrap', 'svcProfPhotoPreviewImg', 'svcProfPhotoPreviewLabel', service.foto_profesional, 'Foto actual cargada');
+                }
                 if (document.getElementById('descEditor')) document.getElementById('descEditor').innerHTML = service.descripcion || '';
                 if (document.getElementById('hiddenImagen1')) document.getElementById('hiddenImagen1').value = service.imagen1 || '';
                 if (document.getElementById('hiddenImagen2')) document.getElementById('hiddenImagen2').value = service.imagen2 || '';
                 if (document.getElementById('hiddenImagen3')) document.getElementById('hiddenImagen3').value = service.imagen3 || '';
+                if (service.imagen1) window.updateSvcPhotoPreview('svcImg1PreviewWrap', 'svcImg1PreviewImg', 'svcImg1PreviewLabel', service.imagen1, 'Foto 1 cargada');
+                if (service.imagen2) window.updateSvcPhotoPreview('svcImg2PreviewWrap', 'svcImg2PreviewImg', 'svcImg2PreviewLabel', service.imagen2, 'Foto 2 cargada');
+                if (service.imagen3) window.updateSvcPhotoPreview('svcImg3PreviewWrap', 'svcImg3PreviewImg', 'svcImg3PreviewLabel', service.imagen3, 'Foto 3 cargada');
             }
         }
         
