@@ -257,6 +257,8 @@
 
         let targetPlanParam = null;
         let targetMontoParam = null;
+        let computedPagoPlan = '';
+        let computedPagoMonto = 0;
 
         document.addEventListener('DOMContentLoaded', () => {
             const isDemo = (sessionStorage.getItem('is_demo_user') === 'true') || (sessionStorage.getItem('agendatina_demo_alert') === 'true');
@@ -405,6 +407,9 @@
                             ? `<span class="inline-flex items-center gap-1 text-[11px] font-extrabold text-emerald-700 bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 rounded-full mt-1.5 shadow-2xs"><span class="material-symbols-outlined text-[14px]">verified</span> Precio Fijo Garantizado</span>`
                             : '';
 
+                        computedPagoPlan = targetPlanParam || (data.business.plan || 'Básico');
+                        computedPagoMonto = finalPrice;
+
                         document.getElementById('pagoPlanNombre').textContent = planNombreDisplay;
                         document.getElementById('pagoMonto').innerHTML = `
                             <div class="flex flex-col items-start sm:items-end">
@@ -436,8 +441,16 @@
                 btn.innerHTML = '<span class="material-symbols-outlined animate-spin text-[20px]">refresh</span> <span>Enviando Comprobante...</span>';
                 
                 const formData = new FormData(e.target);
-                if (targetPlanParam) formData.append('plan', targetPlanParam);
-                if (targetMontoParam) formData.append('monto', targetMontoParam);
+                if (targetPlanParam) {
+                    formData.append('plan', targetPlanParam);
+                } else if (computedPagoPlan) {
+                    formData.append('plan_actual', computedPagoPlan);
+                }
+                if (targetMontoParam) {
+                    formData.append('monto', targetMontoParam);
+                } else if (computedPagoMonto > 0) {
+                    formData.append('monto', String(computedPagoMonto));
+                }
 
                 fetch('backend/subir_comprobante.php', { method: 'POST', body: formData })
                 .then(res => res.json())

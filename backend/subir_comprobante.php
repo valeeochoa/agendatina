@@ -83,9 +83,20 @@ try {
             `notas` TEXT DEFAULT NULL
         )");
         $origName = $_FILES['comprobante']['name'] ?? 'comprobante';
-        $notasTxt = !empty($planTarget) ? "Comprobante de upgrade enviado por cliente (Plan: {$planTarget})" : "Comprobante enviado por cliente";
+        $planParaComp = $planTarget;
+        $montoParaComp = $montoPost;
+        try {
+            $stmtBizInfo = $pdo->prepare("SELECT plan, precio_pactado FROM negocios WHERE id = ? LIMIT 1");
+            $stmtBizInfo->execute([$id_negocio]);
+            $bizInfo = $stmtBizInfo->fetch(PDO::FETCH_ASSOC);
+            if ($bizInfo) {
+                if (empty($planParaComp)) $planParaComp = !empty($_POST['plan_actual']) ? trim($_POST['plan_actual']) : ($bizInfo['plan'] ?? 'Básico');
+                if ($montoParaComp === null || $montoParaComp <= 0) $montoParaComp = !empty($bizInfo['precio_pactado']) ? (float)$bizInfo['precio_pactado'] : 0;
+            }
+        } catch (Throwable $eBI) {}
+        $notasTxt = !empty($planTarget) ? "Comprobante de upgrade enviado por cliente (Plan: {$planTarget})" : "Comprobante enviado por cliente (Plan: {$planParaComp})";
         $stmtIns = $pdo->prepare("INSERT INTO comprobantes_pago (id_negocio, monto, plan, archivo_path, nombre_archivo, fecha_pago, estado, notas) VALUES (?, ?, ?, ?, ?, NOW(), 'pendiente', ?)");
-        $stmtIns->execute([$id_negocio, $montoPost, $planTarget, $urlComprobante, $origName, $notasTxt]);
+        $stmtIns->execute([$id_negocio, $montoParaComp, $planParaComp, $urlComprobante, $origName, $notasTxt]);
     } catch(Exception $exComp) {}
 
     require_once __DIR__ . '/helpers/notificar_admin_helper.php';

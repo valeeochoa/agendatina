@@ -81,7 +81,19 @@ if ($method === 'GET') {
     }
 
     try {
-        $stmt = $pdo->prepare("SELECT id, id_negocio, monto, plan, archivo_path, nombre_archivo, fecha_pago, estado, notas FROM comprobantes_pago WHERE id_negocio = :id ORDER BY fecha_pago DESC");
+        $stmt = $pdo->prepare("
+            SELECT c.id, c.id_negocio,
+                   COALESCE(NULLIF(c.monto, 0), n.precio_pactado, 0) AS monto,
+                   COALESCE(NULLIF(TRIM(c.plan), ''), n.plan, 'Básico') AS plan,
+                   c.archivo_path, c.nombre_archivo, c.fecha_pago, c.estado, c.notas,
+                   COALESCE(n.nombre_fantasia, CONCAT('Negocio #', c.id_negocio)) AS nombre_fantasia,
+                   COALESCE((SELECT u2.email FROM personal_negocio pn2 JOIN usuarios u2 ON u2.id = pn2.id_usuario WHERE pn2.id_negocio = n.id AND pn2.rol_en_local = 'admin' LIMIT 1), 'Sin email') AS email,
+                   COALESCE(n.estado_pago, c.estado) AS estado_pago
+            FROM comprobantes_pago c
+            LEFT JOIN negocios n ON c.id_negocio = n.id
+            WHERE c.id_negocio = :id
+            ORDER BY c.fecha_pago DESC, c.id DESC
+        ");
         $stmt->execute(['id' => $id_negocio]);
         $comprobantes = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
