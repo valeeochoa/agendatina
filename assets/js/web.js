@@ -377,11 +377,20 @@ document.addEventListener('DOMContentLoaded', () => {
                     let externalHref = '';
                     let displayAddress = '';
 
-                    if (rawMap.toLowerCase().includes('<iframe')) {
-                        const srcMatch = rawMap.match(/src=["']([^"']+)["']/i);
+                    const rawMapDecoded = rawMap
+                        .replace(/&lt;/gi, '<')
+                        .replace(/&gt;/gi, '>')
+                        .replace(/&quot;/gi, '"')
+                        .replace(/&#39;/gi, "'")
+                        .replace(/&amp;/gi, '&');
+
+                    if (rawMapDecoded.toLowerCase().includes('<iframe')) {
+                        const srcMatch = rawMapDecoded.match(/src=["']([^"']+)["']/i);
                         if (srcMatch && srcMatch[1]) {
-                            embedSrc = srcMatch[1];
+                            embedSrc = srcMatch[1].trim();
                         }
+                    } else if (/^https?:\/\/(?:www\.)?google\.com\/maps\/embed/i.test(rawMapDecoded)) {
+                        embedSrc = rawMapDecoded;
                     } else if (/^https?:\/\//i.test(rawMap)) {
                         externalHref = rawMap;
                         // Extraer coordenadas @lat,lng o ?q= o /place/Nombre/
