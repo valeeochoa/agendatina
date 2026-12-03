@@ -620,6 +620,7 @@ function getSlotStatus(dateString, timeStr, durationMin, capacity, baseOcupadas,
         return {
             available: false,
             isPast: true,
+            isBooked: false,
             isFull: !hasCapacity,
             status: 'pasado',
             label: 'Pasado'
@@ -627,18 +628,37 @@ function getSlotStatus(dateString, timeStr, durationMin, capacity, baseOcupadas,
     }
 
     if (!hasCapacity) {
+        // Determinar si está ocupado por una reserva real (mostrar "Reservado") vs. fuera de rango/descanso ("No disponible")
+        let isBooked = false;
+        const cleanTime = String(timeStr || '').substring(0, 5);
+        if (Array.isArray(baseOcupadas) && baseOcupadas.some(t => String(t || '').substring(0, 5) === cleanTime)) {
+            isBooked = true;
+        } else if (cal_bookedSlots && cal_bookedSlots['_details'] && Array.isArray(cal_bookedSlots['_details'][dateString])) {
+            const parts = cleanTime.split(':').map(Number);
+            if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+                const startM = parts[0] * 60 + parts[1];
+                const endM = startM + (parseInt(durationMin, 10) || 30);
+                const bufM = Math.max(0, parseInt(window.businessWebConfig?.tiempo_entre_turnos, 10) || 0);
+                isBooked = cal_bookedSlots['_details'][dateString].some(b => {
+                    if (!b) return false;
+                    return startM < (b.endMins + bufM) && (endM + bufM) > b.startMins;
+                });
+            }
+        }
         return {
             available: false,
             isPast: false,
+            isBooked: isBooked,
             isFull: true,
-            status: 'no_disponible',
-            label: 'No disponible'
+            status: isBooked ? 'reservado' : 'no_disponible',
+            label: isBooked ? 'Reservado' : 'No disponible'
         };
     }
 
     return {
         available: true,
         isPast: false,
+        isBooked: false,
         isFull: false,
         status: 'disponible',
         label: 'Disponible'
@@ -1284,15 +1304,18 @@ function cal_renderTimeSlots(preserveSelected = true) {
                 }
             });
         } else {
-            // NO DISPONIBLE: Se muestra el horario con su etiqueta (Pasado o No disponible) y NO se permite reservar
+            // NO DISPONIBLE: Se muestra el horario con su etiqueta (Pasado, Reservado o No disponible) y NO se permite reservar
             const isPast = slotStatus.isPast;
-            const badgeText = isPast ? 'Pasado' : 'No disponible';
+            const isBooked = Boolean(slotStatus.isBooked);
+            const badgeText = slotStatus.label || (isPast ? 'Pasado' : (isBooked ? 'Reservado' : 'No disponible'));
             const badgeClass = isPast 
                 ? 'bg-slate-200/80 dark:bg-slate-700/70 text-slate-500 dark:text-slate-400' 
-                : 'bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400';
+                : (isBooked
+                    ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400');
             
             slot.innerHTML = `
-                <div class="flex flex-col items-center justify-center gap-0.5 w-full min-w-0" title="${isPast ? 'Horario pasado' : 'Turno no disponible'}">
+                <div class="flex flex-col items-center justify-center gap-0.5 w-full min-w-0" title="${isPast ? 'Horario pasado' : (isBooked ? 'Horario ya reservado por otro cliente' : 'Turno no disponible')}">
                     <span class="whitespace-nowrap font-bold text-xs leading-tight text-slate-400 dark:text-slate-500 ${isPast ? 'line-through decoration-slate-400/60' : ''}">${time}&nbsp;hs</span>
                     <span class="text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-full ${badgeClass} leading-none max-w-full truncate">${badgeText}</span>
                 </div>
@@ -5437,7 +5460,7 @@ window.validarCuponAntesDeReservar = async function(codigo, slug) {
     }
 };
 
-window.verificarAvisoPrevioSena = function(config, onContinue, bookingContext = {}) {
+window.verificarAvisoPrevioSena = async function(config, onContinue, bookingContext = {}) {
     const cfg = config || window.businessWebConfig || {};
     const pName = (bookingContext.professionalName || '').trim();
     
@@ -5451,9 +5474,78 @@ window.verificarAvisoPrevioSena = function(config, onContinue, bookingContext = 
                       (alias !== '' && parseInt(cfg.porcentaje_sena) > 0);
     
     if (!tieneSena) {
-        onContinue();
+        onContinue(null);
         return;
     }
+
+    // Retener el horario inmediatamente en la base de datos para evitar que otro cliente reserve el mismo turno
+    let holdInfo = null;
+    if (bookingContext.formEl) {
+        try {
+            if (bookingContext.btnSubmit) {
+                bookingContext.btnSubmit.disabled = true;
+                bookingContext.btnSubmit.textContent = 'Reservando horario...';
+            }
+            const holdFd = new FormData(bookingContext.formEl);
+            holdFd.append('negocio', bookingContext.negocioSlug || negocioSlug || '');
+            holdFd.append('sena_action', 'hold');
+            const holdRes = await fetch('backend/enviar_turno.php', { method: 'POST', body: holdFd });
+            const holdTxt = await holdRes.text();
+            let holdJson = null;
+            try { holdJson = JSON.parse(holdTxt); } catch(eH) {}
+            if (bookingContext.btnSubmit && bookingContext.originalBtnText !== undefined) {
+                bookingContext.btnSubmit.disabled = false;
+                if (bookingContext.restoreBtnHtml) bookingContext.btnSubmit.innerHTML = bookingContext.originalBtnText;
+                else bookingContext.btnSubmit.textContent = bookingContext.originalBtnText;
+            }
+            if (!holdJson || !holdJson.success || !holdJson.hold_id) {
+                const errMsg = (holdJson && holdJson.error) ? holdJson.error : 'El horario seleccionado acaba de ser reservado por otra persona. Elegí otro horario.';
+                if (bookingContext.msgDiv) {
+                    bookingContext.msgDiv.className = 'p-4 rounded-xl text-sm mt-2 font-medium bg-red-100 text-red-800';
+                    bookingContext.msgDiv.classList.remove('hidden');
+                    bookingContext.msgDiv.textContent = errMsg;
+                }
+                if (typeof showToast === 'function') showToast(errMsg, 'error');
+                if (typeof cal_fetchBookedTimes === 'function') cal_fetchBookedTimes();
+                return;
+            }
+            holdInfo = { hold_id: holdJson.hold_id, hold_token: holdJson.hold_token };
+            if (typeof cal_fetchBookedTimes === 'function') cal_fetchBookedTimes();
+        } catch (errHold) {
+            if (bookingContext.btnSubmit && bookingContext.originalBtnText !== undefined) {
+                bookingContext.btnSubmit.disabled = false;
+                if (bookingContext.restoreBtnHtml) bookingContext.btnSubmit.innerHTML = bookingContext.originalBtnText;
+                else bookingContext.btnSubmit.textContent = bookingContext.originalBtnText;
+            }
+            if (typeof showToast === 'function') showToast('Error de conexión al reservar el horario. Intentá nuevamente.', 'error');
+            return;
+        }
+    }
+
+    const cancelActiveHold = (useBeacon = false) => {
+        if (!holdInfo || !holdInfo.hold_id || holdInfo._settled) return;
+        holdInfo._settled = true;
+        const fd = new FormData();
+        fd.append('sena_action', 'cancel_hold');
+        fd.append('hold_id', String(holdInfo.hold_id));
+        fd.append('hold_token', String(holdInfo.hold_token || ''));
+        if (useBeacon && navigator.sendBeacon) {
+            try { navigator.sendBeacon('backend/enviar_turno.php', fd); } catch(eB) {}
+        } else {
+            fetch('backend/enviar_turno.php', { method: 'POST', body: fd })
+                .then(() => { if (typeof cal_fetchBookedTimes === 'function') cal_fetchBookedTimes(); })
+                .catch(() => {});
+        }
+    };
+
+    const onPageLeaveCancelHold = () => cancelActiveHold(true);
+    window.addEventListener('pagehide', onPageLeaveCancelHold);
+    window.addEventListener('beforeunload', onPageLeaveCancelHold);
+
+    const detachLeaveListeners = () => {
+        window.removeEventListener('pagehide', onPageLeaveCancelHold);
+        window.removeEventListener('beforeunload', onPageLeaveCancelHold);
+    };
 
     const pct = parseInt(cfg.porcentaje_sena) || 50;
 
@@ -5553,37 +5645,31 @@ window.verificarAvisoPrevioSena = function(config, onContinue, bookingContext = 
                 <h3 class="text-xl font-extrabold text-slate-900 dark:text-slate-100">
                     Información Importante de Seña
                 </h3>
+                ${holdInfo ? `
+                    <div class="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-extrabold">
+                        <span class="material-symbols-outlined text-[14px] text-emerald-600">lock</span>
+                        <span>Tu horario quedó reservado provisoriamente</span>
+                    </div>
+                ` : ''}
                 <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">
-                    Para asegurar tu turno es necesario transferir el <strong>${pct}%</strong> de seña${montoSenaCalculado > 0 ? ` (<strong>$${montoSenaCalculado.toLocaleString('es-AR')}</strong>)` : ''} al siguiente Alias / CBU:
+                    Para asegurar tu turno es necesario transferir el <strong>${pct}%</strong> de seña${montoSenaCalculado > 0 ? ` (<strong>$${montoSenaCalculado.toLocaleString('es-AR')}</strong>)` : ''}.
                 </p>
             </div>
 
             ${cuponBadgeHtml}
             ${desgloseSenaHtml}
 
-            ${alias ? `
-                <div class="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl p-3.5 text-left">
-                    <div class="flex items-center justify-between gap-2 mb-1">
-                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Alias / Datos Bancarios</span>
-                        <button type="button" id="btnCopiarAliasPrevio" class="text-[11px] font-bold text-[#D11149] hover:underline flex items-center gap-0.5 cursor-pointer">
-                            <span class="material-symbols-outlined text-[14px]">content_copy</span> Copiar
-                        </button>
-                    </div>
-                    <p class="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100 break-words whitespace-pre-line">${alias}</p>
-                </div>
-            ` : ''}
-
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                Al continuar, se registrará tu reserva y podrás enviar el comprobante de transferencia al negocio por WhatsApp para su confirmación.
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium leading-relaxed">
+                Al hacer clic en <strong>Continuar</strong>, verás los datos bancarios para transferir, comenzará a correr el tiempo para enviar el comprobante por WhatsApp y tu reserva quedará registrada. Si salís sin continuar, el horario se liberará automáticamente.
             </p>
 
             <div class="pt-2 space-y-2">
                 <button type="button" id="btnContinuarConSena" class="w-full py-3 px-5 rounded-xl bg-gradient-to-r from-[#D11149] to-[#FC8712] text-white font-extrabold text-sm shadow-md hover:opacity-95 transition-all flex items-center justify-center gap-2 cursor-pointer">
-                    <span>Entendido, Continuar y Solicitar</span>
+                    <span>Continuar y Ver Datos para Transferir</span>
                     <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
                 </button>
                 <button type="button" id="btnCancelarPrevioSena" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs transition-colors cursor-pointer">
-                    Volver y Modificar
+                    Cancelar y Liberar Horario
                 </button>
             </div>
         </div>
@@ -5591,26 +5677,17 @@ window.verificarAvisoPrevioSena = function(config, onContinue, bookingContext = 
 
     modal.classList.remove('hidden');
 
-    const copyBtn = modal.querySelector('#btnCopiarAliasPrevio');
-    if (copyBtn && alias) {
-        copyBtn.onclick = () => {
-            if (navigator.clipboard) {
-                navigator.clipboard.writeText(alias);
-                copyBtn.innerHTML = '<span class="material-symbols-outlined text-[14px]">check</span> ¡Copiado!';
-                setTimeout(() => {
-                    copyBtn.innerHTML = '<span class="material-symbols-outlined text-[14px]">content_copy</span> Copiar';
-                }, 2000);
-            }
-        };
-    }
-
     modal.querySelector('#btnCancelarPrevioSena').onclick = () => {
+        detachLeaveListeners();
+        cancelActiveHold(false);
         modal.classList.add('hidden');
     };
 
     modal.querySelector('#btnContinuarConSena').onclick = () => {
+        detachLeaveListeners();
+        if (holdInfo) holdInfo._settled = true;
         modal.classList.add('hidden');
-        onContinue();
+        onContinue(holdInfo);
     };
 };
 
@@ -5681,9 +5758,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
             
-            const doSubmitWeekly = () => {
+            const doSubmitWeekly = (holdInfo = null) => {
                 const formData = new FormData(form);
                 formData.append('negocio', negocioSlug);
+                if (holdInfo && holdInfo.hold_id) {
+                    formData.append('sena_action', 'confirm_hold');
+                    formData.append('hold_id', String(holdInfo.hold_id));
+                    formData.append('hold_token', String(holdInfo.hold_token || ''));
+                }
                 if (btn) { btn.disabled = true; btn.textContent = 'Enviando...'; }
                 
                 fetch('backend/enviar_turno.php', { method: 'POST', body: formData })
@@ -5709,7 +5791,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 serviceName: weeklySelectedService,
                 professionalName: globalSelectedProfessional,
                 descuentoPct: couponData.descuentoPct,
-                cuponCodigo: couponData.codigo
+                cuponCodigo: couponData.codigo,
+                formEl: form,
+                negocioSlug: negocioSlug,
+                btnSubmit: btn,
+                originalBtnText: originalBtnHtml,
+                restoreBtnHtml: true
             });
         });
         
@@ -6045,9 +6132,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
 
-            const doSubmitMonthly = () => {
+            const doSubmitMonthly = (holdInfo = null) => {
                 const formData = new FormData(bookingForm);
                 formData.append('negocio', negocioSlug);
+                if (holdInfo && holdInfo.hold_id) {
+                    formData.append('sena_action', 'confirm_hold');
+                    formData.append('hold_id', String(holdInfo.hold_id));
+                    formData.append('hold_token', String(holdInfo.hold_token || ''));
+                }
                 
                 if (btnSubmit) { btnSubmit.disabled = true; btnSubmit.textContent = 'Enviando...'; }
                 
@@ -6094,7 +6186,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 serviceName: srvSelect ? srvSelect.value : '',
                 professionalName: profSelectVal ? profSelectVal.value : '',
                 descuentoPct: couponData.descuentoPct,
-                cuponCodigo: couponData.codigo
+                cuponCodigo: couponData.codigo,
+                formEl: bookingForm,
+                negocioSlug: negocioSlug,
+                btnSubmit: btnSubmit,
+                originalBtnText: originalBtnText,
+                msgDiv: msgDiv
             });
         });
 

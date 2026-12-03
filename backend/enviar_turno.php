@@ -25,6 +25,30 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 // Recibir datos del formulario
+$sena_action = isset($_POST['sena_action']) ? trim($_POST['sena_action']) : '';
+$hold_id = isset($_POST['hold_id']) ? (int)$_POST['hold_id'] : 0;
+$hold_token = isset($_POST['hold_token']) ? trim($_POST['hold_token']) : '';
+
+// Cancelación inmediata de una reserva temporal de seña si el cliente salió sin ver los datos de transferencia
+if ($sena_action === 'cancel_hold') {
+    require_once __DIR__ . '/conexion.php';
+    if ($hold_id > 0 && $hold_token !== '') {
+        try {
+            $stmtCancelHold = $pdo->prepare("
+                UPDATE turnos 
+                SET estado = 'cancelado', sena_hold_expires_at = NULL 
+                WHERE id = :id 
+                  AND sena_hold_token = :tok 
+                  AND estado = 'pendiente' 
+                  AND sena_hold_expires_at IS NOT NULL
+            ");
+            $stmtCancelHold->execute(['id' => $hold_id, 'tok' => $hold_token]);
+        } catch (\Throwable $eCH) {}
+    }
+    echo json_encode(['success' => true, 'cancelled' => true]);
+    exit;
+}
+
 $nombre = isset($_POST['nombre']) ? trim($_POST['nombre']) : '';
 $apellido = isset($_POST['apellido']) ? trim($_POST['apellido']) : '';
 $celular = isset($_POST['celular']) ? trim($_POST['celular']) : '';
@@ -53,6 +77,12 @@ catch(\Throwable $e) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN estado_
 
 try { $pdo->query("SELECT metodo_pago FROM turnos LIMIT 1"); } 
 catch(\Throwable $e) { try { $pdo->exec("ALTER TABLE turnos ADD COLUMN metodo_pago VARCHAR(100) DEFAULT NULL"); } catch(\Throwable $ex) {} }
+
+try { $pdo->query("SELECT sena_hold_token FROM turnos LIMIT 1"); } 
+catch(\Throwable $e) { try { $pdo->exec("ALTER TABLE turnos ADD COLUMN sena_hold_token VARCHAR(64) DEFAULT NULL"); } catch(\Throwable $ex) {} }
+
+try { $pdo->query("SELECT sena_hold_expires_at FROM turnos LIMIT 1"); } 
+catch(\Throwable $e) { try { $pdo->exec("ALTER TABLE turnos ADD COLUMN sena_hold_expires_at DATETIME DEFAULT NULL"); } catch(\Throwable $ex) {} }
 
 try { $pdo->query("SELECT fecha_alta FROM negocios LIMIT 1"); } 
 catch(\Throwable $e) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN fecha_alta DATETIME DEFAULT CURRENT_TIMESTAMP"); } catch(\Throwable $ex) {} }
@@ -511,8 +541,31 @@ try {
     // =========================================================================
     // SISTEMA ANTICOLISIONES (Evitar Doble Reserva Simultánea)
     // =========================================================================
-    $simultaneos = $configWeb ? ($configWeb['turnos_simultaneos'] ?? 'no') : 'no';
+    // Primero auto-cancelar cualquier reserva temporal de seña abandonada ya expirada
+    try {
+        $pdo->prepare("UPDATE turnos SET estado = 'cancelado', sena_hold_expires_at = NULL WHERE id_negocio = :id_neg AND estado = 'pendiente' AND sena_hold_expires_at IS NOT NULL AND sena_hold_expires_at < NOW()")
+            ->execute(['id_neg' => $id_negocio]);
+    } catch (\Throwable $eCleanHold) {}
 
+    $simultaneos = $configWeb ? ($configWeb['turnos_simultaneos'] ?? 'no') : 'no';
+    $isConfirmingExistingHold = ($sena_action === 'confirm_hold' && $hold_id > 0 && $hold_token !== '');
+    $isCreatingHold = ($sena_action === 'hold');
+    $generatedHoldToken = $isCreatingHold ? bin2hex(random_bytes(16)) : null;
+
+    if ($isConfirmingExistingHold) {
+        // Confirmar la reserva temporal que ya bloqueó este mismo cliente al entrar al panel de seña
+        $stmtVerifyHold = $pdo->prepare("SELECT id FROM turnos WHERE id = :id AND id_negocio = :id_neg AND sena_hold_token = :tok AND estado = 'pendiente' LIMIT 1 FOR UPDATE");
+        $stmtVerifyHold->execute(['id' => $hold_id, 'id_neg' => $id_negocio, 'tok' => $hold_token]);
+        if (!$stmtVerifyHold->fetch()) {
+            $pdo->rollBack();
+            http_response_code(409);
+            echo json_encode(['success' => false, 'error' => 'Tu reserva temporal venció o fue cancelada. Por favor, volvé a seleccionar un horario disponible.']);
+            exit;
+        }
+        $pdo->prepare("UPDATE turnos SET sena_hold_expires_at = NULL, created_at = NOW() WHERE id = :id AND id_negocio = :id_neg")
+            ->execute(['id' => $hold_id, 'id_neg' => $id_negocio]);
+        $lastTurnoId = $hold_id;
+    } else {
     if (!($isOwnerAdmin && $isPastTurno) && $simultaneos !== 'si') {
         // Bloqueo de fila para lectura concurrente de los turnos de ese día
         $stmtCheck = $pdo->prepare("
@@ -568,8 +621,8 @@ try {
     }
 
     $stmt = $pdo->prepare(
-        "INSERT INTO turnos (id_negocio, nombre, apellido, celular, cliente_nombre, cliente_celular, fecha, hora, servicio, profesional, id_servicio, metodo_pago, estado) 
-         VALUES (:id_negocio, :nombre, :apellido, :celular, :cliente_nombre, :cliente_celular, :fecha, :hora, :servicio, :profesional, :id_servicio, :metodo_pago, :estado)"
+        "INSERT INTO turnos (id_negocio, nombre, apellido, celular, cliente_nombre, cliente_celular, fecha, hora, servicio, profesional, id_servicio, metodo_pago, estado, sena_hold_token, sena_hold_expires_at) 
+         VALUES (:id_negocio, :nombre, :apellido, :celular, :cliente_nombre, :cliente_celular, :fecha, :hora, :servicio, :profesional, :id_servicio, :metodo_pago, :estado, :hold_tok, " . ($isCreatingHold ? "DATE_ADD(NOW(), INTERVAL 10 MINUTE)" : "NULL") . ")"
     );
 
     $stmt->execute([
@@ -586,9 +639,24 @@ try {
         'id_servicio' => $id_servicio,
         'metodo_pago' => $metodo_pago,
         'estado' => $estadoInicial,
+        'hold_tok' => $generatedHoldToken,
     ]);
 
     $lastTurnoId = (int)$pdo->lastInsertId();
+    }
+
+    // Si solo estamos reteniendo el turno mientras el cliente ve el aviso previo de seña, confirmar transacción y responder sin enviar mails todavía
+    if ($isCreatingHold) {
+        $pdo->commit();
+        echo json_encode([
+            'success' => true,
+            'is_hold' => true,
+            'hold_id' => $lastTurnoId,
+            'hold_token' => $generatedHoldToken,
+            'turno_id' => $lastTurnoId
+        ]);
+        exit;
+    }
 
     if (!empty($cupon_descuento) && !empty($configWeb['usar_cupones_descuento'])) {
         $stmtCup = $pdo->prepare("SELECT id, codigo, porcentaje_descuento, usos_maximos, usos_actuales, profesional_asignado, id_servicio 

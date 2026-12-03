@@ -1332,46 +1332,52 @@ document.addEventListener('click', (e) => {
     }
 });
 
-// Auto-scroll y navegación cuando la URL contiene ?date= o ?fecha= o ?focus=
+// Auto-scroll y navegación cuando la URL contiene ?date= o ?fecha= o ?focus= (una sola vez, sin superposición de anillos)
 function checkUrlNavigationAndFocus() {
+    if (window._agendaUrlFocusHandled) return;
     const params = new URLSearchParams(window.location.search);
     const targetDate = params.get('date') || params.get('fecha');
     const focusId = params.get('focus');
     const tabParam = params.get('tab');
 
-    if (tabParam && typeof window.switchAgendaTab === 'function') {
-        window.switchAgendaTab(tabParam);
+    if (!targetDate && !focusId && !tabParam) {
+        window._agendaUrlFocusHandled = true;
+        return;
     }
 
-    if (targetDate) {
-        // Asegurarse de que esté en la pestaña de próximos confirmados
-        if (typeof window.switchAgendaTab === 'function') {
-            window.switchAgendaTab('proximos');
-        }
-
-        setTimeout(() => {
-            const diaEl = document.getElementById('dia-' + targetDate);
-            if (diaEl) {
-                diaEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                diaEl.classList.add('ring-4', 'ring-purple-400', 'ring-offset-4', 'rounded-2xl', 'transition-all');
-                setTimeout(() => {
-                    diaEl.classList.remove('ring-4', 'ring-purple-400', 'ring-offset-4');
-                }, 3000);
-            }
-        }, 600);
+    if (tabParam && typeof window.switchAgendaTab === 'function') {
+        window.switchAgendaTab(tabParam);
+    } else if (targetDate && !focusId && typeof window.switchAgendaTab === 'function') {
+        window.switchAgendaTab('proximos');
     }
 
     if (focusId) {
-        setTimeout(() => {
-            const el = document.getElementById('turno-' + focusId) || document.getElementById('slotcard-' + focusId);
-            if (el) {
+        const el = document.getElementById('turno-' + focusId) || document.getElementById('slotcard-' + focusId);
+        if (el) {
+            window._agendaUrlFocusHandled = true;
+            setTimeout(() => {
                 el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                el.classList.add('ring-4', 'ring-primary', 'ring-offset-2', 'scale-[1.02]', 'transition-all');
+                el.classList.add('ring-2', 'ring-primary', 'ring-offset-2', 'transition-all');
                 setTimeout(() => {
-                    el.classList.remove('ring-4', 'ring-primary', 'ring-offset-2', 'scale-[1.02]');
-                }, 3500);
-            }
-        }, 800);
+                    el.classList.remove('ring-2', 'ring-primary', 'ring-offset-2');
+                }, 3000);
+            }, 300);
+            return;
+        }
+    }
+
+    if (targetDate) {
+        const diaEl = document.getElementById('dia-' + targetDate);
+        if (diaEl) {
+            window._agendaUrlFocusHandled = true;
+            setTimeout(() => {
+                diaEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                diaEl.classList.add('ring-2', 'ring-primary/50', 'p-3', 'rounded-2xl', 'bg-primary/5', 'transition-all');
+                setTimeout(() => {
+                    diaEl.classList.remove('ring-2', 'ring-primary/50', 'p-3', 'bg-primary/5');
+                }, 3000);
+            }, 300);
+        }
     }
 }
 

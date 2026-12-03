@@ -52,14 +52,26 @@ try {
     try { $pdo->query("SELECT created_at FROM turnos LIMIT 1"); } 
     catch (Exception $e) { try { $pdo->exec("ALTER TABLE turnos ADD COLUMN created_at DATETIME DEFAULT CURRENT_TIMESTAMP"); } catch (Exception $ex) {} }
 
-    // Auto-liberar turnos pendientes de confirmación tras 1 hora (3600 seg) si son con seña / transferencia
+    // Auto-liberar reservas temporales de seña abandonadas (salió antes de hacer clic en Continuar)
     try {
-        $pdo->exec("UPDATE turnos 
-            SET estado = 'cancelado', notas = CONCAT(COALESCE(notas, ''), ' [Auto-liberado por falta de confirmación de seña en 1 hora]') 
-            WHERE estado = 'pendiente' 
-              AND (metodo_pago LIKE '%transferencia%' OR metodo_pago LIKE '%seña%')
-              AND created_at IS NOT NULL 
-              AND created_at < DATE_SUB(NOW(), INTERVAL 1 HOUR)");
+        try { $pdo->query("SELECT sena_hold_expires_at FROM turnos LIMIT 1"); }
+        catch (Exception $eColHold) { try { $pdo->exec("ALTER TABLE turnos ADD COLUMN sena_hold_expires_at DATETIME DEFAULT NULL"); } catch (Exception $eColHold2) {} }
+        $pdo->prepare("UPDATE turnos SET estado = 'cancelado', sena_hold_expires_at = NULL WHERE id_negocio = :id_neg AND estado = 'pendiente' AND sena_hold_expires_at IS NOT NULL AND sena_hold_expires_at < NOW()")
+            ->execute(['id_neg' => $id_negocio]);
+    } catch (Exception $eHoldClean) {}
+
+    // Auto-liberar turnos pendientes de transferencia/seña tras 1 hora si el negocio activó reserva_sena_1h
+    try {
+        $pdo->exec("
+            UPDATE turnos t
+            INNER JOIN configuracion_web cw ON cw.id_negocio = t.id_negocio
+            SET t.estado = 'cancelado'
+            WHERE t.estado = 'pendiente'
+              AND cw.reserva_sena_1h = 1
+              AND t.sena_hold_expires_at IS NULL
+              AND (t.metodo_pago LIKE '%transferencia%' OR t.metodo_pago LIKE '%seña%')
+              AND t.created_at IS NOT NULL 
+              AND t.created_at < DATE_SUB(NOW(), INTERVAL 1 HOUR)");
     } catch (Exception $eAutoLib) {}
 
    // Obtener configuración web del negocio (horarios, días laborables, etc.)
