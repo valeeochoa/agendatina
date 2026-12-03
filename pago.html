@@ -352,14 +352,45 @@
                         }
 
                         const fAltaObj = data.business.fecha_alta ? new Date(data.business.fecha_alta.replace(/-/g, '/')) : new Date();
-                        const anchorDay = fAltaObj.getDate();
-                        const cycleStart = data.business.ultimo_pago ? new Date(data.business.ultimo_pago.replace(/-/g, '/')) : fAltaObj;
-                        
-                        let nextBilling = new Date(cycleStart);
-                        nextBilling.setMonth(nextBilling.getMonth() + 1);
-                        nextBilling.setDate(anchorDay);
+                        fAltaObj.setHours(0, 0, 0, 0);
+                        const trialDaysBusiness = (data.business.dias_prueba && parseInt(data.business.dias_prueba, 10) > 0)
+                            ? parseInt(data.business.dias_prueba, 10)
+                            : ((window.globalPricesData && parseInt(window.globalPricesData.dias_prueba_defecto, 10) > 0) ? parseInt(window.globalPricesData.dias_prueba_defecto, 10) : 15);
+
+                        // El ciclo mensual de pago comienza al finalizar el período de prueba (fecha_alta + dias_prueba)
+                        const trialEndObj = new Date(fAltaObj);
+                        trialEndObj.setDate(trialEndObj.getDate() + trialDaysBusiness);
+                        trialEndObj.setHours(0, 0, 0, 0);
+                        const anchorDay = trialEndObj.getDate();
+
+                        const addMonthsAnchor = (baseDate, months, dayAnchor) => {
+                            const targetMonthIdx = baseDate.getMonth() + months;
+                            const targetYear = baseDate.getFullYear() + Math.floor(targetMonthIdx / 12);
+                            const normMonth = ((targetMonthIdx % 12) + 12) % 12;
+                            const lastDayOfMonth = new Date(targetYear, normMonth + 1, 0).getDate();
+                            return new Date(targetYear, normMonth, Math.min(dayAnchor, lastDayOfMonth));
+                        };
+
+                        let nextBilling = addMonthsAnchor(trialEndObj, 1, anchorDay);
+                        if (data.business.ultimo_pago) {
+                            const uPagoObj = new Date(data.business.ultimo_pago.replace(/-/g, '/'));
+                            uPagoObj.setHours(0, 0, 0, 0);
+                            // Buscar el vencimiento del ciclo que se está abonando (siempre anclado al día de fin de prueba)
+                            let cycleDue = new Date(trialEndObj);
+                            let safety = 0;
+                            while (cycleDue <= uPagoObj && safety < 120) {
+                                cycleDue = addMonthsAnchor(cycleDue, 1, anchorDay);
+                                safety++;
+                            }
+                            // Al pagar ese ciclo (cycleDue), el próximo vencimiento será 1 mes después
+                            nextBilling = addMonthsAnchor(cycleDue, 1, anchorDay);
+                        }
 
                         const nextBillingStr = nextBilling.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+                        const trialEndStr = trialEndObj.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+                        const graceEndNext = new Date(nextBilling);
+                        graceEndNext.setDate(graceEndNext.getDate() + 10);
+                        const graceEndNextStr = graceEndNext.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
                         const pactadoBadgeHtml = isPactadoGarantizado 
                             ? `<span class="inline-flex items-center gap-1 text-[11px] font-extrabold text-emerald-700 bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 rounded-full mt-1.5 shadow-2xs"><span class="material-symbols-outlined text-[14px]">verified</span> Precio Fijo Garantizado</span>`
@@ -372,6 +403,7 @@
                                 ${pactadoBadgeHtml}
                                 <span class="text-xs text-slate-500 font-normal block mt-1">${notaProrrateo}</span>
                                 <span class="text-xs font-extrabold text-purple-700 bg-purple-100/80 px-3 py-1 rounded-xl inline-block mt-2 border border-purple-200">Próximo Vencimiento Fijo: Día ${anchorDay} (${nextBillingStr})</span>
+                                <span class="text-[11px] text-slate-500 font-medium block mt-1">Ciclo mensual desde fin de prueba (${trialEndStr}) · 10 días de gracia hasta el ${graceEndNextStr}</span>
                             </div>
                         `;
                     }

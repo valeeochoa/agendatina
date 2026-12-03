@@ -617,11 +617,38 @@
                     document.getElementById('suscripcionUltimoPago').textContent = uPago;
                     
                     let fAlta = data.business.fecha_alta ? new Date(data.business.fecha_alta.replace(/-/g, '/')) : new Date();
-                    let cycleStart = data.business.ultimo_pago ? new Date(data.business.ultimo_pago.replace(/-/g, '/')) : fAlta;
-                    let nextBilling = new Date(cycleStart);
-                    const trialDaysBusiness = (data.business.dias_prueba && parseInt(data.business.dias_prueba) > 0) ? parseInt(data.business.dias_prueba) : (globalPrices.dias_prueba_defecto || 30);
+                    fAlta.setHours(0, 0, 0, 0);
+                    const trialDaysBusiness = (data.business.dias_prueba && parseInt(data.business.dias_prueba) > 0) ? parseInt(data.business.dias_prueba) : (globalPrices.dias_prueba_defecto || 15);
                     const isTrialAccount = (data.business.estado_pago || '').toLowerCase() === 'prueba';
-                    nextBilling.setDate(nextBilling.getDate() + (isTrialAccount ? trialDaysBusiness : 30));
+
+                    // Fecha de fin de prueba = ancla del ciclo mensual de pago (ej: alta 17/11 + 15 días = 02/12 -> día fijo 2 de cada mes)
+                    const trialEndDate = new Date(fAlta);
+                    trialEndDate.setDate(trialEndDate.getDate() + trialDaysBusiness);
+                    trialEndDate.setHours(0, 0, 0, 0);
+                    const billingAnchorDay = trialEndDate.getDate();
+
+                    const addMonthsPerfilAnchor = (baseDate, months, dayAnchor) => {
+                        const targetMonthIdx = baseDate.getMonth() + months;
+                        const targetYear = baseDate.getFullYear() + Math.floor(targetMonthIdx / 12);
+                        const normMonth = ((targetMonthIdx % 12) + 12) % 12;
+                        const lastDayOfMonth = new Date(targetYear, normMonth + 1, 0).getDate();
+                        return new Date(targetYear, normMonth, Math.min(dayAnchor, lastDayOfMonth));
+                    };
+
+                    let nextBilling = new Date(trialEndDate);
+                    if (!isTrialAccount) {
+                        if (data.business.ultimo_pago) {
+                            const uPagoDate = new Date(data.business.ultimo_pago.replace(/-/g, '/'));
+                            uPagoDate.setHours(0, 0, 0, 0);
+                            let safety = 0;
+                            while (nextBilling <= uPagoDate && safety < 120) {
+                                nextBilling = addMonthsPerfilAnchor(nextBilling, 1, billingAnchorDay);
+                                safety++;
+                            }
+                        } else {
+                            nextBilling = addMonthsPerfilAnchor(trialEndDate, 1, billingAnchorDay);
+                        }
+                    }
                     const formattedVenc = nextBilling.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
                     const vencLabelEl = document.getElementById('suscripcionVencimientoLabel');
                     const vencEl = document.getElementById('suscripcionVencimiento');
@@ -677,11 +704,11 @@
                             }
                         }
                     } else {
-                        if (vencLabelEl) vencLabelEl.textContent = 'Próximo Período de Facturación';
+                        if (vencLabelEl) vencLabelEl.textContent = `Próximo Vencimiento Fijo (Día ${billingAnchorDay})`;
                         if (vencEl) vencEl.textContent = formattedVenc;
                         if (vencSubEl) {
-                            vencSubEl.textContent = '';
-                            vencSubEl.classList.add('hidden');
+                            vencSubEl.textContent = `Tu ciclo mensual se renueva cada día ${billingAnchorDay} (con 10 días de gracia hasta el ${formattedGraceEnd} antes de la suspensión automática el ${formattedSuspensionDate}).`;
+                            vencSubEl.classList.remove('hidden');
                         }
                     }
                     
