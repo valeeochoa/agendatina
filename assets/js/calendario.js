@@ -106,6 +106,22 @@ window.hasWebPagePlan = function(planStr) {
     return p.includes('profesional') || p.includes('intermedio') || p.includes('premium') || p.includes('completo');
 };
 
+// La Papelera en el calendario solo se muestra en el Plan Básico/Simple (los planes Profesional/Intermedio y Premium tienen acceso desde la Agenda Virtual)
+window.syncCalendarPapeleraVisibility = function(planStr) {
+    const hasAgendaVirtual = window.hasWebPagePlan(planStr);
+    const shouldHide = hasAgendaVirtual || (typeof isPreviewMode !== 'undefined' && isPreviewMode);
+    const btns = document.querySelectorAll('#btnPapeleraCalendar, #adminControls button[onclick="openPapeleraModal()"], button[onclick="openPapeleraModal()"]');
+    btns.forEach(btn => {
+        if (shouldHide) {
+            btn.classList.add('hidden');
+            btn.style.display = 'none';
+        } else {
+            btn.classList.remove('hidden');
+            btn.style.display = '';
+        }
+    });
+};
+
 window.normalizeProfName = function(name) {
     if (!name || typeof name !== 'string') return '';
     return name.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, "");
@@ -1416,12 +1432,12 @@ function renderAdminDayView(dateString) {
         }
     } else {
         if (mainWrapper) {
-            mainWrapper.classList.remove('max-w-[96%]', 'max-w-7xl');
-            mainWrapper.classList.add('max-w-5xl');
+            mainWrapper.classList.remove('max-w-[96%]', 'max-w-5xl');
+            mainWrapper.classList.add('max-w-7xl');
         }
         if (calLeftCol && calRightCol) {
-            calLeftCol.className = 'lg:col-span-7 transition-all duration-500';
-            calRightCol.className = 'lg:col-span-5 transition-all duration-500';
+            calLeftCol.className = 'lg:col-span-6 xl:col-span-5 transition-all duration-500';
+            calRightCol.className = 'lg:col-span-6 xl:col-span-7 transition-all duration-500';
         }
     }
 
@@ -5736,7 +5752,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 if(shareBtn) shareBtn.classList.remove('hidden');
                 if(manageBtn) manageBtn.classList.remove('hidden');
                 if(multiSelectBtn) multiSelectBtn.classList.remove('hidden');
-                if(papeleraBtn) papeleraBtn.classList.remove('hidden');
+                if (typeof window.syncCalendarPapeleraVisibility === 'function') {
+                    window.syncCalendarPapeleraVisibility(window.businessWebConfig && window.businessWebConfig.plan);
+                } else if(papeleraBtn) {
+                    papeleraBtn.classList.remove('hidden');
+                }
 
                 previewClientBtn.innerHTML = '<span class="material-symbols-outlined text-[20px]">visibility</span> Vista Cliente';
                 previewClientBtn.classList.replace('bg-slate-800', 'bg-white');
@@ -5759,6 +5779,7 @@ document.addEventListener('DOMContentLoaded', () => {
         .then(config => {
             if (config) {
                 window.businessWebConfig = config;
+                if (typeof window.syncCalendarPapeleraVisibility === 'function') window.syncCalendarPapeleraVisibility(config.plan);
                 if (typeof window.syncCouponFieldVisibility === 'function') window.syncCouponFieldVisibility(config);
                 let title = config.nombre_fantasia || config.nombre_negocio || config.titulo || 'Agendatina';
                 document.title = title + ' | Reservar tu turno';
