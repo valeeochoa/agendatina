@@ -97,7 +97,7 @@
                 </div>
                 
                 <!-- Detalles de la Suscripción -->
-                <div class="bg-slate-50/90 border border-slate-200/80 p-6 rounded-3xl mb-8 space-y-4 shadow-sm">
+                <div class="bg-slate-50/90 border border-slate-200/80 p-6 rounded-3xl mb-5 space-y-4 shadow-sm">
                     <div class="flex items-center justify-between border-b border-slate-200/60 pb-3">
                         <span class="text-xs sm:text-sm font-semibold text-slate-500 uppercase tracking-wider">Plan Seleccionado</span>
                         <span class="font-black text-sm sm:text-base text-slate-900 px-3 py-1 bg-white border border-slate-200 rounded-xl shadow-2xs" id="pagoPlanNombre">Cargando...</span>
@@ -129,6 +129,15 @@
                             <span class="font-semibold text-slate-500 uppercase tracking-wider">CBU / CVU</span>
                             <span id="pagoCbuDisplay" class="font-mono font-bold text-slate-700"></span>
                         </div>
+                    </div>
+                </div>
+
+                <!-- Información de Ciclo Mensual y Vencimiento Fijo (fuera del bloque de transferencia) -->
+                <div id="pagoCicloInfoBox" class="hidden bg-purple-50/70 border border-purple-200/80 rounded-2xl p-4 mb-8 flex items-start gap-3 text-xs text-slate-600 shadow-2xs">
+                    <span class="material-symbols-outlined text-purple-600 text-[20px] shrink-0 mt-0.5">event_repeat</span>
+                    <div class="space-y-1">
+                        <p class="font-extrabold text-purple-950" id="pagoCicloTitulo">Próximo vencimiento fijo: --</p>
+                        <p class="leading-relaxed" id="pagoCicloDetalle"></p>
                     </div>
                 </div>
 
@@ -401,11 +410,18 @@
                             <div class="flex flex-col items-start sm:items-end">
                                 <span class="font-black text-2xl text-emerald-600">$${finalPrice.toLocaleString('es-AR', {maximumFractionDigits:0})}</span>
                                 ${pactadoBadgeHtml}
-                                <span class="text-xs text-slate-500 font-normal block mt-1">${notaProrrateo}</span>
-                                <span class="text-xs font-extrabold text-purple-700 bg-purple-100/80 px-3 py-1 rounded-xl inline-block mt-2 border border-purple-200">Próximo Vencimiento Fijo: Día ${anchorDay} (${nextBillingStr})</span>
-                                <span class="text-[11px] text-slate-500 font-medium block mt-1">Ciclo mensual desde fin de prueba (${trialEndStr}) · 10 días de gracia hasta el ${graceEndNextStr}</span>
+                                ${notaProrrateo ? `<span class="text-xs text-slate-500 font-normal block mt-1">${notaProrrateo}</span>` : ''}
                             </div>
                         `;
+
+                        const cicloBox = document.getElementById('pagoCicloInfoBox');
+                        const cicloTit = document.getElementById('pagoCicloTitulo');
+                        const cicloDet = document.getElementById('pagoCicloDetalle');
+                        if (cicloBox && cicloTit && cicloDet) {
+                            cicloTit.textContent = `Próximo Vencimiento Fijo: Día ${anchorDay} de cada mes (${nextBillingStr})`;
+                            cicloDet.innerHTML = `Tu ciclo mensual se fija el día en que finalizó tu prueba gratuita (<strong>${trialEndStr}</strong>). Sin importar qué día abones durante los <strong>10 días de gracia</strong> (hasta el ${graceEndNextStr}), tu fecha fija de vencimiento se mantiene el <strong>día ${anchorDay}</strong>.`;
+                            cicloBox.classList.remove('hidden');
+                        }
                     }
                 }).catch(err => {
                     console.error('⚠️ [Error de Carga - Pago] Desconexión de red o fallo al volver a cargar información:', err);

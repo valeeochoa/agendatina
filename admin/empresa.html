@@ -156,8 +156,9 @@
                         <span class="material-symbols-outlined text-[18px]">calendar_add_on</span>
                     </div>
                     <div class="min-w-0">
-                        <p class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Fecha de Creación</p>
+                        <p class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Alta y Fin de Prueba</p>
                         <p class="text-xs font-bold text-slate-800 truncate" id="empresaFechaAlta">Cargando...</p>
+                        <p class="text-[10px] font-semibold text-purple-700 truncate" id="empresaFinPruebaInfo"></p>
                     </div>
                 </div>
 
@@ -166,8 +167,9 @@
                         <span class="material-symbols-outlined text-[18px]">payments</span>
                     </div>
                     <div class="min-w-0">
-                        <p class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Último Pago / Activación</p>
+                        <p class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Último Pago / Vencimiento</p>
                         <p class="text-xs font-bold text-slate-800 truncate" id="empresaFechaUltimoPago">Cargando...</p>
+                        <p class="text-[10px] font-semibold text-emerald-700 truncate" id="empresaGraciaPagoInfo"></p>
                     </div>
                 </div>
 
@@ -883,10 +885,54 @@ function getSubscriptionDetails(c, trialDays = 30) {
     if (isNaN(fechaAlta.getTime())) fechaAlta = today;
     const fechaAltaZero = new Date(fechaAlta.getFullYear(), fechaAlta.getMonth(), fechaAlta.getDate());
 
-    const anchorDay = fechaAltaZero.getDate();
+    const rawTrial = (c && c.dias_prueba !== undefined && c.dias_prueba !== null && parseInt(c.dias_prueba) > 0) ? parseInt(c.dias_prueba) : null;
+    const trialLimit = rawTrial ? rawTrial : (parseInt(trialDays) || 15);
+    const trialEndDate = new Date(fechaAltaZero);
+    trialEndDate.setDate(trialEndDate.getDate() + trialLimit);
+    const anchorDay = trialEndDate.getDate();
+
+    const addMonthsFichaAnchor = (baseDate, months, dayAnchor) => {
+        const targetMonthIdx = baseDate.getMonth() + months;
+        const targetYear = baseDate.getFullYear() + Math.floor(targetMonthIdx / 12);
+        const normMonth = ((targetMonthIdx % 12) + 12) % 12;
+        const lastDayOfMonth = new Date(targetYear, normMonth + 1, 0).getDate();
+        return new Date(targetYear, normMonth, Math.min(dayAnchor, lastDayOfMonth));
+    };
+
+    const fmtDateAR = (d) => d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const trialEndStr = fmtDateAR(trialEndDate);
+
+    let nextDueDate = new Date(trialEndDate);
+    let gracePayInfo = '';
+    if (c.ultimo_pago) {
+        const uPagoRaw = new Date(String(c.ultimo_pago).replace(/-/g, '/'));
+        if (!isNaN(uPagoRaw.getTime())) {
+            const uPagoZero = new Date(uPagoRaw.getFullYear(), uPagoRaw.getMonth(), uPagoRaw.getDate());
+            let prevDue = new Date(trialEndDate);
+            let curDue = new Date(trialEndDate);
+            let safety = 0;
+            while (curDue <= uPagoZero && safety < 120) {
+                prevDue = new Date(curDue);
+                curDue = addMonthsFichaAnchor(curDue, 1, anchorDay);
+                safety++;
+            }
+            nextDueDate = curDue;
+            const diffGrace = Math.round((uPagoZero - prevDue) / (1000 * 60 * 60 * 24));
+            if (diffGrace < 0) gracePayInfo = `Pagó adelantado (${Math.abs(diffGrace)}d antes)`;
+            else if (diffGrace === 0) gracePayInfo = 'Pagó en fecha exacta';
+            else if (diffGrace <= 10) gracePayInfo = `Pagó en gracia: día ${diffGrace}/10`;
+            else gracePayInfo = `Pagó con ${diffGrace}d de atraso`;
+        }
+    }
+    const nextDueStr = fmtDateAR(nextDueDate);
+    const graceLimitDate = new Date(nextDueDate);
+    graceLimitDate.setDate(graceLimitDate.getDate() + 10);
+    const graceLimitStr = fmtDateAR(graceLimitDate);
+    const extraMeta = { trialEndStr, anchorDay, nextDueStr, graceLimitStr, gracePayInfo };
 
     if (estado === 'suspendido') {
         return {
+            ...extraMeta,
             estado: 'suspendido',
             statusBadge: '<span class="bg-rose-100 text-rose-800 border border-rose-300 px-3 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"><span class="material-symbols-outlined text-[14px] text-rose-600">block</span> Suspendido</span>',
             diasBadge: '<span class="bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-xl font-bold text-xs whitespace-nowrap inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">block</span> Suspendido</span>'
@@ -895,6 +941,7 @@ function getSubscriptionDetails(c, trialDays = 30) {
 
     if (estado === 'pendiente_revision') {
         return {
+            ...extraMeta,
             estado: 'pendiente_revision',
             statusBadge: '<span class="bg-amber-100 text-amber-900 border border-amber-300 px-3 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"><span class="material-symbols-outlined text-[14px] text-amber-600">hourglass_empty</span> Comprobante Subido</span>',
             diasBadge: '<span class="bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-1 rounded-xl font-bold text-xs whitespace-nowrap inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">hourglass_empty</span> En Revisión</span>'
@@ -902,22 +949,19 @@ function getSubscriptionDetails(c, trialDays = 30) {
     }
 
     if (estado === 'prueba' || estado === 'trial') {
-        const rawTrial = (c && c.dias_prueba !== undefined && c.dias_prueba !== null && parseInt(c.dias_prueba) > 0) ? parseInt(c.dias_prueba) : null;
-        const trialLimit = rawTrial ? rawTrial : (parseInt(trialDays) || 30);
-        const trialEndDate = new Date(fechaAltaZero);
-        trialEndDate.setDate(trialEndDate.getDate() + trialLimit);
-
         const diffTime = trialEndDate - today;
         const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 
         if (diffDays > 5) {
             return {
+                ...extraMeta,
                 estado: 'prueba',
                 statusBadge: '<span class="bg-sky-100 text-sky-800 border border-sky-300 px-3 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"><span class="material-symbols-outlined text-[14px] text-sky-600">schedule</span> Prueba Gratis</span>',
                 diasBadge: `<span class="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-xl font-bold text-xs whitespace-nowrap inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px] text-slate-400">schedule</span> ${diffDays} días prueba</span>`
             };
         } else if (diffDays > 0) {
             return {
+                ...extraMeta,
                 estado: 'por_vencer',
                 statusBadge: '<span class="bg-amber-100 text-amber-900 border border-amber-300 px-3 py-1 rounded-full text-xs font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap animate-pulse"><span class="material-symbols-outlined text-[14px] text-amber-600">warning</span> Por Vencer</span>',
                 diasBadge: `<span class="bg-amber-50 text-amber-900 border border-amber-300 px-2.5 py-1 rounded-xl font-extrabold text-xs whitespace-nowrap inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px] text-amber-600">hourglass_top</span> ${diffDays} día${diffDays === 1 ? '' : 's'} restante${diffDays === 1 ? '' : 's'}</span>`
@@ -925,14 +969,17 @@ function getSubscriptionDetails(c, trialDays = 30) {
         } else {
             const overdueDays = Math.abs(diffDays);
             const graceRemaining = 10 - overdueDays;
+            const graceUsedDay = Math.min(10, overdueDays);
             if (graceRemaining > 0) {
                 return {
+                    ...extraMeta,
                     estado: 'vencido',
                     statusBadge: '<span class="bg-orange-100 text-orange-900 border border-orange-300 px-3 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"><span class="material-symbols-outlined text-[14px] text-orange-600">warning</span> Prueba Vencida</span>',
-                    diasBadge: `<span class="bg-orange-50 text-orange-800 border border-orange-200 px-2.5 py-1 rounded-xl font-bold text-xs whitespace-nowrap inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">warning</span> ${graceRemaining} día${graceRemaining === 1 ? '' : 's'} para pagar</span>`
+                    diasBadge: `<span class="bg-orange-50 text-orange-800 border border-orange-200 px-2.5 py-1 rounded-xl font-bold text-xs whitespace-nowrap inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">warning</span> Gracia día ${graceUsedDay}/10 (${graceRemaining}d)</span>`
                 };
             } else {
                 return {
+                    ...extraMeta,
                     estado: 'suspendido',
                     statusBadge: '<span class="bg-rose-100 text-rose-800 border border-rose-300 px-3 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"><span class="material-symbols-outlined text-[14px] text-rose-600">block</span> Suspendido</span>',
                     diasBadge: '<span class="bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-xl font-bold text-xs whitespace-nowrap inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">error</span> Plazo Vencido</span>'
@@ -946,6 +993,7 @@ function getSubscriptionDetails(c, trialDays = 30) {
         betaEndDate.setDate(betaEndDate.getDate() + 35);
         const diffDays = Math.ceil((betaEndDate - today) / (1000 * 60 * 60 * 24));
         return {
+            ...extraMeta,
             estado: 'beta',
             statusBadge: '<span class="bg-purple-100 text-purple-800 border border-purple-300 px-3 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"><span class="material-symbols-outlined text-[14px] text-purple-600">verified</span> Beta VIP</span>',
             diasBadge: diffDays > 0 
@@ -954,19 +1002,19 @@ function getSubscriptionDetails(c, trialDays = 30) {
         };
     }
 
-    // Para estado 'activo' o 'pagado'
-    const cycleStart = client.ultimo_pago ? new Date(String(client.ultimo_pago).replace(/-/g, '/')) : fechaAltaZero;
-    const daysUsed = Math.floor((today - cycleStart) / (1000 * 60 * 60 * 24));
-    const cycleRemaining = 30 - daysUsed;
+    // Para estado 'activo' o 'pagado': siempre anclado a nextDueDate (día fijo = fin de prueba)
+    const cycleRemaining = Math.ceil((nextDueDate - today) / (1000 * 60 * 60 * 24));
 
     if (cycleRemaining > 5) {
         return {
+            ...extraMeta,
             estado: 'activo',
             statusBadge: '<span class="bg-emerald-100 text-emerald-800 border border-emerald-300 px-3 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"><span class="material-symbols-outlined text-[14px] text-emerald-600">check_circle</span> Activo / Al día</span>',
-            diasBadge: `<span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-xl font-bold text-xs whitespace-nowrap inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">event_available</span> ${cycleRemaining} días (Día ${anchorDay})</span>`
+            diasBadge: `<span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-xl font-bold text-xs whitespace-nowrap inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">event_available</span> ${cycleRemaining}d (Día ${anchorDay})</span>`
         };
     } else if (cycleRemaining > 0) {
         return {
+            ...extraMeta,
             estado: 'por_vencer',
             statusBadge: '<span class="bg-amber-100 text-amber-900 border border-amber-300 px-3 py-1 rounded-full text-xs font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap animate-pulse"><span class="material-symbols-outlined text-[14px] text-amber-600">warning</span> Por Vencer</span>',
             diasBadge: `<span class="bg-amber-50 text-amber-900 border border-amber-300 px-2.5 py-1 rounded-xl font-extrabold text-xs whitespace-nowrap inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px] text-amber-600">hourglass_top</span> ${cycleRemaining} día${cycleRemaining === 1 ? '' : 's'} restante${cycleRemaining === 1 ? '' : 's'}</span>`
@@ -974,13 +1022,16 @@ function getSubscriptionDetails(c, trialDays = 30) {
     } else {
         const graceRemaining = 10 + cycleRemaining; // cycleRemaining es <= 0
         if (graceRemaining > 0) {
+            const graceUsedDay = Math.min(10, Math.abs(cycleRemaining));
             return {
+                ...extraMeta,
                 estado: 'vencido',
                 statusBadge: '<span class="bg-orange-100 text-orange-900 border border-orange-300 px-3 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"><span class="material-symbols-outlined text-[14px] text-orange-600">warning</span> Pago Vencido</span>',
-                diasBadge: `<span class="bg-orange-50 text-orange-800 border border-orange-200 px-2.5 py-1 rounded-xl font-bold text-xs whitespace-nowrap inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">warning</span> ${graceRemaining} día${graceRemaining === 1 ? '' : 's'} para pagar</span>`
+                diasBadge: `<span class="bg-orange-50 text-orange-800 border border-orange-200 px-2.5 py-1 rounded-xl font-bold text-xs whitespace-nowrap inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">warning</span> Gracia día ${graceUsedDay}/10 (${graceRemaining}d)</span>`
             };
         } else {
             return {
+                ...extraMeta,
                 estado: 'suspendido',
                 statusBadge: '<span class="bg-rose-100 text-rose-800 border border-rose-300 px-3 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"><span class="material-symbols-outlined text-[14px] text-rose-600">block</span> Suspendido</span>',
                 diasBadge: '<span class="bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-xl font-bold text-xs whitespace-nowrap inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">error</span> Plazo Vencido</span>'
@@ -1025,6 +1076,11 @@ function renderEmpresaDetails(client) {
     }
     const elFechaAlta = document.getElementById('empresaFechaAlta');
     if (elFechaAlta) elFechaAlta.textContent = fechaAltaStr;
+    const elFinPruebaInfo = document.getElementById('empresaFinPruebaInfo');
+    if (elFinPruebaInfo) {
+        elFinPruebaInfo.textContent = `Fin prueba: ${subInfo.trialEndStr || '-'} (Día fijo ${subInfo.anchorDay || '-'})`;
+        elFinPruebaInfo.title = elFinPruebaInfo.textContent;
+    }
 
     let fechaPagoStr = 'Sin pagos cargados';
     if (client.ultimo_pago) {
@@ -1037,6 +1093,14 @@ function renderEmpresaDetails(client) {
     }
     const elFechaPago = document.getElementById('empresaFechaUltimoPago');
     if (elFechaPago) elFechaPago.textContent = fechaPagoStr;
+    const elGraciaPagoInfo = document.getElementById('empresaGraciaPagoInfo');
+    if (elGraciaPagoInfo) {
+        const parts = [];
+        if (subInfo.gracePayInfo) parts.push(subInfo.gracePayInfo);
+        if (subInfo.nextDueStr) parts.push(`Próx: ${subInfo.nextDueStr} (gracia ${subInfo.graceLimitStr})`);
+        elGraciaPagoInfo.textContent = parts.join(' · ');
+        elGraciaPagoInfo.title = elGraciaPagoInfo.textContent;
+    }
 
     const elContactoAdmin = document.getElementById('empresaContactoAdmin');
     if (elContactoAdmin) {
