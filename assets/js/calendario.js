@@ -1155,6 +1155,18 @@ function cal_renderCalendar() {
     }
 }
 
+window.scrollIfNotVisibleMobile = function(el, block = 'start') {
+    if (!el || window.innerWidth >= 1024 || el.classList.contains('hidden')) return;
+    setTimeout(() => {
+        const rect = el.getBoundingClientRect();
+        const vh = window.innerHeight || document.documentElement.clientHeight;
+        const isComfortableInView = rect.top >= 64 && rect.top <= vh * 0.55 && rect.bottom <= vh + 120;
+        if (!isComfortableInView) {
+            el.scrollIntoView({ behavior: 'smooth', block });
+        }
+    }, 80);
+};
+
 function cal_renderTimeSlots(preserveSelected = true) {
     const timeSlotsContainer = document.getElementById('timeSlots');
     if (!timeSlotsContainer) return;
@@ -1266,6 +1278,10 @@ function cal_renderTimeSlots(preserveSelected = true) {
                 slot.classList.add('selected');
                 cal_selectedTime = time;
                 document.getElementById('horaSeleccionada').value = time;
+                const bookingDetails = document.getElementById('bookingDetailsSection');
+                if (bookingDetails && typeof window.scrollIfNotVisibleMobile === 'function') {
+                    window.scrollIfNotVisibleMobile(bookingDetails, 'start');
+                }
             });
         } else {
             // NO DISPONIBLE: Se muestra el horario con su etiqueta (Pasado o No disponible) y NO se permite reservar
@@ -1335,7 +1351,9 @@ function cal_selectDate(date) {
         dayDetailsContainer.classList.remove('hidden');
         const emptyState = document.getElementById('emptyState');
         if (emptyState) emptyState.classList.add('hidden');
-        dayDetailsContainer.scrollIntoView({ behavior: 'smooth' });
+        if (window.innerWidth < 1024) {
+            window.scrollIfNotVisibleMobile(dayDetailsContainer, 'start');
+        }
     }
 }
 
@@ -1432,12 +1450,12 @@ function renderAdminDayView(dateString) {
         }
     } else {
         if (mainWrapper) {
-            mainWrapper.classList.remove('max-w-[96%]', 'max-w-5xl');
-            mainWrapper.classList.add('max-w-7xl');
+            mainWrapper.classList.remove('max-w-[96%]', 'max-w-7xl');
+            mainWrapper.classList.add('max-w-5xl');
         }
         if (calLeftCol && calRightCol) {
-            calLeftCol.className = 'lg:col-span-6 xl:col-span-5 transition-all duration-500';
-            calRightCol.className = 'lg:col-span-6 xl:col-span-7 transition-all duration-500';
+            calLeftCol.className = 'lg:col-span-7 transition-all duration-500';
+            calRightCol.className = 'lg:col-span-5 transition-all duration-500';
         }
     }
 
