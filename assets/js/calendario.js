@@ -5950,7 +5950,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 updateSelectedServicePriceDisplay();
                 if (typeof cal_renderCalendar === 'function') cal_renderCalendar();
                 if (typeof renderWeeklyCalendar === 'function') renderWeeklyCalendar();
-                if (cal_selectedDate && (!isAdmin || isPreviewMode)) cal_renderTimeSlots(false);
+                if (cal_selectedDate && (!isAdmin || isPreviewMode)) cal_renderTimeSlots(true);
                 cal_fetchBookedTimes();
             });
         }
@@ -5972,7 +5972,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 updateSelectedServicePriceDisplay();
                 if (typeof cal_renderCalendar === 'function') cal_renderCalendar();
                 if (typeof renderWeeklyCalendar === 'function') renderWeeklyCalendar();
-                if (cal_selectedDate && (!isAdmin || isPreviewMode)) cal_renderTimeSlots(false);
+                if (cal_selectedDate && (!isAdmin || isPreviewMode)) cal_renderTimeSlots(true);
                 cal_fetchBookedTimes();
             });
         }

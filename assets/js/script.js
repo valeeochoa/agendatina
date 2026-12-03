@@ -4800,23 +4800,40 @@ window.getContrastColor = function (hexColor, lightFallback = '#ffffff', darkFal
     return luminance < 140 ? lightFallback : darkFallback;
 };
 
+window.isPublicBusinessWebPage = function () {
+    const p = (window.location.pathname || '').toLowerCase();
+    if (p.includes('mi-web')) return false;
+    if (p.endsWith('web.html') || p.includes('/web.html')) return true;
+    if (document.getElementById('heroBackground') || document.getElementById('servicesCarouselWrapper') || document.getElementById('publicUbicacionMaps')) return true;
+    return false;
+};
+
+window.isPublicBusinessCalendarPage = function () {
+    const p = (window.location.pathname || '').toLowerCase();
+    const isCal = p.includes('calendario') || Boolean(document.getElementById('mainCalendarWrapper')) || Boolean(document.getElementById('adminWeeklyGrid'));
+    if (!isCal) return false;
+    const sp = new URLSearchParams(window.location.search);
+    return Boolean(sp.get('n')) || Boolean(window.NEGOCIO_SLUG) || /^\/[^/]+\/calendario/i.test(window.location.pathname || '');
+};
+
 window.applyUserCustomColors = function (pColor, sColor, extraColors, bgColor) {
     let style = document.getElementById('agendatina-user-custom-colors');
 
-    // Si estamos en una página oficial institucional de Agendatina o en la web pública de un negocio (web.html),
+    // Si estamos en una página oficial institucional de Agendatina o en la web pública de un negocio (web.html o URL amigable /mi-negocio),
     // NO debemos inyectar estilos de sesión de administrador para evitar mezclar temas entre negocios.
-    const isPublicWebPage = (window.location.pathname.endsWith('web.html') || window.location.pathname.includes('/web.html')) && !window.location.pathname.includes('mi-web');
-    if ((window.isPublicAgendatinaOfficialPage && window.isPublicAgendatinaOfficialPage()) || isPublicWebPage) {
+    if ((window.isPublicAgendatinaOfficialPage && window.isPublicAgendatinaOfficialPage()) || window.isPublicBusinessWebPage()) {
         if (style) style.remove();
         return;
     }
 
-    if (!pColor) pColor = localStorage.getItem('user_color_primario') || '#D11149';
-    if (!sColor) sColor = localStorage.getItem('user_color_secundario') || '#FC8712';
+    const isPublicCal = window.isPublicBusinessCalendarPage();
+
+    if (!pColor) pColor = isPublicCal ? '#D11149' : (localStorage.getItem('user_color_primario') || '#D11149');
+    if (!sColor) sColor = isPublicCal ? '#FC8712' : (localStorage.getItem('user_color_secundario') || '#FC8712');
 
     // Resolver extraColors sin arrastrar configuraciones residuales de otras cuentas
     if (extraColors === undefined || extraColors === null) {
-        const cachedExtra = localStorage.getItem('user_colores_extra_json');
+        const cachedExtra = isPublicCal ? null : localStorage.getItem('user_colores_extra_json');
         if (cachedExtra) {
             try { extraColors = JSON.parse(cachedExtra); } catch (e) { extraColors = {}; }
         } else {
@@ -4827,14 +4844,16 @@ window.applyUserCustomColors = function (pColor, sColor, extraColors, bgColor) {
     }
     extraColors = (extraColors && typeof extraColors === 'object') ? extraColors : {};
 
-    const rawBg = String(bgColor || extraColors.color_fondo || localStorage.getItem('user_color_fondo') || '').trim();
+    const rawBg = String(bgColor || extraColors.color_fondo || (isPublicCal ? '' : (localStorage.getItem('user_color_fondo') || ''))).trim();
     const finalBg = (rawBg && !['#fff', '#ffffff', 'white'].includes(rawBg.toLowerCase())) ? rawBg : '';
-    if (finalBg) localStorage.setItem('user_color_fondo', finalBg);
-    else localStorage.removeItem('user_color_fondo');
+    if (!isPublicCal) {
+        if (finalBg) localStorage.setItem('user_color_fondo', finalBg);
+        else localStorage.removeItem('user_color_fondo');
 
-    localStorage.setItem('user_color_primario', pColor);
-    localStorage.setItem('user_color_secundario', sColor);
-    localStorage.setItem('user_colores_extra_json', JSON.stringify(extraColors));
+        localStorage.setItem('user_color_primario', pColor);
+        localStorage.setItem('user_color_secundario', sColor);
+        localStorage.setItem('user_colores_extra_json', JSON.stringify(extraColors));
+    }
 
     if (!style) {
         style = document.createElement('style');
@@ -5336,11 +5355,15 @@ window.applyUserCustomColors = function (pColor, sColor, extraColors, bgColor) {
 };
 
 document.addEventListener('DOMContentLoaded', () => {
-    const isPublicWebPage = (window.location.pathname.endsWith('web.html') || window.location.pathname.includes('/web.html')) && !window.location.pathname.includes('mi-web');
-    if ((window.isPublicAgendatinaOfficialPage && window.isPublicAgendatinaOfficialPage()) || isPublicWebPage) {
+    if ((window.isPublicAgendatinaOfficialPage && window.isPublicAgendatinaOfficialPage()) || window.isPublicBusinessWebPage()) {
         const style = document.getElementById('agendatina-user-custom-colors');
         if (style) style.remove();
-        return; // Preservar tema de Agendatina en páginas oficiales y web pública
+        return; // Preservar tema de Agendatina en páginas oficiales y web pública (web.js aplica los colores del negocio)
+    }
+
+    // En calendarios públicos de un negocio (?n=ruta o /ruta/calendario...), no pre-cargar colores cacheados de otro negocio
+    if (window.isPublicBusinessCalendarPage()) {
+        return;
     }
 
     // 1. Carga inmediata desde el almacenamiento local para renderizado instantáneo
