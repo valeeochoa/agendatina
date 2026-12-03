@@ -58,6 +58,9 @@ catch(Exception $e) { $pdo->exec("ALTER TABLE servicios ADD COLUMN color VARCHAR
 
 try { $pdo->query("SELECT horarios_especificos_json FROM servicios LIMIT 1"); } 
 catch(Exception $e) { try { $pdo->exec("ALTER TABLE servicios ADD COLUMN horarios_especificos_json LONGTEXT DEFAULT NULL"); } catch(Exception $ex) {} }
+
+try { $pdo->query("SELECT grupo_pase FROM servicios LIMIT 1"); } 
+catch(Exception $e) { try { $pdo->exec("ALTER TABLE servicios ADD COLUMN grupo_pase VARCHAR(100) DEFAULT NULL"); } catch(Exception $ex) {} }
 @file_put_contents($_servMigFlag, '1');
 }
 
@@ -114,7 +117,7 @@ if ($method === 'GET') {
 
         // 4. Obtener solo los servicios que pertenecen a ese negocio
         $destino = isset($_GET['destino']) ? trim($_GET['destino']) : '';
-        $querySql = "SELECT id, id_negocio, nombre_servicio AS nombre, descripcion, duracion_minutos AS duracion, precio, precio_sena, capacidad, COALESCE(cupo_maximo, capacidad, 1) AS cupo_maximo, profesional, email_profesional, foto_profesional, imagen1, imagen2, imagen3, icono, COALESCE(color, '#d11149') AS color, precios_paquetes_json, horarios_especificos_json, COALESCE(tipo_servicio, 'calendario') AS tipo_servicio FROM servicios WHERE id_negocio = :id_negocio";
+        $querySql = "SELECT id, id_negocio, nombre_servicio AS nombre, descripcion, duracion_minutos AS duracion, precio, precio_sena, capacidad, COALESCE(cupo_maximo, capacidad, 1) AS cupo_maximo, profesional, email_profesional, foto_profesional, imagen1, imagen2, imagen3, icono, COALESCE(color, '#d11149') AS color, precios_paquetes_json, horarios_especificos_json, COALESCE(tipo_servicio, 'calendario') AS tipo_servicio, COALESCE(grupo_pase, '') AS grupo_pase FROM servicios WHERE id_negocio = :id_negocio";
         
         if ($destino === 'calendario') {
             $querySql .= " AND (tipo_servicio IS NULL OR tipo_servicio = 'calendario' OR tipo_servicio = '')";
@@ -312,6 +315,10 @@ if ($method === 'POST' && !$isDeleteRequest) {
     $pkgsArray = json_decode($precios_paquetes_json, true);
     $tienePases = is_array($pkgsArray) && count($pkgsArray) > 0;
 
+    // Grupo de Pases Compartidos (ej: "Grupo ROSA", "Pepe", etc.)
+    $grupo_pase_raw = trim((string)($data['grupo_pase'] ?? $_POST['grupo_pase'] ?? ''));
+    $grupo_pase = $grupo_pase_raw !== '' ? mb_substr($grupo_pase_raw, 0, 100, 'UTF-8') : null;
+
     // Normalizar horarios_especificos_json (null si usa horario general del negocio)
     $horarios_especificos_raw = $data['horarios_especificos_json'] ?? $_POST['horarios_especificos_json'] ?? null;
     $horarios_especificos_json = null;
@@ -463,11 +470,11 @@ if ($method === 'POST' && !$isDeleteRequest) {
         }
 
         if ($id) {
-            $stmt = $pdo->prepare("UPDATE servicios SET nombre_servicio = :nombre, duracion_minutos = :duracion, precio = :precio, precio_sena = :precio_sena, capacidad = :capacidad, cupo_maximo = :cupo_maximo, descripcion = :descripcion, profesional = :profesional, email_profesional = :email_profesional, foto_profesional = :foto_profesional, imagen1 = :imagen1, imagen2 = :imagen2, imagen3 = :imagen3, icono = :icono, color = :color, precios_paquetes_json = :paquetes, horarios_especificos_json = :horarios_esp, tipo_servicio = :tipo_servicio WHERE id = :id AND id_negocio = :id_negocio");
-            $stmt->execute(['nombre' => $nombre, 'duracion' => $duracion, 'precio' => $precio, 'precio_sena' => $precio_sena, 'capacidad' => $capacidad, 'cupo_maximo' => $cupo_maximo, 'descripcion' => $descripcion, 'profesional' => $profesional, 'email_profesional' => $email_profesional, 'foto_profesional' => $foto_profesional, 'imagen1' => $imagen1, 'imagen2' => $imagen2, 'imagen3' => $imagen3, 'icono' => $icono, 'color' => $color, 'paquetes' => $precios_paquetes_json, 'horarios_esp' => $horarios_especificos_json, 'tipo_servicio' => $tipo_servicio, 'id' => $id, 'id_negocio' => $id_negocio]);
+            $stmt = $pdo->prepare("UPDATE servicios SET nombre_servicio = :nombre, duracion_minutos = :duracion, precio = :precio, precio_sena = :precio_sena, capacidad = :capacidad, cupo_maximo = :cupo_maximo, descripcion = :descripcion, profesional = :profesional, email_profesional = :email_profesional, foto_profesional = :foto_profesional, imagen1 = :imagen1, imagen2 = :imagen2, imagen3 = :imagen3, icono = :icono, color = :color, precios_paquetes_json = :paquetes, horarios_especificos_json = :horarios_esp, tipo_servicio = :tipo_servicio, grupo_pase = :grupo_pase WHERE id = :id AND id_negocio = :id_negocio");
+            $stmt->execute(['nombre' => $nombre, 'duracion' => $duracion, 'precio' => $precio, 'precio_sena' => $precio_sena, 'capacidad' => $capacidad, 'cupo_maximo' => $cupo_maximo, 'descripcion' => $descripcion, 'profesional' => $profesional, 'email_profesional' => $email_profesional, 'foto_profesional' => $foto_profesional, 'imagen1' => $imagen1, 'imagen2' => $imagen2, 'imagen3' => $imagen3, 'icono' => $icono, 'color' => $color, 'paquetes' => $precios_paquetes_json, 'horarios_esp' => $horarios_especificos_json, 'tipo_servicio' => $tipo_servicio, 'grupo_pase' => $grupo_pase, 'id' => $id, 'id_negocio' => $id_negocio]);
         } else {
-            $stmt = $pdo->prepare("INSERT INTO servicios (id_negocio, nombre_servicio, duracion_minutos, precio, precio_sena, capacidad, cupo_maximo, descripcion, profesional, email_profesional, foto_profesional, imagen1, imagen2, imagen3, icono, color, precios_paquetes_json, horarios_especificos_json, tipo_servicio) VALUES (:id_negocio, :nombre, :duracion, :precio, :precio_sena, :capacidad, :cupo_maximo, :descripcion, :profesional, :email_profesional, :foto_profesional, :imagen1, :imagen2, :imagen3, :icono, :color, :paquetes, :horarios_esp, :tipo_servicio)");
-            $stmt->execute(['id_negocio' => $id_negocio, 'nombre' => $nombre, 'duracion' => $duracion, 'precio' => $precio, 'precio_sena' => $precio_sena, 'capacidad' => $capacidad, 'cupo_maximo' => $cupo_maximo, 'descripcion' => $descripcion, 'profesional' => $profesional, 'email_profesional' => $email_profesional, 'foto_profesional' => $foto_profesional, 'imagen1' => $imagen1, 'imagen2' => $imagen2, 'imagen3' => $imagen3, 'icono' => $icono, 'color' => $color, 'paquetes' => $precios_paquetes_json, 'horarios_esp' => $horarios_especificos_json, 'tipo_servicio' => $tipo_servicio]);
+            $stmt = $pdo->prepare("INSERT INTO servicios (id_negocio, nombre_servicio, duracion_minutos, precio, precio_sena, capacidad, cupo_maximo, descripcion, profesional, email_profesional, foto_profesional, imagen1, imagen2, imagen3, icono, color, precios_paquetes_json, horarios_especificos_json, tipo_servicio, grupo_pase) VALUES (:id_negocio, :nombre, :duracion, :precio, :precio_sena, :capacidad, :cupo_maximo, :descripcion, :profesional, :email_profesional, :foto_profesional, :imagen1, :imagen2, :imagen3, :icono, :color, :paquetes, :horarios_esp, :tipo_servicio, :grupo_pase)");
+            $stmt->execute(['id_negocio' => $id_negocio, 'nombre' => $nombre, 'duracion' => $duracion, 'precio' => $precio, 'precio_sena' => $precio_sena, 'capacidad' => $capacidad, 'cupo_maximo' => $cupo_maximo, 'descripcion' => $descripcion, 'profesional' => $profesional, 'email_profesional' => $email_profesional, 'foto_profesional' => $foto_profesional, 'imagen1' => $imagen1, 'imagen2' => $imagen2, 'imagen3' => $imagen3, 'icono' => $icono, 'color' => $color, 'paquetes' => $precios_paquetes_json, 'horarios_esp' => $horarios_especificos_json, 'tipo_servicio' => $tipo_servicio, 'grupo_pase' => $grupo_pase]);
         }
 
         // Auto-sincronizar el profesional a la tabla personal_negocio y usuarios (Mi Equipo)

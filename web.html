@@ -189,7 +189,19 @@
                 <div id="serviceSearchCount" class="text-xs text-slate-400 text-center mt-2.5 hidden"></div>
             </div>
 
-            <div id="servicesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"></div>
+            <div id="servicesCarouselWrapper" class="relative">
+                <button type="button" id="btnServicesPrev" onclick="window.scrollServicesCarousel(-1)" class="hidden absolute -left-3 sm:-left-5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/95 hover:bg-primary hover:text-white text-slate-700 border border-slate-200 shadow-lg flex items-center justify-center transition-all active:scale-95 cursor-pointer" title="Servicios anteriores" aria-label="Servicios anteriores">
+                    <span class="material-symbols-outlined text-[22px]">chevron_left</span>
+                </button>
+                <div id="servicesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+                <button type="button" id="btnServicesNext" onclick="window.scrollServicesCarousel(1)" class="hidden absolute -right-3 sm:-right-5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/95 hover:bg-primary hover:text-white text-slate-700 border border-slate-200 shadow-lg flex items-center justify-center transition-all active:scale-95 cursor-pointer" title="Siguientes servicios" aria-label="Siguientes servicios">
+                    <span class="material-symbols-outlined text-[22px]">chevron_right</span>
+                </button>
+            </div>
+            <style>
+                #servicesGrid.services-carousel-track::-webkit-scrollbar { display: none; }
+                #servicesGrid.services-carousel-track { -ms-overflow-style: none; scrollbar-width: none; }
+            </style>
         </section>
 
         <!-- Cómo Funciona (3 Pasos Simples) -->
@@ -435,6 +447,6 @@
     </div>
 
     <script src="assets/js/script.js?v=1.6.0" defer></script>
-    <script src="assets/js/web.js?v=1.6.2" defer></script>
+    <script src="assets/js/web.js?v=1.6.3" defer></script>
 </body>
 </html>

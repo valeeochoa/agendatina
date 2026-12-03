@@ -322,8 +322,21 @@
                         </div>
                     </div>
                     <p class="text-[11px] text-slate-500 mb-2">Definí precios promocionales por cantidad de clases (ej: 4 clases = $55.000, 8 clases = $99.000).</p>
+                    <div class="mb-3 p-3 rounded-xl bg-fuchsia-50/70 border border-fuchsia-200/90 space-y-2">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <label for="svcGrupoPase" class="text-xs font-extrabold text-fuchsia-950 flex items-center gap-1.5">
+                                <span class="material-symbols-outlined text-[17px] text-fuchsia-600">workspaces</span>
+                                <span>Grupo de Pases Compartidos (Opcional)</span>
+                            </label>
+                            <span class="text-[10px] font-bold text-fuchsia-700 bg-white px-2 py-0.5 rounded-full border border-fuchsia-200 w-fit">Ej: Grupo ROSA, Pepe, Full</span>
+                        </div>
+                        <input type="text" name="grupo_pase" id="svcGrupoPase" list="gruposPaseDatalist" maxlength="100" oninput="updateGrupoPasePreview(this.value)" placeholder="Escribí o elegí un nombre de grupo (ej: Grupo ROSA)..." class="w-full bg-white border border-fuchsia-200 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-800 placeholder-slate-400 focus:ring-2 focus:ring-fuchsia-400 outline-none">
+                        <datalist id="gruposPaseDatalist"></datalist>
+                        <p class="text-[11px] text-fuchsia-900/80 leading-relaxed">Todos los servicios que tengan el <strong>mismo nombre de grupo</strong> compartirán automáticamente los pases del alumno (según la cantidad de clases que abonó).</p>
+                        <div id="svcGrupoPasePreview" class="hidden flex flex-wrap items-center gap-1.5 pt-1"></div>
+                    </div>
                     <div class="mb-3 px-3 py-2 rounded-xl bg-white/80 border border-amber-200/90 text-[11px] text-amber-950 leading-relaxed">
-                        <strong>ℹ️ Pase Libre vs. Solo esta clase:</strong> Los pases marcados como <strong>Pase Libre</strong> se comparten <strong>únicamente</strong> entre los servicios que también tengan activada la opción de <strong>Pase Libre</strong>. Los servicios con paquetes <strong>Solo esta clase</strong> son exclusivos y no se mezclan con el Pase Libre.
+                        <strong>ℹ️ Grupos, Pase Libre vs. Solo esta clase:</strong> Si asignás un <strong>Grupo</strong>, el alumno podrá usar sus clases en todos los servicios de ese grupo. Los pases marcados como <strong>Pase Libre</strong> se comparten entre los servicios con Pase Libre; los <strong>Solo esta clase</strong> son exclusivos.
                     </div>
                     <div id="cupoPricingContainer" class="space-y-2.5"></div>
                     <input type="hidden" name="precios_paquetes_json" id="svcPreciosPaquetesJson" value="[]">
@@ -1430,9 +1443,45 @@
             container.innerHTML = html;
         }
 
+        function populateGruposPaseDatalist() {
+            const dl = document.getElementById('gruposPaseDatalist');
+            if (!dl || !Array.isArray(servicesData)) return;
+            const grupos = Array.from(new Set(
+                servicesData.map(s => (s.grupo_pase || '').trim()).filter(Boolean)
+            ));
+            dl.innerHTML = grupos.map(g => `<option value="${escapeHtml(g)}"></option>`).join('');
+        }
+
+        function updateGrupoPasePreview(val) {
+            const preview = document.getElementById('svcGrupoPasePreview');
+            if (!preview) return;
+            const gNorm = String(val || '').trim().toLowerCase();
+            if (!gNorm || !Array.isArray(servicesData)) {
+                preview.classList.add('hidden');
+                preview.innerHTML = '';
+                return;
+            }
+            const editingId = String(document.getElementById('svcId')?.value || '').trim();
+            const sameGroup = servicesData.filter(s =>
+                s && String(s.id) !== editingId && String(s.grupo_pase || '').trim().toLowerCase() === gNorm
+            );
+            if (sameGroup.length === 0) {
+                preview.innerHTML = `<span class="text-[10px] font-bold text-fuchsia-700">✨ Se creará el grupo "${escapeHtml(val.trim())}". Luego podés asignar el mismo nombre en otros servicios para que compartan pases.</span>`;
+            } else {
+                preview.innerHTML = `<span class="text-[10px] font-extrabold text-fuchsia-800">Compartirá pases con:</span>` +
+                    sameGroup.map(s => `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-white text-fuchsia-800 border border-fuchsia-200">${escapeHtml(s.nombre)}</span>`).join('');
+            }
+            preview.classList.remove('hidden');
+        }
+
         function openServiceModal() {
             document.getElementById('serviceForm').reset();
             document.getElementById('svcId').value = '';
+            if (document.getElementById('svcGrupoPase')) {
+                document.getElementById('svcGrupoPase').value = '';
+                populateGruposPaseDatalist();
+                updateGrupoPasePreview('');
+            }
             const radioCal = document.getElementById('tipoServicioCalendario');
             if (radioCal) radioCal.checked = true;
             if (typeof window.onTipoServicioChange === 'function') window.onTipoServicioChange('calendario');
@@ -1494,6 +1543,11 @@
                 document.getElementById('svcProfesional').value = s.profesional;
             }
             document.getElementById('svcDescripcion').value = s.descripcion || '';
+            if (document.getElementById('svcGrupoPase')) {
+                document.getElementById('svcGrupoPase').value = s.grupo_pase || '';
+                populateGruposPaseDatalist();
+                updateGrupoPasePreview(s.grupo_pase || '');
+            }
 
             // Cargar Paquetes de Pases configurados
             const cupoContainer = document.getElementById('cupoPricingContainer');

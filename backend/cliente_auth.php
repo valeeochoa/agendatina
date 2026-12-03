@@ -47,6 +47,12 @@ catch(Exception $e) { $pdo->exec("ALTER TABLE clientes_negocio ADD COLUMN id_ser
 try { $pdo->query("SELECT servicio FROM clientes_negocio LIMIT 1"); } 
 catch(Exception $e) { $pdo->exec("ALTER TABLE clientes_negocio ADD COLUMN servicio VARCHAR(255) DEFAULT NULL"); }
 
+try { $pdo->query("SELECT servicios_pases_json FROM clientes_negocio LIMIT 1"); } 
+catch(Exception $e) { try { $pdo->exec("ALTER TABLE clientes_negocio ADD COLUMN servicios_pases_json LONGTEXT DEFAULT NULL"); } catch(Exception $ex) {} }
+
+try { $pdo->query("SELECT grupo_pase FROM servicios LIMIT 1"); } 
+catch(Exception $e) { try { $pdo->exec("ALTER TABLE servicios ADD COLUMN grupo_pase VARCHAR(100) DEFAULT NULL"); } catch(Exception $ex) {} }
+
 
 
 $action = $_GET['action'] ?? $_POST['action'] ?? '';
@@ -109,19 +115,24 @@ try {
         }
 
         $id_negocio = $negocio['id'];
-        $reqServId = !empty($_POST['id_servicio']) ? (int)$_POST['id_servicio'] : (!empty($_POST['s']) ? (int)$_POST['s'] : (!empty($_GET['s']) ? (int)$_GET['s'] : null));
+        $reqGrupo = trim($_POST['g'] ?? $_GET['g'] ?? '');
+        $reqServRaw = $_POST['id_servicio'] ?? $_POST['s'] ?? $_GET['s'] ?? '';
+        $isReqPaseLibre = ($reqGrupo === '' && (string)$reqServRaw === '0');
+        $reqServId = (!$isReqPaseLibre && $reqGrupo === '' && $reqServRaw !== '') ? (int)$reqServRaw : null;
 
-        // Obtener servicio asignado o servicio por defecto del negocio
+        // Obtener servicio asignado o servicio por defecto del negocio (solo si no es grupo ni pase libre)
         $targetServ = null;
-        if ($reqServId) {
-            $stmtS = $pdo->prepare("SELECT id, nombre_servicio, COALESCE(cupo_maximo, capacidad, 1) AS cupos, precios_paquetes_json FROM servicios WHERE id = :id_serv AND id_negocio = :id_neg LIMIT 1");
-            $stmtS->execute(['id_serv' => $reqServId, 'id_neg' => $id_negocio]);
-            $targetServ = $stmtS->fetch(PDO::FETCH_ASSOC);
-        }
-        if (!$targetServ) {
-            $stmtSDef = $pdo->prepare("SELECT id, nombre_servicio, COALESCE(cupo_maximo, capacidad, 1) AS cupos, precios_paquetes_json FROM servicios WHERE id_negocio = :id_neg ORDER BY orden ASC, id ASC LIMIT 1");
-            $stmtSDef->execute(['id_neg' => $id_negocio]);
-            $targetServ = $stmtSDef->fetch(PDO::FETCH_ASSOC);
+        if ($reqGrupo === '' && !$isReqPaseLibre) {
+            if ($reqServId) {
+                $stmtS = $pdo->prepare("SELECT id, nombre_servicio, COALESCE(cupo_maximo, capacidad, 1) AS cupos, precios_paquetes_json FROM servicios WHERE id = :id_serv AND id_negocio = :id_neg LIMIT 1");
+                $stmtS->execute(['id_serv' => $reqServId, 'id_neg' => $id_negocio]);
+                $targetServ = $stmtS->fetch(PDO::FETCH_ASSOC);
+            }
+            if (!$targetServ) {
+                $stmtSDef = $pdo->prepare("SELECT id, nombre_servicio, COALESCE(cupo_maximo, capacidad, 1) AS cupos, precios_paquetes_json FROM servicios WHERE id_negocio = :id_neg ORDER BY orden ASC, id ASC LIMIT 1");
+                $stmtSDef->execute(['id_neg' => $id_negocio]);
+                $targetServ = $stmtSDef->fetch(PDO::FETCH_ASSOC);
+            }
         }
 
         $reqPases = !empty($_POST['p']) ? (int)$_POST['p'] : (!empty($_GET['p']) ? (int)$_GET['p'] : 0);
@@ -130,18 +141,49 @@ try {
         if ($reqPases > 0) {
             $initialPases = min(365, $reqPases);
         }
-        $initialServId = $targetServ ? (int)$targetServ['id'] : null;
-        $initialServNombre = $targetServ ? $targetServ['nombre_servicio'] : null;
         $initialVenc = date('Y-m-d', strtotime('+1 month'));
         $initialEstado = $initialPases > 0 ? 'activo' : 'pendiente_activacion';
-        $initialServsJson = $initialServId ? json_encode([[
-            'id_servicio' => $initialServId,
-            'servicio' => $initialServNombre,
-            'etiqueta_pase' => $reqPkgEtq,
-            'pases_disponibles' => $initialPases,
-            'pases_totales' => $initialPases,
-            'fecha_vencimiento' => $initialVenc
-        ]], JSON_UNESCAPED_UNICODE) : null;
+
+        if ($reqGrupo !== '') {
+            $initialServId = 0;
+            $initialServNombre = 'Grupo: ' . $reqGrupo;
+            $initialServsJson = json_encode([[
+                'id_servicio' => 0,
+                'servicio' => $initialServNombre,
+                'grupo_pase' => $reqGrupo,
+                'es_pase_libre' => false,
+                'etiqueta_pase' => $reqPkgEtq !== '' ? $reqPkgEtq : ($initialPases > 0 ? "{$reqGrupo} · {$initialPases} Clases" : $reqGrupo),
+                'pases_disponibles' => $initialPases,
+                'pases_totales' => $initialPases,
+                'fecha_vencimiento' => $initialVenc
+            ]], JSON_UNESCAPED_UNICODE);
+        } elseif ($isReqPaseLibre) {
+            $initialServId = 0;
+            $initialServNombre = 'Pase Libre (Todas las Clases)';
+            $initialServsJson = json_encode([[
+                'id_servicio' => 0,
+                'servicio' => $initialServNombre,
+                'grupo_pase' => '',
+                'es_pase_libre' => true,
+                'etiqueta_pase' => $reqPkgEtq !== '' ? $reqPkgEtq : ($initialPases > 0 ? "Pase Libre {$initialPases} Clases" : 'Pase Libre'),
+                'pases_disponibles' => $initialPases,
+                'pases_totales' => $initialPases,
+                'fecha_vencimiento' => $initialVenc
+            ]], JSON_UNESCAPED_UNICODE);
+        } else {
+            $initialServId = $targetServ ? (int)$targetServ['id'] : null;
+            $initialServNombre = $targetServ ? $targetServ['nombre_servicio'] : null;
+            $initialServsJson = $initialServId ? json_encode([[
+                'id_servicio' => $initialServId,
+                'servicio' => $initialServNombre,
+                'grupo_pase' => '',
+                'es_pase_libre' => false,
+                'etiqueta_pase' => $reqPkgEtq,
+                'pases_disponibles' => $initialPases,
+                'pases_totales' => $initialPases,
+                'fecha_vencimiento' => $initialVenc
+            ]], JSON_UNESCAPED_UNICODE) : null;
+        }
 
         // Verificar si ya existe un alumno con este email vinculado a ESTE negocio
         $stmtCheck = $pdo->prepare("SELECT id, password FROM clientes_negocio WHERE id_negocio = :id_negocio AND LOWER(TRIM(email)) = :email LIMIT 1");
@@ -184,12 +226,12 @@ try {
                 $cId = $existente['id'];
             }
         } else {
-            // Crear nuevo registro en el negocio asignando automáticamente los pases configurados del servicio
+            // Crear nuevo registro en el negocio asignando automáticamente los pases configurados del servicio/grupo
             $stmtIns = $pdo->prepare("
                 INSERT INTO clientes_negocio 
-                (id_negocio, id_servicio, servicio, nombre_completo, email, telefono, password, pases_disponibles, pases_totales, fecha_vencimiento, cancelaciones_permitidas, cancelaciones_restantes, estado) 
+                (id_negocio, id_servicio, servicio, nombre_completo, email, telefono, password, pases_disponibles, pases_totales, fecha_vencimiento, cancelaciones_permitidas, cancelaciones_restantes, estado, servicios_pases_json) 
                 VALUES 
-                (:id_negocio, :id_serv, :serv, :nombre, :email, :telefono, :hash, :pases, :pases, :venc, :pases, :pases, :estado)
+                (:id_negocio, :id_serv, :serv, :nombre, :email, :telefono, :hash, :pases, :pases, :venc, :pases, :pases, :estado, :servs_json)
             ");
             $stmtIns->execute([
                 'id_negocio' => $id_negocio,
@@ -201,7 +243,8 @@ try {
                 'hash' => $hash,
                 'pases' => $initialPases,
                 'venc' => $initialVenc,
-                'estado' => $initialEstado
+                'estado' => $initialEstado,
+                'servs_json' => $initialServsJson
             ]);
             $cId = $pdo->lastInsertId();
         }
@@ -258,18 +301,24 @@ try {
         }
 
         $id_negocio = $negocio['id'];
+        $reqGrupo = trim($_POST['g'] ?? $_GET['g'] ?? '');
+        $reqServRaw = $_POST['id_servicio'] ?? $_POST['s'] ?? $_GET['s'] ?? '';
+        $isReqPaseLibre = ($reqGrupo === '' && (string)$reqServRaw === '0');
+        $reqServId = (!$isReqPaseLibre && $reqGrupo === '' && $reqServRaw !== '') ? (int)$reqServRaw : null;
 
-        // Obtener servicio asignado o servicio por defecto del negocio
+        // Obtener servicio asignado o servicio por defecto del negocio (solo si no es grupo ni pase libre)
         $targetServ = null;
-        if ($reqServId) {
-            $stmtS = $pdo->prepare("SELECT id, nombre_servicio, COALESCE(cupo_maximo, capacidad, 1) AS cupos, precios_paquetes_json FROM servicios WHERE id = :id_serv AND id_negocio = :id_neg LIMIT 1");
-            $stmtS->execute(['id_serv' => $reqServId, 'id_neg' => $id_negocio]);
-            $targetServ = $stmtS->fetch(PDO::FETCH_ASSOC);
-        }
-        if (!$targetServ) {
-            $stmtSDef = $pdo->prepare("SELECT id, nombre_servicio, COALESCE(cupo_maximo, capacidad, 1) AS cupos, precios_paquetes_json FROM servicios WHERE id_negocio = :id_neg ORDER BY orden ASC, id ASC LIMIT 1");
-            $stmtSDef->execute(['id_neg' => $id_negocio]);
-            $targetServ = $stmtSDef->fetch(PDO::FETCH_ASSOC);
+        if ($reqGrupo === '' && !$isReqPaseLibre) {
+            if ($reqServId) {
+                $stmtS = $pdo->prepare("SELECT id, nombre_servicio, COALESCE(cupo_maximo, capacidad, 1) AS cupos, precios_paquetes_json FROM servicios WHERE id = :id_serv AND id_negocio = :id_neg LIMIT 1");
+                $stmtS->execute(['id_serv' => $reqServId, 'id_neg' => $id_negocio]);
+                $targetServ = $stmtS->fetch(PDO::FETCH_ASSOC);
+            }
+            if (!$targetServ) {
+                $stmtSDef = $pdo->prepare("SELECT id, nombre_servicio, COALESCE(cupo_maximo, capacidad, 1) AS cupos, precios_paquetes_json FROM servicios WHERE id_negocio = :id_neg ORDER BY orden ASC, id ASC LIMIT 1");
+                $stmtSDef->execute(['id_neg' => $id_negocio]);
+                $targetServ = $stmtSDef->fetch(PDO::FETCH_ASSOC);
+            }
         }
 
         $reqPases = !empty($_POST['p']) ? (int)$_POST['p'] : (!empty($_GET['p']) ? (int)$_GET['p'] : 0);
@@ -278,18 +327,49 @@ try {
         if ($reqPases > 0) {
             $initialPases = min(365, $reqPases);
         }
-        $initialServId = $targetServ ? (int)$targetServ['id'] : null;
-        $initialServNombre = $targetServ ? $targetServ['nombre_servicio'] : null;
         $initialVenc = date('Y-m-d', strtotime('+1 month'));
         $initialEstado = $initialPases > 0 ? 'activo' : 'pendiente_activacion';
-        $initialServsJson = $initialServId ? json_encode([[
-            'id_servicio' => $initialServId,
-            'servicio' => $initialServNombre,
-            'etiqueta_pase' => $reqPkgEtq,
-            'pases_disponibles' => $initialPases,
-            'pases_totales' => $initialPases,
-            'fecha_vencimiento' => $initialVenc
-        ]], JSON_UNESCAPED_UNICODE) : null;
+
+        if ($reqGrupo !== '') {
+            $initialServId = 0;
+            $initialServNombre = 'Grupo: ' . $reqGrupo;
+            $initialServsJson = json_encode([[
+                'id_servicio' => 0,
+                'servicio' => $initialServNombre,
+                'grupo_pase' => $reqGrupo,
+                'es_pase_libre' => false,
+                'etiqueta_pase' => $reqPkgEtq !== '' ? $reqPkgEtq : ($initialPases > 0 ? "{$reqGrupo} · {$initialPases} Clases" : $reqGrupo),
+                'pases_disponibles' => $initialPases,
+                'pases_totales' => $initialPases,
+                'fecha_vencimiento' => $initialVenc
+            ]], JSON_UNESCAPED_UNICODE);
+        } elseif ($isReqPaseLibre) {
+            $initialServId = 0;
+            $initialServNombre = 'Pase Libre (Todas las Clases)';
+            $initialServsJson = json_encode([[
+                'id_servicio' => 0,
+                'servicio' => $initialServNombre,
+                'grupo_pase' => '',
+                'es_pase_libre' => true,
+                'etiqueta_pase' => $reqPkgEtq !== '' ? $reqPkgEtq : ($initialPases > 0 ? "Pase Libre {$initialPases} Clases" : 'Pase Libre'),
+                'pases_disponibles' => $initialPases,
+                'pases_totales' => $initialPases,
+                'fecha_vencimiento' => $initialVenc
+            ]], JSON_UNESCAPED_UNICODE);
+        } else {
+            $initialServId = $targetServ ? (int)$targetServ['id'] : null;
+            $initialServNombre = $targetServ ? $targetServ['nombre_servicio'] : null;
+            $initialServsJson = $initialServId ? json_encode([[
+                'id_servicio' => $initialServId,
+                'servicio' => $initialServNombre,
+                'grupo_pase' => '',
+                'es_pase_libre' => false,
+                'etiqueta_pase' => $reqPkgEtq,
+                'pases_disponibles' => $initialPases,
+                'pases_totales' => $initialPases,
+                'fecha_vencimiento' => $initialVenc
+            ]], JSON_UNESCAPED_UNICODE) : null;
+        }
 
         // Buscar alumno por email en cualquier negocio para validar contraseña
         $stmtClient = $pdo->prepare("SELECT id, nombre_completo, email, telefono, password FROM clientes_negocio WHERE LOWER(TRIM(email)) = :email AND password IS NOT NULL LIMIT 1");
@@ -313,12 +393,12 @@ try {
         $link = $stmtLink->fetch(PDO::FETCH_ASSOC);
 
         if (!$link) {
-            // Crear la vinculación en el nuevo negocio asignando los pases del servicio
+            // Crear la vinculación en el nuevo negocio asignando los pases del servicio/grupo
             $stmtNewLink = $pdo->prepare("
                 INSERT INTO clientes_negocio 
-                (id_negocio, id_servicio, servicio, nombre_completo, email, telefono, password, pases_disponibles, pases_totales, fecha_vencimiento, cancelaciones_permitidas, cancelaciones_restantes, estado) 
+                (id_negocio, id_servicio, servicio, nombre_completo, email, telefono, password, pases_disponibles, pases_totales, fecha_vencimiento, cancelaciones_permitidas, cancelaciones_restantes, estado, servicios_pases_json) 
                 VALUES 
-                (:id_negocio, :id_serv, :serv, :nombre, :email, :telefono, :hash, :pases, :pases, :venc, :pases, :pases, :estado)
+                (:id_negocio, :id_serv, :serv, :nombre, :email, :telefono, :hash, :pases, :pases, :venc, :pases, :pases, :estado, :servs_json)
             ");
             $stmtNewLink->execute([
                 'id_negocio' => $id_negocio,
@@ -330,7 +410,8 @@ try {
                 'hash' => $alumno['password'],
                 'pases' => $initialPases,
                 'venc' => $initialVenc,
-                'estado' => $initialEstado
+                'estado' => $initialEstado,
+                'servs_json' => $initialServsJson
             ]);
             $cId = $pdo->lastInsertId();
             $msg = '¡Te has vinculado con éxito a ' . $negocio['nombre_fantasia'] . '!' . ($initialPases > 0 ? " Se asignaron {$initialPases} pases para {$initialServNombre}." : ' El establecimiento te asignará tus cupos de clase.');
@@ -1233,23 +1314,28 @@ try {
         $serviciosList = $serviciosJson ? json_decode($serviciosJson, true) : null;
 
         if (is_array($serviciosList) && count($serviciosList) > 0) {
-            // Determinar si la clase/servicio destino habilitó la opción de Pase Libre en sus paquetes
+            // Determinar si la clase/servicio destino habilitó Pase Libre o pertenece a un Grupo de Pases Compartidos
             $servicioAceptaPaseLibre = false;
+            $targetGrupoPase = '';
             try {
                 if ($id_servicio > 0) {
-                    $stmtPkgTarget = $pdo->prepare("SELECT precios_paquetes_json FROM servicios WHERE id = :sid AND id_negocio = :nid LIMIT 1");
+                    $stmtPkgTarget = $pdo->prepare("SELECT precios_paquetes_json, COALESCE(grupo_pase, '') AS grupo_pase FROM servicios WHERE id = :sid AND id_negocio = :nid LIMIT 1");
                     $stmtPkgTarget->execute(['sid' => $id_servicio, 'nid' => $id_negocio]);
                 } else {
-                    $stmtPkgTarget = $pdo->prepare("SELECT precios_paquetes_json FROM servicios WHERE LOWER(TRIM(nombre_servicio)) = LOWER(TRIM(:snom)) AND id_negocio = :nid LIMIT 1");
+                    $stmtPkgTarget = $pdo->prepare("SELECT precios_paquetes_json, COALESCE(grupo_pase, '') AS grupo_pase FROM servicios WHERE LOWER(TRIM(nombre_servicio)) = LOWER(TRIM(:snom)) AND id_negocio = :nid LIMIT 1");
                     $stmtPkgTarget->execute(['snom' => $servicio, 'nid' => $id_negocio]);
                 }
-                $rawTargetPkgs = $stmtPkgTarget->fetchColumn();
-                $targetPkgs = $rawTargetPkgs ? json_decode($rawTargetPkgs, true) : [];
-                if (is_array($targetPkgs)) {
-                    foreach ($targetPkgs as $tp) {
-                        if (!empty($tp['es_pase_libre'])) {
-                            $servicioAceptaPaseLibre = true;
-                            break;
+                $targetSvcRow = $stmtPkgTarget->fetch(PDO::FETCH_ASSOC);
+                if ($targetSvcRow) {
+                    $targetGrupoPase = trim((string)($targetSvcRow['grupo_pase'] ?? ''));
+                    $rawTargetPkgs = $targetSvcRow['precios_paquetes_json'] ?? null;
+                    $targetPkgs = $rawTargetPkgs ? json_decode($rawTargetPkgs, true) : [];
+                    if (is_array($targetPkgs)) {
+                        foreach ($targetPkgs as $tp) {
+                            if (!empty($tp['es_pase_libre'])) {
+                                $servicioAceptaPaseLibre = true;
+                                break;
+                            }
                         }
                     }
                 }
@@ -1261,10 +1347,11 @@ try {
             // 1. Priorizar pase exclusivo/específico para este servicio con créditos disponibles
             if ($id_servicio > 0) {
                 foreach ($serviciosList as $idx => $sItem) {
+                    $itemGrupo = trim((string)($sItem['grupo_pase'] ?? ''));
                     $isItemLibre = !empty($sItem['es_pase_libre'])
-                        || (isset($sItem['id_servicio']) && (int)$sItem['id_servicio'] === 0)
+                        || ($itemGrupo === '' && isset($sItem['id_servicio']) && (int)$sItem['id_servicio'] === 0)
                         || stripos((string)($sItem['servicio'] ?? ''), 'pase libre') !== false;
-                    if (!$isItemLibre && (int)($sItem['id_servicio'] ?? 0) === (int)$id_servicio && (int)($sItem['pases_disponibles'] ?? 0) > 0) {
+                    if ($itemGrupo === '' && !$isItemLibre && (int)($sItem['id_servicio'] ?? 0) === (int)$id_servicio && (int)($sItem['pases_disponibles'] ?? 0) > 0) {
                         $targetIndex = $idx;
                         $foundMatch = true;
                         break;
@@ -1275,10 +1362,11 @@ try {
             if (!$foundMatch && !empty($servicio)) {
                 $servLower = strtolower(trim($servicio));
                 foreach ($serviciosList as $idx => $sItem) {
+                    $itemGrupo = trim((string)($sItem['grupo_pase'] ?? ''));
                     $isItemLibre = !empty($sItem['es_pase_libre'])
-                        || (isset($sItem['id_servicio']) && (int)$sItem['id_servicio'] === 0)
+                        || ($itemGrupo === '' && isset($sItem['id_servicio']) && (int)$sItem['id_servicio'] === 0)
                         || stripos((string)($sItem['servicio'] ?? ''), 'pase libre') !== false;
-                    if (!$isItemLibre && strtolower(trim($sItem['servicio'] ?? '')) === $servLower && (int)($sItem['pases_disponibles'] ?? 0) > 0) {
+                    if ($itemGrupo === '' && !$isItemLibre && strtolower(trim($sItem['servicio'] ?? '')) === $servLower && (int)($sItem['pases_disponibles'] ?? 0) > 0) {
                         $targetIndex = $idx;
                         $foundMatch = true;
                         break;
@@ -1286,10 +1374,25 @@ try {
                 }
             }
 
-            // 2. Si no tiene pase exclusivo activo, buscar un Pase Libre SOLO si esta clase también admite Pase Libre
+            // 2. Si el servicio pertenece a un Grupo de Pases Compartidos, buscar un pase de ese mismo grupo
+            if (!$foundMatch && $targetGrupoPase !== '') {
+                $targetGrupoLower = mb_strtolower($targetGrupoPase, 'UTF-8');
+                foreach ($serviciosList as $idx => $sItem) {
+                    $itemGrupo = trim((string)($sItem['grupo_pase'] ?? ''));
+                    if ($itemGrupo !== '' && mb_strtolower($itemGrupo, 'UTF-8') === $targetGrupoLower && (int)($sItem['pases_disponibles'] ?? 0) > 0) {
+                        $targetIndex = $idx;
+                        $foundMatch = true;
+                        break;
+                    }
+                }
+            }
+
+            // 3. Si no tiene pase exclusivo ni de grupo activo, buscar un Pase Libre SOLO si esta clase también admite Pase Libre
             $tienePaseLibreDisponible = false;
             if (!$foundMatch) {
                 foreach ($serviciosList as $idx => $sItem) {
+                    $itemGrupo = trim((string)($sItem['grupo_pase'] ?? ''));
+                    if ($itemGrupo !== '') continue;
                     $isLibre = !empty($sItem['es_pase_libre'])
                         || (isset($sItem['id_servicio']) && (int)$sItem['id_servicio'] === 0)
                         || stripos((string)($sItem['servicio'] ?? ''), 'pase libre') !== false;

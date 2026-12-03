@@ -78,11 +78,14 @@
                 <p class="text-slate-500 text-sm mt-1">Carga nuevos alumnos, asigna paquetes de clases o pases temporales y controla sus créditos y vencimientos.</p>
             </div>
 
-            <div class="flex items-center gap-2.5 shrink-0">
-                <button onclick="openModalInvitarAlumnos()" class="bg-slate-900 hover:bg-slate-800 text-white font-extrabold py-3.5 px-5 rounded-2xl shadow-md shadow-slate-900/10 hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-2 text-sm cursor-pointer">
+            <div class="flex items-center gap-2 flex-wrap shrink-0">
+                <button onclick="openModalRegistrarLlegada()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 px-4 sm:px-5 rounded-2xl shadow-md shadow-emerald-600/20 hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-2 text-xs sm:text-sm cursor-pointer" title="Registrar llegada presencial y descontar 1 clase automáticamente">
+                    <span class="material-symbols-outlined text-[20px]">how_to_reg</span> Registrar Llegada
+                </button>
+                <button onclick="openModalInvitarAlumnos()" class="bg-slate-900 hover:bg-slate-800 text-white font-extrabold py-3 px-4 sm:px-5 rounded-2xl shadow-md shadow-slate-900/10 hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-2 text-xs sm:text-sm cursor-pointer">
                     <span class="material-symbols-outlined text-[20px] text-orange-400">link</span> Invitar Alumnos
                 </button>
-                <button onclick="openModalCliente()" class="bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-700 hover:to-amber-600 text-white font-extrabold py-3.5 px-5 sm:px-6 rounded-2xl shadow-lg shadow-orange-500/20 hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-2 text-sm cursor-pointer">
+                <button onclick="openModalCliente()" class="bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-700 hover:to-amber-600 text-white font-extrabold py-3 px-4 sm:px-5 rounded-2xl shadow-lg shadow-orange-500/20 hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-2 text-xs sm:text-sm cursor-pointer">
                     <span class="material-symbols-outlined text-[20px]">person_add</span> Cargar Alumno
                 </button>
             </div>
@@ -108,13 +111,19 @@
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 mb-5 sm:mb-6">
             <div class="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200 shadow-xs">
                 <div class="flex items-center justify-between gap-1.5 mb-1 sm:mb-1.5">
-                    <span class="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider truncate">Total Alumnos</span>
+                    <span class="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider truncate">Alumnos Asociados</span>
                     <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center font-bold shrink-0">
                         <span class="material-symbols-outlined text-base sm:text-lg">group</span>
                     </div>
                 </div>
-                <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-none" id="statTotalAlumnos">0</div>
-                <p class="text-[10px] sm:text-[11px] text-slate-400 mt-1 truncate">Registrados en el sistema</p>
+                <div class="flex items-baseline gap-1.5 leading-none">
+                    <span class="text-2xl sm:text-3xl font-extrabold text-slate-900" id="statTotalAlumnos">0</span>
+                    <span class="text-xs sm:text-sm font-extrabold text-slate-400">/ <span id="statLimiteAlumnos">100</span></span>
+                </div>
+                <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-2">
+                    <div id="barCapacidadAlumnos" class="h-full bg-orange-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+                <p class="text-[10px] sm:text-[11px] text-slate-400 mt-1 truncate" id="statCapacidadAlumnosHint">Asociados al negocio / límite</p>
             </div>
 
             <div class="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200 shadow-xs">
@@ -417,23 +426,28 @@
                 <div class="w-14 h-14 rounded-2xl bg-orange-100 text-orange-600 flex items-center justify-center mx-auto mb-3 shadow-inner">
                     <span class="material-symbols-outlined text-3xl">link</span>
                 </div>
-                <h3 class="text-xl font-extrabold text-slate-900">Invitar Alumnos a un Servicio</h3>
-                <p class="text-xs text-slate-500 mt-1 leading-relaxed">Seleccioná el servicio al que querés vincular al alumno. Al abrir tu enlace, el alumno quedará automáticamente asociado a este servicio para tomar sus clases.</p>
+                <h3 class="text-xl font-extrabold text-slate-900">Invitar Alumnos por Enlace</h3>
+                <p class="text-xs text-slate-500 mt-1 leading-relaxed">Elegí un <strong>Grupo de Pases</strong>, un <strong>Servicio</strong> o <strong>Pase Libre</strong> y la cantidad de clases. Al abrir el enlace, el alumno se registra o vincula automáticamente a tu negocio.</p>
             </div>
 
             <div class="space-y-4">
                 <div>
-                    <label class="block text-xs font-extrabold text-slate-700 mb-1.5 uppercase tracking-wider">Servicio a Invitar *</label>
+                    <label class="block text-xs font-extrabold text-slate-700 mb-1.5 uppercase tracking-wider">Grupo o Servicio a Invitar *</label>
                     <select id="inviteModalServicio" onchange="poblarPaquetesInviteDropdown(this.value); actualizarEnlaceUnicoView();" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-800 outline-none focus:ring-2 focus:ring-orange-500">
-                        <option value="">-- Seleccionar Servicio --</option>
+                        <option value="">-- Seleccionar Grupo o Servicio --</option>
                     </select>
                 </div>
 
                 <div id="inviteModalPaqueteContainer" class="hidden">
-                    <label class="block text-xs font-extrabold text-slate-700 mb-1.5 uppercase tracking-wider">Paquete / Pases Incluidos *</label>
-                    <select id="inviteModalPaquete" onchange="actualizarEnlaceUnicoView()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-800 outline-none focus:ring-2 focus:ring-orange-500">
+                    <label class="block text-xs font-extrabold text-slate-700 mb-1.5 uppercase tracking-wider">Paquete / Cantidad de Clases</label>
+                    <select id="inviteModalPaquete" onchange="onInvitePaqueteChange()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-800 outline-none focus:ring-2 focus:ring-orange-500">
                         <option value="">-- Seleccionar Paquete --</option>
                     </select>
+                </div>
+
+                <div id="inviteModalManualPasesContainer" class="hidden">
+                    <label class="block text-xs font-extrabold text-slate-700 mb-1.5 uppercase tracking-wider">Cantidad de Clases del Pase (Opcional)</label>
+                    <input type="number" id="inviteModalPasesManual" min="0" max="365" placeholder="Ej: 8 (dejar vacío para asignar luego)" oninput="actualizarEnlaceUnicoView()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-800 outline-none focus:ring-2 focus:ring-orange-500">
                 </div>
 
                 <div>
@@ -450,6 +464,58 @@
                     </button>
                     <button type="button" onclick="compartirWhatsAppEnlaceUnico()" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-extrabold py-3.5 rounded-2xl text-xs transition-all flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20 cursor-pointer">
                         <span class="material-symbols-outlined text-[18px]">share</span> WhatsApp
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Registrar Llegada Manual (Descuenta 1 clase automáticamente) -->
+    <div id="modalRegistrarLlegada" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[9999] hidden flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl relative my-auto">
+            <button type="button" onclick="closeModalRegistrarLlegada()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 p-2 cursor-pointer"><span class="material-symbols-outlined">close</span></button>
+
+            <div class="text-center mb-5">
+                <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-3 shadow-inner">
+                    <span class="material-symbols-outlined text-3xl">how_to_reg</span>
+                </div>
+                <h3 class="text-xl font-extrabold text-slate-900">Registrar Llegada de Alumno</h3>
+                <p class="text-xs text-slate-500 mt-1 leading-relaxed">Registrá al instante que un alumno acaba de llegar y se descontará automáticamente <strong>1 clase</strong> de sus pases disponibles.</p>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-extrabold text-slate-700 mb-1.5 uppercase tracking-wider">Alumno *</label>
+                    <select id="llegadaSelectAlumno" onchange="onLlegadaAlumnoChange()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-800 outline-none focus:ring-2 focus:ring-emerald-500">
+                        <option value="">-- Seleccionar Alumno --</option>
+                    </select>
+                </div>
+
+                <div id="llegadaSaldoPreview" class="hidden p-3 rounded-2xl bg-emerald-50/80 border border-emerald-200 text-xs text-emerald-900 flex items-center justify-between gap-2">
+                    <span class="font-bold">Pases disponibles:</span>
+                    <span id="llegadaSaldoValor" class="font-black text-emerald-700">0 clases</span>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-extrabold text-slate-700 mb-1.5 uppercase tracking-wider">Clase / Servicio</label>
+                    <select id="llegadaSelectServicio" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-800 outline-none focus:ring-2 focus:ring-emerald-500">
+                        <option value="">-- Seleccionar Clase / Servicio --</option>
+                    </select>
+                </div>
+
+                <div id="llegadaPassWrap" class="hidden">
+                    <label class="block text-xs font-extrabold text-slate-700 mb-1.5 uppercase tracking-wider">¿De qué pase descontar?</label>
+                    <select id="llegadaSelectPase" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-800 outline-none focus:ring-2 focus:ring-emerald-500">
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 pt-2">
+                    <button type="button" onclick="closeModalRegistrarLlegada()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold py-3.5 rounded-2xl text-xs transition-all cursor-pointer">
+                        Cancelar
+                    </button>
+                    <button type="button" id="btnConfirmRegistrarLlegada" onclick="confirmarRegistrarLlegada()" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-extrabold py-3.5 rounded-2xl text-xs transition-all flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-600/25 cursor-pointer">
+                        <span class="material-symbols-outlined text-[18px]">check_circle</span>
+                        <span>Descontar 1 Clase</span>
                     </button>
                 </div>
             </div>
@@ -622,6 +688,6 @@
     </div>
 
     <script src="assets/js/script.js?v=1.6.0" defer></script>
-    <script src="assets/js/clientes.js?v=1.2.0" defer></script>
+    <script src="assets/js/clientes.js?v=1.3.0" defer></script>
 </body>
 </html>

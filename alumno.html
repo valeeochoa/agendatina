@@ -1053,12 +1053,14 @@
 
         let inviteRuta = '';
         let inviteServicio = '';
+        let inviteGrupo = '';
         let inviteBusinessData = null;
 
         document.addEventListener('DOMContentLoaded', () => {
             const urlParams = new URLSearchParams(window.location.search);
             inviteRuta = urlParams.get('unirse') || urlParams.get('negocio') || '';
             inviteServicio = urlParams.get('s') || urlParams.get('servicio') || urlParams.get('id_servicio') || '';
+            inviteGrupo = (urlParams.get('g') || urlParams.get('grupo') || '').trim();
             window.invitePases = urlParams.get('p') || urlParams.get('pases') || '';
             window.invitePaqueteEtiqueta = urlParams.get('pe') || '';
 
@@ -1086,7 +1088,10 @@
                         const tEl = document.getElementById('inviteBusinessTitle');
                         const dEl = document.getElementById('inviteBusinessDesc');
                         if (tEl) tEl.textContent = `Te estás anotando en ${d.negocio.nombre}`;
-                        if (dEl) dEl.textContent = `Creá tu cuenta de alumno o iniciá sesión para asociarte a ${d.negocio.nombre} y acceder a sus clases.`;
+                        const extraPlan = inviteGrupo
+                            ? ` (Grupo ${inviteGrupo}${window.invitePases ? ` · ${window.invitePases} clases` : ''})`
+                            : (window.invitePases ? ` (${window.invitePases} clases)` : '');
+                        if (dEl) dEl.textContent = `Creá tu cuenta de alumno o iniciá sesión para asociarte a ${d.negocio.nombre}${extraPlan} y acceder a sus clases.`;
 
                         // Si ya tiene sesión activa de alumno en este navegador, auto-vincular directamente
                         const savedEmail = sessionStorage.getItem('agendatina_alumno_email');
@@ -1110,7 +1115,7 @@
             fetch('backend/cliente_auth.php?action=login_and_link', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: 'ruta=' + encodeURIComponent(negocio.ruta) + '&s=' + encodeURIComponent(inviteServicio) + '&p=' + encodeURIComponent(window.invitePases || '') + '&pe=' + encodeURIComponent(window.invitePaqueteEtiqueta || '') + '&email=' + encodeURIComponent(email) + '&password='
+                body: 'ruta=' + encodeURIComponent(negocio.ruta) + '&s=' + encodeURIComponent(inviteServicio) + '&g=' + encodeURIComponent(inviteGrupo || '') + '&p=' + encodeURIComponent(window.invitePases || '') + '&pe=' + encodeURIComponent(window.invitePaqueteEtiqueta || '') + '&email=' + encodeURIComponent(email) + '&password='
             })
             .then(r => r.json())
             .then(d => {
@@ -1167,6 +1172,7 @@
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                 body: 'ruta=' + encodeURIComponent(inviteRuta) +
                       '&s=' + encodeURIComponent(inviteServicio) +
+                      '&g=' + encodeURIComponent(inviteGrupo || '') +
                       '&p=' + encodeURIComponent(window.invitePases || '') +
                       '&pe=' + encodeURIComponent(window.invitePaqueteEtiqueta || '') +
                       '&nombre=' + encodeURIComponent(nombre) +
@@ -1233,6 +1239,7 @@
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                 body: 'ruta=' + encodeURIComponent(inviteRuta) +
                       '&s=' + encodeURIComponent(inviteServicio) +
+                      '&g=' + encodeURIComponent(inviteGrupo || '') +
                       '&p=' + encodeURIComponent(window.invitePases || '') +
                       '&pe=' + encodeURIComponent(window.invitePaqueteEtiqueta || '') +
                       '&email=' + encodeURIComponent(email) +
@@ -2107,10 +2114,15 @@
                 const sId = sObj ? sObj.id : 0;
                 const sNombre = sObj ? (sObj.nombre_servicio || sObj.nombre || '') : '';
                 const cleanName = String(sNombre).trim().toLowerCase();
+                const sGrupo = sObj ? String(sObj.grupo_pase || '').trim().toLowerCase() : '';
                 const classAllowsLibre = serviceAcceptsPaseLibre(sObj);
                 return studentServPasses.some(p => {
                     const disp = parseInt(p.pases_disponibles, 10) || 0;
                     if (disp <= 0) return false;
+                    const pGrupo = String(p.grupo_pase || '').trim().toLowerCase();
+                    if (pGrupo) {
+                        return sGrupo !== '' && pGrupo === sGrupo;
+                    }
                     const isLibre = Boolean(p.es_pase_libre) || parseInt(p.id_servicio, 10) === 0 || String(p.servicio || '').toLowerCase().includes('pase libre');
                     if (isLibre) return classAllowsLibre;
                     if (sId && parseInt(p.id_servicio, 10) === parseInt(sId, 10)) return true;
@@ -2123,8 +2135,11 @@
                 if (pasesNegocio > 0) {
                     const passPills = (Array.isArray(studentServPasses) && studentServPasses.length > 0)
                         ? studentServPasses.filter(p => (parseInt(p.pases_disponibles, 10) || 0) > 0).map(p => {
-                            const isLibre = Boolean(p.es_pase_libre) || parseInt(p.id_servicio, 10) === 0 || String(p.servicio || '').toLowerCase().includes('pase libre');
-                            const label = isLibre ? '🎟️ Pase Libre (Todas las clases)' : `🔒 ${p.servicio || 'Clase específica'}`;
+                            const pGrupo = String(p.grupo_pase || '').trim();
+                            const isLibre = !pGrupo && (Boolean(p.es_pase_libre) || parseInt(p.id_servicio, 10) === 0 || String(p.servicio || '').toLowerCase().includes('pase libre'));
+                            const label = pGrupo
+                                ? `🏷️ Grupo ${pGrupo}`
+                                : (isLibre ? '🎟️ Pase Libre (Todas las clases)' : `🔒 ${p.servicio || 'Clase específica'}`);
                             return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-white border border-slate-200 text-slate-800 shadow-2xs">${label}: <strong style="color:${cPri};">${p.pases_disponibles}</strong></span>`;
                         }).join('')
                         : '';

@@ -56,6 +56,12 @@ catch(Exception $e) { $pdo->exec("ALTER TABLE clientes_negocio ADD COLUMN servic
 try { $pdo->query("SELECT servicios_pases_json FROM clientes_negocio LIMIT 1"); } 
 catch(Exception $e) { $pdo->exec("ALTER TABLE clientes_negocio ADD COLUMN servicios_pases_json LONGTEXT DEFAULT NULL"); }
 
+try { $pdo->query("SELECT grupo_pase FROM servicios LIMIT 1"); } 
+catch(Exception $e) { try { $pdo->exec("ALTER TABLE servicios ADD COLUMN grupo_pase VARCHAR(100) DEFAULT NULL"); } catch(Exception $ex) {} }
+
+try { $pdo->query("SELECT limite_alumnos FROM negocios LIMIT 1"); } 
+catch(Exception $e) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN limite_alumnos INT DEFAULT NULL"); } catch(Exception $ex) {} }
+
 
 
 
@@ -365,7 +371,7 @@ try {
         // Obtener la lista de servicios activos habilitados para Cupos/Alumnos (y propios si es profesional)
         $servicios = [];
         try {
-            $sqlServ = "SELECT id, nombre_servicio AS nombre, COALESCE(cupo_maximo, capacidad, 1) AS cupo_maximo, precios_paquetes_json, horarios_especificos_json, profesional, tipo_servicio 
+            $sqlServ = "SELECT id, nombre_servicio AS nombre, COALESCE(cupo_maximo, capacidad, 1) AS cupo_maximo, precios_paquetes_json, horarios_especificos_json, profesional, tipo_servicio, COALESCE(grupo_pase, '') AS grupo_pase 
                         FROM servicios 
                         WHERE id_negocio = :id_negocio 
                           AND (tipo_servicio = 'alumnos' OR COALESCE(cupo_maximo, capacidad, 1) > 1)";
@@ -484,6 +490,29 @@ try {
             }
         } catch(Exception $eCountSem) {}
 
+        // Contador real de asociaciones de alumnos a este negocio vs. límite contratado
+        $alumnos_asociados = 0;
+        $alumnos_limite = 100;
+        try {
+            $stmtCntAlu = $pdo->prepare("SELECT COUNT(DISTINCT id) FROM clientes_negocio WHERE id_negocio = :id_negocio");
+            $stmtCntAlu->execute(['id_negocio' => $id_negocio]);
+            $alumnos_asociados = (int)$stmtCntAlu->fetchColumn();
+        } catch (Exception $eCntA) {
+            $alumnos_asociados = count($clientes);
+        }
+        try {
+            $stmtLimNeg = $pdo->prepare("SELECT limite_alumnos FROM negocios WHERE id = :id LIMIT 1");
+            $stmtLimNeg->execute(['id' => $id_negocio]);
+            $limNeg = (int)$stmtLimNeg->fetchColumn();
+            if ($limNeg > 0) {
+                $alumnos_limite = $limNeg;
+            } else {
+                $stmtLimGlob = $pdo->query("SELECT COALESCE(alumnos_incluidos_premium, 100) FROM configuracion_global ORDER BY id ASC LIMIT 1");
+                $limGlob = $stmtLimGlob ? (int)$stmtLimGlob->fetchColumn() : 0;
+                if ($limGlob > 0) $alumnos_limite = $limGlob;
+            }
+        } catch (Exception $eLim) {}
+
         echo json_encode([
             'success' => true, 
             'data' => $clientes,
@@ -493,6 +522,8 @@ try {
             'negocio_ruta' => $negocio_ruta,
             'negocio_nombre' => $negocio_nombre,
             'clases_semana_count' => $clases_semana_count,
+            'alumnos_asociados' => $alumnos_asociados,
+            'alumnos_limite' => $alumnos_limite,
             'is_prof' => $isProf,
             'prof_name' => $profSessionName
         ]);
@@ -521,6 +552,162 @@ try {
 
         $id = !empty($data['id']) ? (int)$data['id'] : (!empty($_POST['id']) ? (int)$_POST['id'] : null);
         $action = $data['action'] ?? $_POST['action'] ?? '';
+
+        // Acción especial: Registrar llegada manual de un alumno (walk-in) y descontar 1 clase automáticamente
+        if ($action === 'registrar_llegada') {
+            date_default_timezone_set('America/Argentina/Buenos_Aires');
+            $id_cliente = (int)($data['id_cliente'] ?? $data['id'] ?? 0);
+            $id_servicio = (int)($data['id_servicio'] ?? 0);
+            $servicio = trim((string)($data['servicio'] ?? ''));
+            $passIndex = isset($data['pass_index']) && $data['pass_index'] !== '' ? (int)$data['pass_index'] : -1;
+
+            if (!$id_cliente) {
+                echo json_encode(['success' => false, 'error' => 'Seleccioná un alumno válido para registrar su llegada.']);
+                exit;
+            }
+
+            $stmtC = $pdo->prepare("SELECT id, nombre_completo, email, telefono, pases_disponibles, pases_totales, servicios_pases_json, id_servicio, servicio FROM clientes_negocio WHERE id = :id AND id_negocio = :id_negocio LIMIT 1");
+            $stmtC->execute(['id' => $id_cliente, 'id_negocio' => $id_negocio]);
+            $alumno = $stmtC->fetch(PDO::FETCH_ASSOC);
+
+            if (!$alumno) {
+                echo json_encode(['success' => false, 'error' => 'El alumno seleccionado no pertenece a este negocio.']);
+                exit;
+            }
+
+            $targetGrupoPase = '';
+            $profesionalLlegada = 'Instructor';
+            if ($id_servicio > 0) {
+                $stmtSrv = $pdo->prepare("SELECT nombre_servicio, profesional, COALESCE(grupo_pase, '') AS grupo_pase FROM servicios WHERE id = :id AND id_negocio = :id_negocio LIMIT 1");
+                $stmtSrv->execute(['id' => $id_servicio, 'id_negocio' => $id_negocio]);
+                $srvInfo = $stmtSrv->fetch(PDO::FETCH_ASSOC);
+                if ($srvInfo) {
+                    if ($servicio === '') $servicio = $srvInfo['nombre_servicio'];
+                    if (!empty($srvInfo['profesional'])) $profesionalLlegada = $srvInfo['profesional'];
+                    $targetGrupoPase = trim((string)($srvInfo['grupo_pase'] ?? ''));
+                }
+            }
+
+            $serviciosJson = $alumno['servicios_pases_json'] ?? null;
+            $serviciosList = $serviciosJson ? json_decode($serviciosJson, true) : null;
+            $pasesDispGen = (int)($alumno['pases_disponibles'] ?? 0);
+            $nuevoTotal = $pasesDispGen;
+            $paseUsadoLabel = $servicio ?: 'Clase';
+
+            if (is_array($serviciosList) && count($serviciosList) > 0) {
+                $targetIndex = -1;
+
+                // 0. Índice explícito elegido desde el modal
+                if ($passIndex >= 0 && isset($serviciosList[$passIndex]) && (int)($serviciosList[$passIndex]['pases_disponibles'] ?? 0) > 0) {
+                    $targetIndex = $passIndex;
+                }
+                // 1. Pase específico del servicio
+                if ($targetIndex === -1 && $id_servicio > 0) {
+                    foreach ($serviciosList as $idx => $sItem) {
+                        if (empty($sItem['grupo_pase']) && empty($sItem['es_pase_libre']) && (int)($sItem['id_servicio'] ?? 0) === $id_servicio && (int)($sItem['pases_disponibles'] ?? 0) > 0) {
+                            $targetIndex = $idx;
+                            break;
+                        }
+                    }
+                }
+                // 2. Pase de grupo compartido coincidente
+                if ($targetIndex === -1 && $targetGrupoPase !== '') {
+                    $gLow = mb_strtolower($targetGrupoPase, 'UTF-8');
+                    foreach ($serviciosList as $idx => $sItem) {
+                        $ig = trim((string)($sItem['grupo_pase'] ?? ''));
+                        if ($ig !== '' && mb_strtolower($ig, 'UTF-8') === $gLow && (int)($sItem['pases_disponibles'] ?? 0) > 0) {
+                            $targetIndex = $idx;
+                            break;
+                        }
+                    }
+                }
+                // 3. Cualquier pase disponible (ej. Pase Libre o único pase activo del alumno)
+                if ($targetIndex === -1) {
+                    foreach ($serviciosList as $idx => $sItem) {
+                        if ((int)($sItem['pases_disponibles'] ?? 0) > 0) {
+                            $targetIndex = $idx;
+                            break;
+                        }
+                    }
+                }
+
+                if ($targetIndex === -1) {
+                    echo json_encode(['success' => false, 'error' => 'El alumno no tiene clases disponibles para descontar. Recargale pases primero.']);
+                    exit;
+                }
+
+                $curDisp = (int)($serviciosList[$targetIndex]['pases_disponibles'] ?? 0);
+                $serviciosList[$targetIndex]['pases_disponibles'] = max(0, $curDisp - 1);
+                if ($servicio === '') {
+                    $servicio = trim((string)($serviciosList[$targetIndex]['servicio'] ?? 'Clase'));
+                }
+                $paseUsadoLabel = !empty($serviciosList[$targetIndex]['grupo_pase'])
+                    ? ('Grupo ' . $serviciosList[$targetIndex]['grupo_pase'])
+                    : ($serviciosList[$targetIndex]['servicio'] ?? $servicio);
+
+                $nuevoTotal = 0;
+                foreach ($serviciosList as $sItem) {
+                    $nuevoTotal += (int)($sItem['pases_disponibles'] ?? 0);
+                }
+
+                $pdo->prepare("
+                    UPDATE clientes_negocio 
+                    SET pases_disponibles = :disp, 
+                        servicios_pases_json = :json 
+                    WHERE id = :id AND id_negocio = :id_negocio
+                ")->execute([
+                    'disp' => $nuevoTotal,
+                    'json' => json_encode($serviciosList, JSON_UNESCAPED_UNICODE),
+                    'id' => $alumno['id'],
+                    'id_negocio' => $id_negocio
+                ]);
+            } else {
+                if ($pasesDispGen <= 0) {
+                    echo json_encode(['success' => false, 'error' => 'El alumno no tiene clases disponibles para descontar. Recargale pases primero.']);
+                    exit;
+                }
+                $nuevoTotal = max(0, $pasesDispGen - 1);
+                if ($servicio === '') {
+                    $servicio = trim((string)($alumno['servicio'] ?? 'Clase'));
+                }
+                $pdo->prepare("
+                    UPDATE clientes_negocio 
+                    SET pases_disponibles = :disp 
+                    WHERE id = :id AND id_negocio = :id_negocio
+                ")->execute([
+                    'disp' => $nuevoTotal,
+                    'id' => $alumno['id'],
+                    'id_negocio' => $id_negocio
+                ]);
+            }
+
+            $nombreAlumno = trim((string)$alumno['nombre_completo']);
+            $contactoTurno = !empty($alumno['telefono']) ? trim((string)$alumno['telefono']) : strtolower(trim((string)$alumno['email']));
+            $fechaHoy = date('Y-m-d');
+            $horaAhora = date('H:i');
+
+            $stmtIns = $pdo->prepare("
+                INSERT INTO turnos (id_negocio, cliente_nombre, cliente_celular, fecha, hora, servicio, profesional, id_servicio, metodo_pago, estado, asistio) 
+                VALUES (:id_negocio, :nombre, :contacto, :fecha, :hora, :servicio, :profesional, :id_servicio, 'Pase de Alumno (Llegada)', 'atendido', 1)
+            ");
+            $stmtIns->execute([
+                'id_negocio' => $id_negocio,
+                'nombre' => $nombreAlumno,
+                'contacto' => $contactoTurno,
+                'fecha' => $fechaHoy,
+                'hora' => $horaAhora,
+                'servicio' => $servicio ?: 'Clase',
+                'profesional' => $profesionalLlegada,
+                'id_servicio' => $id_servicio > 0 ? $id_servicio : null
+            ]);
+
+            echo json_encode([
+                'success' => true,
+                'pases_restantes' => $nuevoTotal,
+                'message' => "Llegada registrada para {$nombreAlumno} ({$servicio} · {$horaAhora} hs). Se descontó 1 clase de {$paseUsadoLabel}. Restan {$nuevoTotal} clases."
+            ]);
+            exit;
+        }
 
         // Acción especial: Inscribir alumno a una clase específica desde la grilla
         if ($action === 'inscribir_alumno_clase') {
@@ -976,10 +1163,14 @@ try {
 
         if (is_array($servicios_asignados) && count($servicios_asignados) > 0) {
             foreach ($servicios_asignados as $sa) {
-                $esPaseLibre = !empty($sa['es_pase_libre']) || (isset($sa['id_servicio']) && (string)$sa['id_servicio'] === '0');
-                $sId = $esPaseLibre ? 0 : (!empty($sa['id_servicio']) ? (int)$sa['id_servicio'] : null);
+                $grupoPase = trim((string)($sa['grupo_pase'] ?? ''));
+                $esGrupo = ($grupoPase !== '');
+                $esPaseLibre = !$esGrupo && (!empty($sa['es_pase_libre']) || (isset($sa['id_servicio']) && (string)$sa['id_servicio'] === '0'));
+                $sId = ($esGrupo || $esPaseLibre) ? 0 : (!empty($sa['id_servicio']) ? (int)$sa['id_servicio'] : null);
                 $sNom = trim($sa['servicio'] ?? '');
-                if ($esPaseLibre && empty($sNom)) {
+                if ($esGrupo) {
+                    $sNom = 'Grupo: ' . $grupoPase;
+                } elseif ($esPaseLibre && empty($sNom)) {
                     $sNom = 'Pase Libre (Todas las Clases)';
                 } elseif ($sId && empty($sNom)) {
                     $stmtSName = $pdo->prepare("SELECT nombre_servicio FROM servicios WHERE id = :id_serv AND id_negocio = :id_neg LIMIT 1");
@@ -1000,6 +1191,7 @@ try {
                 $parsedServicios[] = [
                     'id_servicio' => $sId,
                     'servicio' => $sNom,
+                    'grupo_pase' => $grupoPase,
                     'es_pase_libre' => $esPaseLibre,
                     'etiqueta_pase' => $pEtiqueta,
                     'pases_disponibles' => $pDisp,

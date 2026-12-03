@@ -626,14 +626,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 const imgs = [service.imagen1, service.imagen2, service.imagen3].filter(Boolean);
                 const svcIcon = service.icono || 'local_florist';
-                let imagesHtml = `<div class="h-48 w-full bg-primary/10 flex items-center justify-center text-primary border-b border-primary/10"><span class="material-symbols-outlined text-6xl">${svcIcon}</span></div>`;
+                let imagesHtml = `<div class="h-36 w-full bg-primary/10 flex items-center justify-center text-primary border-b border-primary/10"><span class="material-symbols-outlined text-5xl">${svcIcon}</span></div>`;
                 if (imgs.length > 0) {
                     const imgsHtml = imgs.map((img, i) => `<img src="${img}" alt="${service.nombre}" class="card-carousel-img absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${i === 0 ? 'opacity-100' : 'opacity-0'}">`).join('');
                     const controls = imgs.length > 1
-                        ? `<button type="button" onclick="prevCardImg(event, '${service.id}')" class="absolute left-2 top-1/2 -translate-y-1/2 bg-white/70 hover:bg-white rounded-full p-1.5 z-10"><span class="material-symbols-outlined">chevron_left</span></button>
-                           <button type="button" onclick="nextCardImg(event, '${service.id}')" class="absolute right-2 top-1/2 -translate-y-1/2 bg-white/70 hover:bg-white rounded-full p-1.5 z-10"><span class="material-symbols-outlined">chevron_right</span></button>`
+                        ? `<button type="button" onclick="prevCardImg(event, '${service.id}')" class="absolute left-2 top-1/2 -translate-y-1/2 bg-white/80 hover:bg-white rounded-full p-1 z-10 shadow-xs"><span class="material-symbols-outlined text-[18px]">chevron_left</span></button>
+                           <button type="button" onclick="nextCardImg(event, '${service.id}')" class="absolute right-2 top-1/2 -translate-y-1/2 bg-white/80 hover:bg-white rounded-full p-1 z-10 shadow-xs"><span class="material-symbols-outlined text-[18px]">chevron_right</span></button>`
                         : '';
-                    imagesHtml = `<div id="card-carousel-${service.id}" data-index="0" class="h-48 w-full bg-slate-200 overflow-hidden relative">${imgsHtml}${controls}</div>`;
+                    imagesHtml = `<div id="card-carousel-${service.id}" data-index="0" class="h-36 w-full bg-slate-200 overflow-hidden relative">${imgsHtml}${controls}</div>`;
                 }
 
             const tempDiv = document.createElement('div');
@@ -670,22 +670,22 @@ document.addEventListener('DOMContentLoaded', () => {
                 } catch(e) {}
 
                 grid.innerHTML += `
-                    <div onclick="openWebModalService('${service.id}')" data-name="${(service.nombre || '').replace(/"/g, '&quot;')}" data-desc="${(plainTextDesc || '').replace(/"/g, '&quot;')}" class="service-card cursor-pointer bg-white rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden flex flex-col hover:shadow-2xl hover:shadow-primary/10 hover:-translate-y-1.5 transition-all duration-300 group">
+                    <div onclick="openWebModalService('${service.id}')" data-name="${(service.nombre || '').replace(/"/g, '&quot;')}" data-desc="${(plainTextDesc || '').replace(/"/g, '&quot;')}" class="service-card cursor-pointer bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden flex flex-col hover:shadow-xl hover:shadow-primary/10 hover:-translate-y-1 transition-all duration-300 group">
                         ${imagesHtml}
-                        <div class="p-6 flex flex-col flex-1 items-start text-left">
-                            <div class="flex items-center gap-2 mb-2 flex-wrap">
+                        <div class="p-4 flex flex-col flex-1 items-start text-left">
+                            <div class="flex items-center gap-1.5 mb-1.5 flex-wrap">
                                 ${tagDestino}
                             </div>
-                            <h3 class="text-xl font-bold text-slate-800 leading-tight mb-2 w-full text-left group-hover:text-primary transition-colors">${service.nombre}</h3>
-                            <div class="flex flex-wrap items-center gap-2 mb-3">
-                                <div class="flex items-center gap-1.5 text-xs font-semibold text-slate-500 bg-slate-100 px-3 py-1 rounded-xl"><span class="material-symbols-outlined text-[16px]">schedule</span> ${durFmt}</div>
-                                ${profName ? `<div class="flex items-center gap-1.5 text-xs font-bold text-slate-700 bg-slate-100 border border-slate-200/80 px-3 py-1 rounded-xl"><span class="material-symbols-outlined text-[15px] text-primary">person</span> <span>${profName}</span></div>` : ''}
+                            <h3 class="text-base sm:text-lg font-bold text-slate-800 leading-snug mb-1.5 w-full text-left group-hover:text-primary transition-colors line-clamp-1">${service.nombre}</h3>
+                            <div class="flex flex-wrap items-center gap-1.5 mb-2">
+                                <div class="flex items-center gap-1 text-[11px] font-semibold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-lg"><span class="material-symbols-outlined text-[14px]">schedule</span> ${durFmt}</div>
+                                ${profName ? `<div class="flex items-center gap-1 text-[11px] font-bold text-slate-700 bg-slate-100 border border-slate-200/80 px-2.5 py-0.5 rounded-lg"><span class="material-symbols-outlined text-[14px] text-primary">person</span> <span>${profName}</span></div>` : ''}
                             </div>
                             ${packagesBadgeHtml}
-                            <div class="text-slate-500 text-sm mb-6 flex-1 line-clamp-3 overflow-hidden w-full text-left leading-relaxed" style="display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;" title="Clic para leer más">${plainTextDesc}</div>
-                            <div class="flex items-center justify-between w-full mt-auto pt-4 border-t border-slate-100">
+                            <div class="text-slate-500 text-xs sm:text-sm mb-3 flex-1 line-clamp-2 overflow-hidden w-full text-left leading-relaxed" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;" title="Clic para leer más">${plainTextDesc}</div>
+                            <div class="flex items-center justify-between w-full mt-auto pt-3 border-t border-slate-100">
                                 <div>${precio}</div>
-                                <span class="text-primary font-bold text-xs sm:text-sm flex items-center gap-1 group-hover:translate-x-1 transition-transform">Ver detalles <span class="material-symbols-outlined text-base">arrow_forward</span></span>
+                                <span class="text-primary font-bold text-xs flex items-center gap-1 group-hover:translate-x-1 transition-transform">Ver más <span class="material-symbols-outlined text-[15px]">arrow_forward</span></span>
                             </div>
                         </div>
                     </div>
@@ -697,8 +697,85 @@ document.addEventListener('DOMContentLoaded', () => {
                 document.getElementById('serviceSearchWrapper')?.classList.remove('hidden');
             }
 
+            // Carrusel horizontal automático cuando hay más de 3 servicios
+            const isCarouselEligible = servicesData.length > 3;
+            let servicesCarouselTimer = null;
+            let servicesCarouselPaused = false;
+
+            function applyServicesLayoutMode(useCarousel) {
+                if (!grid) return;
+                const prevBtn = document.getElementById('btnServicesPrev');
+                const nextBtn = document.getElementById('btnServicesNext');
+                const cards = grid.querySelectorAll('.service-card');
+
+                if (useCarousel && isCarouselEligible) {
+                    grid.className = 'services-carousel-track flex gap-5 overflow-x-auto scroll-smooth snap-x snap-mandatory pb-3 px-1';
+                    cards.forEach(c => {
+                        c.classList.add('shrink-0', 'w-[260px]', 'sm:w-[290px]', 'lg:w-[calc((100%-2.5rem)/3)]', 'snap-start');
+                    });
+                    if (prevBtn) prevBtn.classList.remove('hidden');
+                    if (nextBtn) nextBtn.classList.remove('hidden');
+                    startServicesAutoCarousel();
+                } else {
+                    stopServicesAutoCarousel();
+                    grid.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6';
+                    cards.forEach(c => {
+                        c.classList.remove('shrink-0', 'w-[260px]', 'sm:w-[290px]', 'lg:w-[calc((100%-2.5rem)/3)]', 'snap-start');
+                    });
+                    if (prevBtn) prevBtn.classList.add('hidden');
+                    if (nextBtn) nextBtn.classList.add('hidden');
+                }
+            }
+
+            window.scrollServicesCarousel = function(dir) {
+                if (!grid) return;
+                const firstCard = grid.querySelector('.service-card');
+                const step = firstCard ? (firstCard.offsetWidth + 20) : 310;
+                const maxScroll = Math.max(0, grid.scrollWidth - grid.clientWidth);
+                if (dir > 0) {
+                    if (grid.scrollLeft >= maxScroll - 12) {
+                        grid.scrollTo({ left: 0, behavior: 'smooth' });
+                    } else {
+                        grid.scrollBy({ left: step, behavior: 'smooth' });
+                    }
+                } else {
+                    if (grid.scrollLeft <= 12) {
+                        grid.scrollTo({ left: maxScroll, behavior: 'smooth' });
+                    } else {
+                        grid.scrollBy({ left: -step, behavior: 'smooth' });
+                    }
+                }
+            };
+
+            function startServicesAutoCarousel() {
+                stopServicesAutoCarousel();
+                if (!isCarouselEligible) return;
+                servicesCarouselTimer = setInterval(() => {
+                    if (!servicesCarouselPaused && !document.hidden) {
+                        window.scrollServicesCarousel(1);
+                    }
+                }, 4000);
+            }
+
+            function stopServicesAutoCarousel() {
+                if (servicesCarouselTimer) {
+                    clearInterval(servicesCarouselTimer);
+                    servicesCarouselTimer = null;
+                }
+            }
+
+            if (isCarouselEligible && grid) {
+                const wrap = document.getElementById('servicesCarouselWrapper') || grid;
+                wrap.addEventListener('mouseenter', () => { servicesCarouselPaused = true; });
+                wrap.addEventListener('mouseleave', () => { servicesCarouselPaused = false; });
+                wrap.addEventListener('touchstart', () => { servicesCarouselPaused = true; }, { passive: true });
+                wrap.addEventListener('touchend', () => { setTimeout(() => { servicesCarouselPaused = false; }, 3000); }, { passive: true });
+                applyServicesLayoutMode(true);
+            }
+
             window.filterWebServices = function(val) {
                 val = (val || '').toLowerCase().trim();
+                applyServicesLayoutMode(val === '' && isCarouselEligible);
                 const cards = document.querySelectorAll('.service-card');
                 const clearBtn = document.getElementById('clearSearchBtn');
                 const countEl = document.getElementById('serviceSearchCount');

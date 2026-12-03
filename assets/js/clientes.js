@@ -7,6 +7,8 @@ let profNombreUsuario = '';
 let currentPlanName = 'Simple';
 let negocioRutaUnica = '';
 let negocioNombreUnico = '';
+let alumnosAsociadosTotal = 0;
+let alumnosLimiteContratado = 100;
 
 document.addEventListener('DOMContentLoaded', () => {
     cargarClientes();
@@ -26,6 +28,8 @@ function cargarClientes() {
                 currentPlanName = data.plan || 'Simple';
                 negocioRutaUnica = data.negocio_ruta || '';
                 negocioNombreUnico = data.negocio_nombre || '';
+                alumnosAsociadosTotal = (data.alumnos_asociados !== undefined) ? parseInt(data.alumnos_asociados, 10) : allClientes.length;
+                alumnosLimiteContratado = (data.alumnos_limite !== undefined && parseInt(data.alumnos_limite, 10) > 0) ? parseInt(data.alumnos_limite, 10) : 100;
                 
                 // Actualizar inmediatamente la insignia de clases de la semana al entrar al módulo
                 if (data.clases_semana_count !== undefined) {
@@ -105,12 +109,27 @@ function showPremiumModalNotice() {
 }
 
 function actualizarMetricas() {
-    const total = allClientes.length;
+    const total = Number.isFinite(alumnosAsociadosTotal) ? alumnosAsociadosTotal : allClientes.length;
+    const limite = Math.max(1, parseInt(alumnosLimiteContratado, 10) || 100);
+    const pct = Math.min(100, Math.round((total / limite) * 100));
     const activos = allClientes.filter(c => c.estado_calculado === 'activo').length;
     const sinPases = allClientes.filter(c => c.estado_calculado === 'sin_pases').length;
     const vencidos = allClientes.filter(c => c.estado_calculado === 'vencido').length;
 
     if (document.getElementById('statTotalAlumnos')) document.getElementById('statTotalAlumnos').textContent = total;
+    if (document.getElementById('statLimiteAlumnos')) document.getElementById('statLimiteAlumnos').textContent = limite;
+    const barEl = document.getElementById('barCapacidadAlumnos');
+    if (barEl) {
+        barEl.style.width = `${pct}%`;
+        barEl.className = `h-full rounded-full transition-all duration-500 ${pct >= 100 ? 'bg-rose-500' : (pct >= 80 ? 'bg-amber-500' : 'bg-orange-500')}`;
+    }
+    const hintEl = document.getElementById('statCapacidadAlumnosHint');
+    if (hintEl) {
+        const disponibles = Math.max(0, limite - total);
+        hintEl.textContent = pct >= 100
+            ? `Límite alcanzado (${total} de ${limite} asociados)`
+            : `${pct}% usado · ${disponibles} lugares disponibles`;
+    }
     if (document.getElementById('statAlumnosActivos')) document.getElementById('statAlumnosActivos').textContent = activos;
     if (document.getElementById('statAlumnosSinPases')) document.getElementById('statAlumnosSinPases').textContent = sinPases;
     if (document.getElementById('statAlumnosVencidos')) document.getElementById('statAlumnosVencidos').textContent = vencidos;
@@ -187,16 +206,22 @@ function renderTablaAlumnos() {
         let serviciosBadgesHtml = '';
         if (sList.length > 0) {
             serviciosBadgesHtml = sList.map(s => {
-                const sNom = s.servicio || (allServicios.find(x => x.id == s.id_servicio)?.nombre || 'Servicio');
-                const tag = s.etiqueta_pase ? `<span class="text-orange-600 font-bold ml-1">🏷️ ${escapeHtml(s.etiqueta_pase)}</span>` : '';
+                const gNom = (s.grupo_pase || '').trim();
+                const sNom = gNom ? `Grupo ${gNom}` : (s.servicio || (allServicios.find(x => x.id == s.id_servicio)?.nombre || 'Servicio'));
+                const tag = s.etiqueta_pase ? `<span class="${gNom ? 'text-fuchsia-700' : 'text-orange-600'} font-bold ml-1">🏷️ ${escapeHtml(s.etiqueta_pase)}</span>` : '';
                 const pDisp = s.pases_disponibles ?? 0;
                 const pTot = s.pases_totales ?? pDisp;
+                const pillCls = gNom
+                    ? 'bg-fuchsia-50/90 text-fuchsia-950 border-fuchsia-200/80'
+                    : 'bg-orange-50/90 text-orange-950 border-orange-200/80';
+                const iconName = gNom ? 'workspaces' : 'fitness_center';
+                const iconCls = gNom ? 'text-fuchsia-600' : 'text-orange-600';
                 return `
-                    <div class="inline-flex items-center gap-1.5 bg-orange-50/90 text-orange-950 border border-orange-200/80 px-2.5 py-1 rounded-lg text-[10px] font-extrabold mr-1.5 mb-1 shadow-2xs">
-                        <span class="material-symbols-outlined text-[13px] text-orange-600 shrink-0">fitness_center</span>
+                    <div class="inline-flex items-center gap-1.5 ${pillCls} border px-2.5 py-1 rounded-lg text-[10px] font-extrabold mr-1.5 mb-1 shadow-2xs">
+                        <span class="material-symbols-outlined text-[13px] ${iconCls} shrink-0">${iconName}</span>
                         <span>${escapeHtml(sNom)}</span>
                         ${tag}
-                        <span class="bg-white/80 border border-orange-200 text-orange-800 px-1.5 py-0.2 rounded-md font-black">${pDisp}/${pTot}</span>
+                        <span class="bg-white/80 border ${gNom ? 'border-fuchsia-200 text-fuchsia-800' : 'border-orange-200 text-orange-800'} px-1.5 py-0.2 rounded-md font-black">${pDisp}/${pTot}</span>
                     </div>
                 `;
             }).join('');
@@ -244,6 +269,9 @@ function renderTablaAlumnos() {
                 </td>
                 <td class="py-4 px-6 text-right">
                     <div class="flex items-center justify-end gap-1.5">
+                        <button onclick="openModalRegistrarLlegada(${c.id})" class="p-2 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-xl transition-colors cursor-pointer" title="Registrar llegada presencial (-1 clase)">
+                            <span class="material-symbols-outlined text-[18px]">how_to_reg</span>
+                        </button>
                         <button onclick="editarCliente(${c.id})" class="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer" title="Editar Alumno">
                             <span class="material-symbols-outlined text-[18px]">edit</span>
                         </button>
@@ -257,19 +285,56 @@ function renderTablaAlumnos() {
     }).join('');
 }
 
+function obtenerGruposDePases() {
+    const map = new Map();
+    if (!Array.isArray(allServicios)) return [];
+    allServicios.forEach(s => {
+        const g = (s.grupo_pase || '').trim();
+        if (!g) return;
+        const key = g.toLowerCase();
+        if (!map.has(key)) {
+            map.set(key, { nombre: g, servicios: [], paquetes: [] });
+        }
+        const entry = map.get(key);
+        entry.servicios.push(s);
+        obtenerPaquetesDeServicio(s.id).forEach(p => {
+            const cupos = parseInt(p.cupos, 10) || 1;
+            const precio = parseFloat(p.precio || 0);
+            const etq = (p.etiqueta || `${g} ${cupos} Clases`).trim();
+            if (!entry.paquetes.some(ep => ep.cupos === cupos && ep.precio === precio && ep.etiqueta.toLowerCase() === etq.toLowerCase())) {
+                entry.paquetes.push({ ...p, cupos, precio, etiqueta: etq });
+            }
+        });
+    });
+    return Array.from(map.values());
+}
+
 function poblarServiciosDropdowns() {
     const selInvite = document.getElementById('inviteModalServicio');
     if (selInvite) {
         const currentVal = selInvite.value;
-        let html = '<option value="">-- Seleccionar Servicio --</option>';
+        const grupos = obtenerGruposDePases();
+        let html = '<option value="">-- Seleccionar Grupo o Servicio --</option>';
+        if (grupos.length > 0) {
+            html += '<optgroup label="Grupos de Pases Compartidos">';
+            grupos.forEach(g => {
+                html += `<option value="grupo:${escapeHtml(g.nombre)}">🏷️ Grupo ${escapeHtml(g.nombre)} (${g.servicios.length} ${g.servicios.length === 1 ? 'servicio' : 'servicios'})</option>`;
+            });
+            html += '</optgroup>';
+        }
+        html += '<optgroup label="Pase Libre y Servicios Individuales">';
         html += '<option value="0">🎟️ Pase Libre (Todas las Clases)</option>';
         allServicios.forEach(s => {
-            html += `<option value="${s.id}">${escapeHtml(s.nombre)}</option>`;
+            const gBadge = (s.grupo_pase || '').trim() ? ` · Grupo ${s.grupo_pase.trim()}` : '';
+            html += `<option value="${s.id}">${escapeHtml(s.nombre)}${escapeHtml(gBadge)}</option>`;
         });
+        html += '</optgroup>';
         selInvite.innerHTML = html;
         if (currentVal) {
             selInvite.value = currentVal;
-        } else if (allServicios.length === 1) {
+        } else if (grupos.length === 1 && allServicios.length === 0) {
+            selInvite.value = `grupo:${grupos[0].nombre}`;
+        } else if (allServicios.length === 1 && grupos.length === 0) {
             selInvite.value = allServicios[0].id;
         }
     }
@@ -343,11 +408,27 @@ function obtenerPaquetesPaseLibreCompartidos() {
 
 function onTipoPaseRowChange(idx, tipo) {
     if (!serviciosAlumnoEnEdicion[idx]) return;
-    if (tipo === 'libre') {
+    if (tipo === 'grupo') {
+        const grupos = obtenerGruposDePases();
+        const g0 = grupos[0] || null;
+        const gName = g0 ? g0.nombre : '';
+        const p0 = (g0 && g0.paquetes.length > 0) ? g0.paquetes[0] : null;
+        const c = p0 ? parseInt(p0.cupos, 10) : (parseInt(serviciosAlumnoEnEdicion[idx].pases_disponibles, 10) || 8);
+        serviciosAlumnoEnEdicion[idx].id_servicio = 0;
+        serviciosAlumnoEnEdicion[idx].grupo_pase = gName;
+        serviciosAlumnoEnEdicion[idx].servicio = gName ? `Grupo: ${gName}` : 'Grupo Compartido';
+        serviciosAlumnoEnEdicion[idx].es_pase_libre = false;
+        serviciosAlumnoEnEdicion[idx].pases_disponibles = c;
+        serviciosAlumnoEnEdicion[idx].pases_totales = c;
+        serviciosAlumnoEnEdicion[idx].etiqueta_pase = p0 ? (p0.etiqueta || `${gName} ${c} Clases`) : (gName ? `${gName} ${c} Clases` : `Pase ${c} Clases`);
+        serviciosAlumnoEnEdicion[idx].es_manual = !p0;
+        renderServiciosAlumnoRows();
+    } else if (tipo === 'libre') {
         const librePkgs = obtenerPaquetesPaseLibreCompartidos();
         const p0 = librePkgs[0] || null;
         const c = p0 ? parseInt(p0.cupos, 10) : (parseInt(serviciosAlumnoEnEdicion[idx].pases_disponibles, 10) || 8);
         serviciosAlumnoEnEdicion[idx].id_servicio = 0;
+        serviciosAlumnoEnEdicion[idx].grupo_pase = '';
         serviciosAlumnoEnEdicion[idx].servicio = 'Pase Libre (Todas las Clases)';
         serviciosAlumnoEnEdicion[idx].es_pase_libre = true;
         serviciosAlumnoEnEdicion[idx].pases_disponibles = c;
@@ -356,6 +437,7 @@ function onTipoPaseRowChange(idx, tipo) {
         serviciosAlumnoEnEdicion[idx].es_manual = !p0;
         renderServiciosAlumnoRows();
     } else {
+        serviciosAlumnoEnEdicion[idx].grupo_pase = '';
         const exclServs = obtenerServiciosExclusivos();
         const firstExcl = exclServs[0] || allServicios[0] || null;
         if (firstExcl) {
@@ -367,6 +449,34 @@ function onTipoPaseRowChange(idx, tipo) {
             renderServiciosAlumnoRows();
         }
     }
+}
+
+function onGrupoPaseRowChange(idx, grupoNombre) {
+    if (!serviciosAlumnoEnEdicion[idx]) return;
+    const gTrim = (grupoNombre || '').trim();
+    const grupos = obtenerGruposDePases();
+    const gObj = grupos.find(g => g.nombre.toLowerCase() === gTrim.toLowerCase());
+    const p0 = (gObj && gObj.paquetes.length > 0) ? gObj.paquetes[0] : null;
+    const c = p0 ? parseInt(p0.cupos, 10) : (parseInt(serviciosAlumnoEnEdicion[idx].pases_disponibles, 10) || 8);
+    serviciosAlumnoEnEdicion[idx].id_servicio = 0;
+    serviciosAlumnoEnEdicion[idx].grupo_pase = gTrim;
+    serviciosAlumnoEnEdicion[idx].servicio = gTrim ? `Grupo: ${gTrim}` : 'Grupo Compartido';
+    serviciosAlumnoEnEdicion[idx].es_pase_libre = false;
+    serviciosAlumnoEnEdicion[idx].pases_disponibles = c;
+    serviciosAlumnoEnEdicion[idx].pases_totales = c;
+    serviciosAlumnoEnEdicion[idx].etiqueta_pase = p0 ? (p0.etiqueta || `${gTrim} ${c} Clases`) : (gTrim ? `${gTrim} ${c} Clases` : `Pase ${c} Clases`);
+    serviciosAlumnoEnEdicion[idx].es_manual = !p0;
+    renderServiciosAlumnoRows();
+}
+
+function setGrupoPasePreset(idx, qty) {
+    if (!serviciosAlumnoEnEdicion[idx]) return;
+    const gNom = (serviciosAlumnoEnEdicion[idx].grupo_pase || 'Grupo').trim();
+    serviciosAlumnoEnEdicion[idx].pases_disponibles = qty;
+    serviciosAlumnoEnEdicion[idx].pases_totales = qty;
+    serviciosAlumnoEnEdicion[idx].etiqueta_pase = `${gNom} ${qty} Clases`;
+    serviciosAlumnoEnEdicion[idx].es_manual = true;
+    renderServiciosAlumnoRows();
 }
 
 function renderServiciosAlumnoRows() {
@@ -396,22 +506,32 @@ function renderServiciosAlumnoRows() {
     const serviciosConPaseLibre = obtenerServiciosPaseLibre();
     const serviciosExclusivos = obtenerServiciosExclusivos();
     const paquetesLibreCompartidos = obtenerPaquetesPaseLibreCompartidos();
+    const gruposDePases = obtenerGruposDePases();
 
     container.innerHTML = serviciosAlumnoEnEdicion.map((item, idx) => {
         const totalRows = serviciosAlumnoEnEdicion.length;
-        const isPaseLibre = (item.id_servicio === 0 || item.id_servicio === '0' || Boolean(item.es_pase_libre));
+        const itemGrupo = (item.grupo_pase || '').trim();
+        const isGrupo = itemGrupo !== '';
+        const isPaseLibre = !isGrupo && (item.id_servicio === 0 || item.id_servicio === '0' || Boolean(item.es_pase_libre));
+        const grupoObj = isGrupo ? gruposDePases.find(g => g.nombre.toLowerCase() === itemGrupo.toLowerCase()) : null;
 
         // Paquetes aplicables según tipo de pase
-        const pkgs = isPaseLibre
-            ? paquetesLibreCompartidos
-            : obtenerPaquetesDeServicio(item.id_servicio).filter(p => !p.es_pase_libre);
+        const pkgs = isGrupo
+            ? (grupoObj ? grupoObj.paquetes : [])
+            : (isPaseLibre ? paquetesLibreCompartidos : obtenerPaquetesDeServicio(item.id_servicio).filter(p => !p.es_pase_libre));
 
         // Opciones de servicios exclusivos (solo se muestra cuando elige Pase Exclusivo)
         let servOptionsHtml = `<option value="">-- Seleccionar Servicio Exclusivo --</option>`;
         serviciosExclusivos.forEach(s => {
-            const isSel = !isPaseLibre && s.id == item.id_servicio ? 'selected' : '';
+            const isSel = !isGrupo && !isPaseLibre && s.id == item.id_servicio ? 'selected' : '';
             const cupoText = s.cupo_maximo ? `${s.cupo_maximo} cupos` : '1 cupo';
             servOptionsHtml += `<option value="${s.id}" ${isSel}>${escapeHtml(s.nombre)} (${cupoText})</option>`;
+        });
+
+        let grupoOptionsHtml = `<option value="">-- Seleccionar Grupo --</option>`;
+        gruposDePases.forEach(g => {
+            const isSel = isGrupo && g.nombre.toLowerCase() === itemGrupo.toLowerCase() ? 'selected' : '';
+            grupoOptionsHtml += `<option value="${escapeHtml(g.nombre)}" ${isSel}>🏷️ Grupo ${escapeHtml(g.nombre)} (${g.servicios.length} servicios)</option>`;
         });
 
         let paqOptionsHtml = `<option value="">-- Seleccionar Paquete / Pase --</option>`;
@@ -446,13 +566,21 @@ function renderServiciosAlumnoRows() {
             ? `<div class="flex flex-wrap items-center gap-1 mt-1.5">${serviciosConPaseLibre.map(s => `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-white text-purple-800 border border-purple-200">${escapeHtml(s.nombre)}</span>`).join('')}</div>`
             : `<p class="text-[10px] text-amber-800 font-bold mt-1">⚠️ Aún no marcaste ningún servicio con paquetes de Pase Libre en la sección Servicios.</p>`;
 
+        const clasesGrupoChips = (grupoObj && grupoObj.servicios.length > 0)
+            ? `<div class="flex flex-wrap items-center gap-1 mt-1.5">${grupoObj.servicios.map(s => `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-white text-fuchsia-800 border border-fuchsia-200">${escapeHtml(s.nombre)}</span>`).join('')}</div>`
+            : `<p class="text-[10px] text-amber-800 font-bold mt-1">⚠️ Asigná el mismo nombre de grupo en la sección Servicios para agrupar clases.</p>`;
+
+        const rowBorderCls = isGrupo ? 'border-fuchsia-200' : (isPaseLibre ? 'border-purple-200' : 'border-orange-200/90');
+        const rowBadgeCls = isGrupo ? 'bg-fuchsia-100 text-fuchsia-700' : (isPaseLibre ? 'bg-purple-100 text-purple-700' : 'bg-orange-100 text-orange-700');
+        const rowTitleTxt = isGrupo ? `Grupo Compartido (${escapeHtml(itemGrupo)})` : (isPaseLibre ? 'Pase Libre Compartido' : 'Pase Exclusivo');
+
         return `
-            <div class="p-3.5 bg-white border ${isPaseLibre ? 'border-purple-200' : 'border-orange-200/90'} rounded-2xl shadow-2xs space-y-3 relative group" id="filaServicioAlumno_${idx}">
+            <div class="p-3.5 bg-white border ${rowBorderCls} rounded-2xl shadow-2xs space-y-3 relative group" id="filaServicioAlumno_${idx}">
                 <!-- Encabezado de la Fila -->
                 <div class="flex items-center justify-between pb-2 border-b border-slate-100">
                     <div class="flex items-center gap-2">
-                        <span class="w-5 h-5 rounded-full ${isPaseLibre ? 'bg-purple-100 text-purple-700' : 'bg-orange-100 text-orange-700'} text-[11px] font-black flex items-center justify-center shrink-0">${idx + 1}</span>
-                        <span class="text-xs font-extrabold text-slate-800">${isPaseLibre ? 'Pase Libre Compartido' : 'Pase Exclusivo'}</span>
+                        <span class="w-5 h-5 rounded-full ${rowBadgeCls} text-[11px] font-black flex items-center justify-center shrink-0">${idx + 1}</span>
+                        <span class="text-xs font-extrabold text-slate-800">${rowTitleTxt}</span>
                         ${item.etiqueta_pase ? `<span class="bg-amber-100 text-amber-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full truncate max-w-[170px]">🏷️ ${escapeHtml(item.etiqueta_pase)}</span>` : ''}
                     </div>
 
@@ -463,16 +591,43 @@ function renderServiciosAlumnoRows() {
                     ` : ''}
                 </div>
 
-                <!-- Paso 1: Tipo de Pase (Pase Libre vs Exclusivo) -->
+                <!-- Paso 1: Tipo de Pase (Grupo Compartido vs Pase Libre vs Exclusivo) -->
                 <div>
                     <label class="block text-[11px] font-bold text-slate-700 mb-1">Tipo de Pase *</label>
                     <select onchange="onTipoPaseRowChange(${idx}, this.value)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-extrabold text-slate-900 focus:ring-2 focus:ring-orange-500 outline-none">
+                        ${gruposDePases.length > 0 || isGrupo ? `<option value="grupo" ${isGrupo ? 'selected' : ''}>🏷️ Grupo de Pases Compartidos (Ej: Grupo ROSA)</option>` : ''}
                         <option value="libre" ${isPaseLibre ? 'selected' : ''}>🎟️ Pase Libre (Todas las clases con Pase Libre)</option>
-                        <option value="exclusivo" ${!isPaseLibre ? 'selected' : ''}>🔒 Pase Exclusivo (Elegir un servicio puntual)</option>
+                        <option value="exclusivo" ${!isGrupo && !isPaseLibre ? 'selected' : ''}>🔒 Pase Exclusivo (Elegir un servicio puntual)</option>
                     </select>
                 </div>
 
-                ${isPaseLibre ? `
+                ${isGrupo ? `
+                    <div class="p-2.5 bg-fuchsia-50/80 border border-fuchsia-200 rounded-xl space-y-2">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <span class="text-[11px] font-bold text-fuchsia-950">🏷️ El alumno podrá usar sus clases en todos los servicios del grupo:</span>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" onclick="setGrupoPasePreset(${idx}, 4)" class="px-2 py-1 text-[10px] font-extrabold bg-white hover:bg-fuchsia-100 text-fuchsia-800 border border-fuchsia-200 rounded-lg cursor-pointer">4 cl.</button>
+                                <button type="button" onclick="setGrupoPasePreset(${idx}, 8)" class="px-2 py-1 text-[10px] font-extrabold bg-white hover:bg-fuchsia-100 text-fuchsia-800 border border-fuchsia-200 rounded-lg cursor-pointer">8 cl.</button>
+                                <button type="button" onclick="setGrupoPasePreset(${idx}, 12)" class="px-2 py-1 text-[10px] font-extrabold bg-white hover:bg-fuchsia-100 text-fuchsia-800 border border-fuchsia-200 rounded-lg cursor-pointer">12 cl.</button>
+                            </div>
+                        </div>
+                        ${clasesGrupoChips}
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Grupo de Servicios *</label>
+                            <select onchange="onGrupoPaseRowChange(${idx}, this.value)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-extrabold text-slate-900 focus:ring-2 focus:ring-fuchsia-500 outline-none">
+                                ${grupoOptionsHtml}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Paquete del Grupo</label>
+                            <select onchange="onPaqueteRowChange(${idx}, this)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-extrabold text-slate-900 focus:ring-2 focus:ring-fuchsia-500 outline-none">
+                                ${paqOptionsHtml}
+                            </select>
+                        </div>
+                    </div>
+                ` : (isPaseLibre ? `
                     <div class="p-2.5 bg-purple-50/80 border border-purple-200 rounded-xl space-y-2">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                             <span class="text-[11px] font-bold text-purple-900">🎟️ Aplica automáticamente a <strong>todas</strong> las clases con Pase Libre (sin asignar un solo servicio):</span>
@@ -505,7 +660,7 @@ function renderServiciosAlumnoRows() {
                             </select>
                         </div>
                     </div>
-                `}
+                `)}
 
                 <!-- Grilla de Clases y Vencimiento -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
@@ -718,6 +873,8 @@ function openModalCliente(cliente = null) {
             serviciosAlumnoEnEdicion = sList.map(s => ({
                 id_servicio: s.id_servicio,
                 servicio: s.servicio || (allServicios.find(x => x.id == s.id_servicio)?.nombre || ''),
+                grupo_pase: s.grupo_pase || '',
+                es_pase_libre: Boolean(s.es_pase_libre),
                 etiqueta_pase: s.etiqueta_pase || '',
                 pases_disponibles: s.pases_disponibles !== undefined ? parseInt(s.pases_disponibles, 10) : 0,
                 pases_totales: s.pases_totales !== undefined ? parseInt(s.pases_totales, 10) : (s.pases_disponibles || 0),
@@ -1187,42 +1344,236 @@ function escapeHtml(str) {
     return String(str || '').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
-function poblarPaquetesInviteDropdown(servId) {
+function poblarPaquetesInviteDropdown(servVal) {
     const pkgContainer = document.getElementById('inviteModalPaqueteContainer');
     const selPkg = document.getElementById('inviteModalPaquete');
+    const manualContainer = document.getElementById('inviteModalManualPasesContainer');
+    const manualInput = document.getElementById('inviteModalPasesManual');
     if (!pkgContainer || !selPkg) return;
-    const pkgs = servId ? obtenerPaquetesDeServicio(servId) : [];
-    if (!servId || pkgs.length === 0) {
-        selPkg.innerHTML = '<option value="">-- Sin paquetes configurados --</option>';
+
+    let pkgs = [];
+    if (typeof servVal === 'string' && servVal.startsWith('grupo:')) {
+        const gName = servVal.slice(6).trim().toLowerCase();
+        const gObj = obtenerGruposDePases().find(g => g.nombre.toLowerCase() === gName);
+        pkgs = gObj ? gObj.paquetes : [];
+    } else if (String(servVal) === '0') {
+        pkgs = obtenerPaquetesPaseLibreCompartidos();
+    } else if (servVal) {
+        pkgs = obtenerPaquetesDeServicio(servVal);
+    }
+
+    if (!servVal) {
+        selPkg.innerHTML = '<option value="">-- Seleccionar Paquete --</option>';
         pkgContainer.classList.add('hidden');
+        if (manualContainer) manualContainer.classList.add('hidden');
         return;
     }
+
+    if (pkgs.length === 0) {
+        selPkg.innerHTML = '<option value="">-- Sin paquetes configurados --</option>';
+        pkgContainer.classList.add('hidden');
+        if (manualContainer) manualContainer.classList.remove('hidden');
+        return;
+    }
+
     let html = '<option value="">-- Seleccionar Paquete --</option>';
     pkgs.forEach(p => {
         const precioFmt = p.precio ? ` - $${parseFloat(p.precio).toLocaleString('es-AR')}` : '';
         const lbl = p.etiqueta ? `${p.etiqueta} (${p.cupos} clases${precioFmt})` : `Paquete ${p.cupos} clases${precioFmt}`;
         html += `<option value="${p.cupos}" data-etiqueta="${escapeHtml(p.etiqueta || '')}">${escapeHtml(lbl)}</option>`;
     });
+    html += '<option value="manual">✍️ Cantidad personalizada de clases</option>';
     selPkg.innerHTML = html;
     if (pkgs.length === 1) {
         selPkg.selectedIndex = 1;
     }
     pkgContainer.classList.remove('hidden');
+    if (manualContainer) manualContainer.classList.add('hidden');
+    if (manualInput) manualInput.value = '';
+}
+
+function onInvitePaqueteChange() {
+    const selPkg = document.getElementById('inviteModalPaquete');
+    const manualContainer = document.getElementById('inviteModalManualPasesContainer');
+    if (selPkg && manualContainer) {
+        manualContainer.classList.toggle('hidden', selPkg.value !== 'manual');
+    }
+    actualizarEnlaceUnicoView();
 }
 
 function getInviteLinkUrl() {
     const selInvite = document.getElementById('inviteModalServicio');
-    const selectedServId = selInvite ? selInvite.value : '';
-    if (!negocioRutaUnica || !selectedServId) return '';
-    let url = `${window.location.origin}/alumno.html?unirse=${encodeURIComponent(negocioRutaUnica)}&s=${encodeURIComponent(selectedServId)}`;
+    const selectedVal = selInvite ? selInvite.value : '';
+    if (!negocioRutaUnica || !selectedVal) return '';
+
+    let url = `${window.location.origin}/alumno.html?unirse=${encodeURIComponent(negocioRutaUnica)}`;
+    if (selectedVal.startsWith('grupo:')) {
+        const gName = selectedVal.slice(6).trim();
+        url += `&g=${encodeURIComponent(gName)}`;
+    } else {
+        url += `&s=${encodeURIComponent(selectedVal)}`;
+    }
+
     const selPkg = document.getElementById('inviteModalPaquete');
     const pkgContainer = document.getElementById('inviteModalPaqueteContainer');
-    if (selPkg && pkgContainer && !pkgContainer.classList.contains('hidden') && selPkg.value) {
+    const manualInput = document.getElementById('inviteModalPasesManual');
+    if (selPkg && pkgContainer && !pkgContainer.classList.contains('hidden') && selPkg.value && selPkg.value !== 'manual') {
         url += `&p=${encodeURIComponent(selPkg.value)}`;
         const etq = selPkg.options[selPkg.selectedIndex]?.getAttribute('data-etiqueta') || '';
         if (etq) url += `&pe=${encodeURIComponent(etq)}`;
+    } else if (manualInput && parseInt(manualInput.value, 10) > 0) {
+        url += `&p=${encodeURIComponent(parseInt(manualInput.value, 10))}`;
     }
     return url;
+}
+
+// -------------------------------------------------------------
+// MODAL REGISTRAR LLEGADA MANUAL (WALK-IN, DESCUENTA 1 CLASE)
+// -------------------------------------------------------------
+function openModalRegistrarLlegada(preselectedClienteId = null) {
+    if (!isPremiumAccount) {
+        showPremiumModalNotice();
+        return;
+    }
+    const selAlu = document.getElementById('llegadaSelectAlumno');
+    const selSrv = document.getElementById('llegadaSelectServicio');
+    if (!selAlu || !selSrv) return;
+
+    let aluOpts = '<option value="">-- Seleccionar Alumno --</option>';
+    allClientes.forEach(c => {
+        const disp = parseInt(c.pases_disponibles, 10) || 0;
+        aluOpts += `<option value="${c.id}" ${preselectedClienteId && String(c.id) === String(preselectedClienteId) ? 'selected' : ''}>${escapeHtml(c.nombre_completo)} (${disp} ${disp === 1 ? 'clase' : 'clases'})</option>`;
+    });
+    selAlu.innerHTML = aluOpts;
+
+    let srvOpts = '<option value="">-- Seleccionar Clase / Servicio (opcional) --</option>';
+    allServicios.forEach(s => {
+        const gTag = (s.grupo_pase || '').trim() ? ` · Grupo ${s.grupo_pase.trim()}` : '';
+        srvOpts += `<option value="${s.id}">${escapeHtml(s.nombre)}${escapeHtml(gTag)}</option>`;
+    });
+    selSrv.innerHTML = srvOpts;
+
+    onLlegadaAlumnoChange();
+    const modal = document.getElementById('modalRegistrarLlegada');
+    if (modal) modal.classList.remove('hidden');
+}
+
+function closeModalRegistrarLlegada() {
+    const modal = document.getElementById('modalRegistrarLlegada');
+    if (modal) modal.classList.add('hidden');
+}
+
+function onLlegadaAlumnoChange() {
+    const selAlu = document.getElementById('llegadaSelectAlumno');
+    const preview = document.getElementById('llegadaSaldoPreview');
+    const valEl = document.getElementById('llegadaSaldoValor');
+    const passWrap = document.getElementById('llegadaPassWrap');
+    const selPass = document.getElementById('llegadaSelectPase');
+    const selSrv = document.getElementById('llegadaSelectServicio');
+    if (!selAlu) return;
+
+    const cliente = allClientes.find(c => String(c.id) === String(selAlu.value));
+    if (!cliente) {
+        if (preview) preview.classList.add('hidden');
+        if (passWrap) passWrap.classList.add('hidden');
+        return;
+    }
+
+    const disp = parseInt(cliente.pases_disponibles, 10) || 0;
+    if (preview && valEl) {
+        valEl.textContent = `${disp} ${disp === 1 ? 'clase disponible' : 'clases disponibles'}`;
+        preview.className = disp > 0
+            ? 'p-3 rounded-2xl bg-emerald-50/80 border border-emerald-200 text-xs text-emerald-900 flex items-center justify-between gap-2'
+            : 'p-3 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-900 flex items-center justify-between gap-2';
+        preview.classList.remove('hidden');
+    }
+
+    let sList = [];
+    try {
+        if (typeof cliente.servicios_pases_json === 'string' && cliente.servicios_pases_json.trim()) {
+            sList = JSON.parse(cliente.servicios_pases_json || '[]');
+        } else if (Array.isArray(cliente.servicios_pases_json)) {
+            sList = cliente.servicios_pases_json;
+        }
+    } catch(e) { sList = []; }
+
+    const activePasses = Array.isArray(sList)
+        ? sList.map((p, idx) => ({ ...p, _idx: idx })).filter(p => (parseInt(p.pases_disponibles, 10) || 0) > 0)
+        : [];
+
+    if (passWrap && selPass) {
+        if (activePasses.length > 1) {
+            selPass.innerHTML = activePasses.map(p => {
+                const lbl = (p.grupo_pase || '').trim() ? `🏷️ Grupo ${p.grupo_pase.trim()}` : (p.servicio || 'Pase');
+                return `<option value="${p._idx}">${escapeHtml(lbl)} (${p.pases_disponibles} disp.)</option>`;
+            }).join('');
+            passWrap.classList.remove('hidden');
+        } else {
+            selPass.innerHTML = '';
+            passWrap.classList.add('hidden');
+        }
+    }
+
+    if (selSrv && activePasses.length === 1 && activePasses[0].id_servicio && parseInt(activePasses[0].id_servicio, 10) > 0) {
+        selSrv.value = String(activePasses[0].id_servicio);
+    }
+}
+
+function confirmarRegistrarLlegada() {
+    const selAlu = document.getElementById('llegadaSelectAlumno');
+    const selSrv = document.getElementById('llegadaSelectServicio');
+    const passWrap = document.getElementById('llegadaPassWrap');
+    const selPass = document.getElementById('llegadaSelectPase');
+    const btn = document.getElementById('btnConfirmRegistrarLlegada');
+
+    const idCliente = selAlu ? parseInt(selAlu.value, 10) : 0;
+    if (!idCliente) {
+        if (typeof showToast === 'function') showToast('Seleccioná un alumno para registrar su llegada.', 'error');
+        return;
+    }
+
+    const idServicio = selSrv && selSrv.value ? parseInt(selSrv.value, 10) : 0;
+    const passIndex = (passWrap && !passWrap.classList.contains('hidden') && selPass && selPass.value !== '')
+        ? parseInt(selPass.value, 10)
+        : '';
+
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="material-symbols-outlined animate-spin text-[18px]">sync</span> Registrando...';
+    }
+
+    fetch('backend/gestionar_clientes.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            action: 'registrar_llegada',
+            id_cliente: idCliente,
+            id_servicio: idServicio,
+            pass_index: passIndex
+        })
+    })
+    .then(r => r.json())
+    .then(d => {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<span class="material-symbols-outlined text-[18px]">check_circle</span> <span>Descontar 1 Clase</span>';
+        }
+        if (d.success) {
+            closeModalRegistrarLlegada();
+            if (typeof showToast === 'function') showToast(d.message || 'Llegada registrada y 1 clase descontada.', 'success');
+            cargarClientes();
+        } else {
+            if (typeof showToast === 'function') showToast(d.error || 'No se pudo registrar la llegada.', 'error');
+        }
+    })
+    .catch(err => {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<span class="material-symbols-outlined text-[18px]">check_circle</span> <span>Descontar 1 Clase</span>';
+        }
+        console.error('Error al registrar llegada:', err);
+        if (typeof showToast === 'function') showToast('Error de conexión al registrar la llegada.', 'error');
+    });
 }
 
 function actualizarEnlaceUnicoView() {
@@ -1344,8 +1695,10 @@ function compartirWhatsAppEnlaceUnico() {
         return;
     }
 
-    const servObj = allServicios.find(s => s.id == selectedServId);
-    const servNombre = servObj ? servObj.nombre : '';
+    const servObj = selectedServId.startsWith('grupo:') ? null : allServicios.find(s => s.id == selectedServId);
+    const servNombre = selectedServId.startsWith('grupo:')
+        ? `el Grupo ${selectedServId.slice(6).trim()}`
+        : (String(selectedServId) === '0' ? 'Pase Libre' : (servObj ? servObj.nombre : ''));
 
     const selPkg = document.getElementById('inviteModalPaquete');
     const pkgContainer = document.getElementById('inviteModalPaqueteContainer');
