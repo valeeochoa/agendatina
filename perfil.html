@@ -739,6 +739,62 @@
                                 btnPago.classList.add('hidden');
                             }
                         }
+                    } else if (stPago === 'rechazado') {
+                        const motivoRech = (data.business.motivo_rechazo_pago || '').trim();
+                        compEl.textContent = 'Comprobante Rechazado';
+                        compEl.className = 'text-sm font-bold text-rose-600';
+                        if (expBanner) {
+                            if (expText) {
+                                expText.textContent = isProf
+                                    ? 'El comprobante de pago de este negocio fue rechazado. Por favor, avisale al administrador o dueño.'
+                                    : (motivoRech
+                                        ? `Tu comprobante de pago fue rechazado. Motivo: ${motivoRech}. Por favor, volvé a enviar un comprobante válido.`
+                                        : 'Tu comprobante de pago fue rechazado. Por favor, volvé a enviar un comprobante válido.');
+                            }
+                            expBanner.classList.remove('hidden');
+                            const expBannerLink = expBanner.querySelector('a');
+                            if (expBannerLink && isProf) expBannerLink.classList.add('hidden');
+                        }
+                        if (btnPago) {
+                            if (isProf) {
+                                btnPago.classList.add('hidden');
+                            } else {
+                                btnPago.innerHTML = '<span class="material-symbols-outlined text-[18px]">upload_file</span> Volver a Enviar Comprobante';
+                                btnPago.href = 'pago.html';
+                                btnPago.removeAttribute('target');
+                                btnPago.onclick = null;
+                                btnPago.className = 'text-center w-full bg-rose-600 hover:bg-rose-700 text-white font-extrabold py-3.5 rounded-xl transition-all text-sm mt-6 shadow-md shadow-rose-600/20 flex items-center justify-center gap-2 cursor-pointer';
+                                btnPago.classList.remove('hidden');
+                            }
+                        }
+                    } else if (stPago === 'rechazado') {
+                        const motivoRech = (data.business.motivo_rechazo_pago || '').trim();
+                        compEl.textContent = 'Comprobante Rechazado';
+                        compEl.className = 'text-sm font-bold text-rose-600';
+                        if (expBanner) {
+                            if (expText) {
+                                expText.textContent = isProf
+                                    ? 'El comprobante de pago de este negocio fue rechazado. Por favor, avisale al administrador o dueño.'
+                                    : (motivoRech
+                                        ? `Tu comprobante de pago fue rechazado. Motivo: ${motivoRech}. Por favor, volvé a enviar un comprobante válido.`
+                                        : 'Tu comprobante de pago fue rechazado. Por favor, volvé a enviar un comprobante válido.');
+                            }
+                            expBanner.classList.remove('hidden');
+                            const expBannerLink = expBanner.querySelector('a');
+                            if (expBannerLink && isProf) expBannerLink.classList.add('hidden');
+                        }
+                        if (btnPago) {
+                            if (isProf) {
+                                btnPago.classList.add('hidden');
+                            } else {
+                                btnPago.innerHTML = '<span class="material-symbols-outlined text-[18px]">upload_file</span> Volver a Enviar Comprobante';
+                                btnPago.href = 'pago.html';
+                                btnPago.removeAttribute('target');
+                                btnPago.onclick = null;
+                                btnPago.className = 'text-center w-full bg-rose-600 hover:bg-rose-700 text-white font-extrabold py-3.5 rounded-xl transition-all text-sm mt-6 shadow-md shadow-rose-600/20 flex items-center justify-center gap-2 cursor-pointer';
+                                btnPago.classList.remove('hidden');
+                            }
+                        }
                     } else if (stPago === 'suspendido' || stPago === 'unpaid' || stPago.includes('vencid') || stPago === 'impago' || stPago === 'inactivo') {
                         compEl.textContent = 'Vencido o Impago';
                         compEl.className = 'text-sm font-bold text-red-600';

@@ -21,8 +21,11 @@ try {
       `fecha_pago` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
       `estado` VARCHAR(50) DEFAULT 'aprobado',
       `notas` TEXT DEFAULT NULL,
+      `motivo_rechazo` TEXT DEFAULT NULL,
       INDEX (`id_negocio`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    try { $pdo->query("SELECT motivo_rechazo FROM comprobantes_pago LIMIT 1"); }
+    catch (Exception $eMr) { try { $pdo->exec("ALTER TABLE comprobantes_pago ADD COLUMN motivo_rechazo TEXT DEFAULT NULL"); } catch (Exception $eMr2) {} }
 } catch (Exception $e) {}
 
 // GET: Listar comprobantes
@@ -56,7 +59,7 @@ if ($method === 'GET') {
                     SELECT c.id, c.id_negocio,
                            COALESCE(NULLIF(c.monto, 0), n.precio_pactado, 0) AS monto,
                            COALESCE(NULLIF(TRIM(c.plan), ''), n.plan, 'Básico') AS plan,
-                           c.archivo_path, c.nombre_archivo, c.fecha_pago, c.estado, c.notas,
+                           c.archivo_path, c.nombre_archivo, c.fecha_pago, c.estado, c.notas, c.motivo_rechazo,
                            COALESCE(n.nombre_fantasia, CONCAT('Negocio #', c.id_negocio)) AS nombre_fantasia,
                            COALESCE((SELECT u2.email FROM personal_negocio pn2 JOIN usuarios u2 ON u2.id = pn2.id_usuario WHERE pn2.id_negocio = n.id AND pn2.rol_en_local = 'admin' LIMIT 1), 'Sin email') AS email,
                            COALESCE(n.estado_pago, c.estado) AS estado_pago
@@ -85,7 +88,7 @@ if ($method === 'GET') {
             SELECT c.id, c.id_negocio,
                    COALESCE(NULLIF(c.monto, 0), n.precio_pactado, 0) AS monto,
                    COALESCE(NULLIF(TRIM(c.plan), ''), n.plan, 'Básico') AS plan,
-                   c.archivo_path, c.nombre_archivo, c.fecha_pago, c.estado, c.notas,
+                   c.archivo_path, c.nombre_archivo, c.fecha_pago, c.estado, c.notas, c.motivo_rechazo,
                    COALESCE(n.nombre_fantasia, CONCAT('Negocio #', c.id_negocio)) AS nombre_fantasia,
                    COALESCE((SELECT u2.email FROM personal_negocio pn2 JOIN usuarios u2 ON u2.id = pn2.id_usuario WHERE pn2.id_negocio = n.id AND pn2.rol_en_local = 'admin' LIMIT 1), 'Sin email') AS email,
                    COALESCE(n.estado_pago, c.estado) AS estado_pago

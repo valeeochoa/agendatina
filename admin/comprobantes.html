@@ -103,6 +103,7 @@
                     <option value="">Todos los Estados</option>
                     <option value="pendiente_revision" selected>Pendientes de Revisión</option>
                     <option value="activo">Aprobados / Activos</option>
+                    <option value="rechazado">Rechazados</option>
                 </select>
             </div>
         </div>
@@ -139,13 +140,59 @@
                 <img id="receiptImage" src="" alt="Comprobante" class="max-h-[380px] w-auto rounded-xl object-contain shadow-sm">
                 <iframe id="receiptPdfFrame" src="" class="hidden w-full h-[380px] rounded-xl border-0 bg-white"></iframe>
             </div>
-            <div class="flex gap-3">
-                <a id="receiptDownloadBtn" href="" download target="_blank" class="flex-1 px-4 py-2.5 bg-slate-100 text-slate-700 font-bold rounded-xl text-xs hover:bg-slate-200 transition-colors flex items-center justify-center gap-1">
+            <div class="flex gap-2.5 flex-wrap">
+                <a id="receiptDownloadBtn" href="" download target="_blank" class="flex-1 min-w-[110px] px-4 py-2.5 bg-slate-100 text-slate-700 font-bold rounded-xl text-xs hover:bg-slate-200 transition-colors flex items-center justify-center gap-1">
                     <span class="material-symbols-outlined text-[16px]">download</span> Abrir Archivo
                 </a>
-                <button id="btnApproveFromModal" class="flex-1 px-4 py-2.5 bg-green-600 text-white font-bold rounded-xl text-xs hover:bg-green-700 transition-colors shadow-lg shadow-green-600/30">
-                    Aprobar Pago
+                <button id="btnRejectFromModal" type="button" class="flex-1 min-w-[110px] px-4 py-2.5 bg-rose-50 text-rose-700 border border-rose-200 font-bold rounded-xl text-xs hover:bg-rose-100 transition-colors flex items-center justify-center gap-1 cursor-pointer">
+                    <span class="material-symbols-outlined text-[16px]">cancel</span> Rechazar
                 </button>
+                <button id="btnApproveFromModal" type="button" class="flex-1 min-w-[110px] px-4 py-2.5 bg-green-600 text-white font-bold rounded-xl text-xs hover:bg-green-700 transition-colors shadow-lg shadow-green-600/30 flex items-center justify-center gap-1 cursor-pointer">
+                    <span class="material-symbols-outlined text-[16px]">check_circle</span> Aprobar Pago
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Rechazar Comprobante con Motivo -->
+    <div id="rejectModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-4">
+        <div class="bg-white p-6 rounded-3xl max-w-md w-full shadow-2xl border border-slate-100">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center">
+                        <span class="material-symbols-outlined text-xl">cancel</span>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-extrabold text-slate-900">Rechazar Comprobante</h3>
+                        <p id="rejectModalBizName" class="text-xs text-slate-500 font-medium">Negocio</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeRejectModal()" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"><span class="material-symbols-outlined">close</span></button>
+            </div>
+
+            <div class="space-y-3">
+                <div>
+                    <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Motivos rápidos</span>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button type="button" onclick="setRejectPreset('El monto transferido no coincide con el valor del plan.')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-[11px] font-semibold text-slate-600 transition-colors cursor-pointer">Monto incorrecto</button>
+                        <button type="button" onclick="setRejectPreset('La imagen del comprobante es ilegible o está incompleta.')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-[11px] font-semibold text-slate-600 transition-colors cursor-pointer">Imagen ilegible</button>
+                        <button type="button" onclick="setRejectPreset('La transferencia todavía no se acreditó en nuestra cuenta.')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-[11px] font-semibold text-slate-600 transition-colors cursor-pointer">No acreditada</button>
+                        <button type="button" onclick="setRejectPreset('El alias o titular destinatario no corresponde a Agendatina.')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-[11px] font-semibold text-slate-600 transition-colors cursor-pointer">Destinatario incorrecto</button>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="rejectReasonInput" class="block text-xs font-bold text-slate-700 mb-1.5">Motivo del rechazo (se le mostrará al cliente) *</label>
+                    <textarea id="rejectReasonInput" rows="3" placeholder="Explicá claramente por qué se rechaza este comprobante para que el negocio pueda corregirlo..." class="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-rose-500 resize-none"></textarea>
+                    <p id="rejectErrorMsg" class="hidden text-xs font-bold text-rose-600 mt-1"></p>
+                </div>
+
+                <div class="flex gap-2.5 pt-2">
+                    <button type="button" onclick="closeRejectModal()" class="flex-1 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition-colors cursor-pointer">Cancelar</button>
+                    <button type="button" id="btnConfirmReject" onclick="confirmarRechazoPago()" class="flex-1 px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-extrabold rounded-xl text-xs transition-colors shadow-lg shadow-rose-600/25 flex items-center justify-center gap-1 cursor-pointer">
+                        <span class="material-symbols-outlined text-[16px]">cancel</span> Confirmar Rechazo
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -200,6 +247,11 @@
                 });
         }
 
+        function isReceiptRejected(c) {
+            const estComp = String(c.estado || '').toLowerCase().trim();
+            return estComp === 'rechazado';
+        }
+
         function isReceiptPending(c) {
             const estComp = String(c.estado || '').toLowerCase().trim();
             const estNeg = String(c.estado_pago || '').toLowerCase().trim();
@@ -210,6 +262,7 @@
         function isReceiptApproved(c) {
             const estComp = String(c.estado || '').toLowerCase().trim();
             const estNeg = String(c.estado_pago || '').toLowerCase().trim();
+            if (estComp === 'rechazado') return false;
             if (estComp === 'aprobado' || estComp === 'activo' || estComp === 'pagado') return true;
             return !isReceiptPending(c) && (estNeg === 'activo' || estNeg === 'pagado');
         }
@@ -241,6 +294,8 @@
                     matchStatus = isReceiptPending(c);
                 } else if (status === 'activo') {
                     matchStatus = isReceiptApproved(c);
+                } else if (status === 'rechazado') {
+                    matchStatus = isReceiptRejected(c);
                 } else if (status) {
                     const estadoPago = String(c.estado_pago || c.estado || '').toLowerCase();
                     matchStatus = estadoPago === status.toLowerCase();
@@ -285,11 +340,16 @@
                 const bizName = c.nombre_fantasia || c.nombre_negocio || ('Empresa #' + bizId);
                 const pending = isReceiptPending(c);
                 const approved = isReceiptApproved(c);
+                const rejected = isReceiptRejected(c);
                 const estadoRaw = c.estado || c.estado_pago || 'pendiente';
+                const motivoRechazo = (c.motivo_rechazo || '').trim();
+                const safeBizName = String(bizName).replace(/'/g, "\\'").replace(/"/g, '&quot;');
                 
                 let badgeStatus = '';
                 if (pending) {
                     badgeStatus = '<span class="bg-amber-100 text-amber-800 border border-amber-300 px-3 py-1 rounded-xl text-xs font-bold inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">hourglass_empty</span> En Revisión</span>';
+                } else if (rejected) {
+                    badgeStatus = `<div class="space-y-1"><span class="bg-rose-100 text-rose-800 border border-rose-300 px-3 py-1 rounded-xl text-xs font-bold inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">cancel</span> Rechazado</span>${motivoRechazo ? `<p class="text-[11px] text-rose-700 font-medium max-w-[220px] leading-snug">Motivo: ${motivoRechazo.replace(/</g, '&lt;')}</p>` : ''}</div>`;
                 } else if (approved) {
                     badgeStatus = '<span class="bg-green-100 text-green-700 border border-green-200 px-3 py-1 rounded-xl text-xs font-bold inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">check_circle</span> Aprobado</span>';
                 } else {
@@ -323,14 +383,21 @@
                         </td>
                         <td class="p-4">${badgeStatus}</td>
                         <td class="p-4">
-                            ${hasComp ? `<button onclick="openReceiptModal('${safeReceiptUrl}', ${bizId}, ${compId})" class="text-[#d11149] bg-[#fcb0b3]/20 hover:bg-[#fcb0b3]/40 px-3 py-1.5 rounded-xl border border-[#fcb0b3] font-bold text-xs transition-all flex items-center gap-1 cursor-pointer">
+                            ${hasComp ? `<button onclick="openReceiptModal('${safeReceiptUrl}', ${bizId}, ${compId}, '${safeBizName}', ${pending ? 'true' : 'false'})" class="text-[#d11149] bg-[#fcb0b3]/20 hover:bg-[#fcb0b3]/40 px-3 py-1.5 rounded-xl border border-[#fcb0b3] font-bold text-xs transition-all flex items-center gap-1 cursor-pointer">
                                 <span class="material-symbols-outlined text-[16px]">visibility</span> Ver Recibo
                             </button>` : '<span class="text-xs text-slate-400">Sin archivo</span>'}
                         </td>
                         <td class="p-4 text-center whitespace-nowrap">
-                            ${pending ? `<button onclick="aprobarPago(${bizId}, ${compId})" class="text-green-600 bg-green-50 hover:bg-green-100 px-3 py-1.5 rounded-xl border border-green-200 font-bold text-xs transition-colors inline-flex items-center gap-1 cursor-pointer">
-                                <span class="material-symbols-outlined text-[16px]">check_circle</span> Aprobar Pago
-                            </button>` : `<span class="text-xs font-bold text-emerald-600 inline-flex items-center gap-1"><span class="material-symbols-outlined text-[15px]">verified</span> Validado</span>`}
+                            ${pending ? `<div class="inline-flex items-center gap-1.5">
+                                <button onclick="aprobarPago(${bizId}, ${compId})" class="text-green-600 bg-green-50 hover:bg-green-100 px-3 py-1.5 rounded-xl border border-green-200 font-bold text-xs transition-colors inline-flex items-center gap-1 cursor-pointer">
+                                    <span class="material-symbols-outlined text-[16px]">check_circle</span> Aprobar
+                                </button>
+                                <button onclick="openRejectModal(${bizId}, ${compId}, '${safeBizName}')" class="text-rose-600 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 rounded-xl border border-rose-200 font-bold text-xs transition-colors inline-flex items-center gap-1 cursor-pointer">
+                                    <span class="material-symbols-outlined text-[16px]">cancel</span> Rechazar
+                                </button>
+                            </div>` : (rejected
+                                ? `<span class="text-xs font-bold text-rose-600 inline-flex items-center gap-1"><span class="material-symbols-outlined text-[15px]">cancel</span> Rechazado</span>`
+                                : `<span class="text-xs font-bold text-emerald-600 inline-flex items-center gap-1"><span class="material-symbols-outlined text-[15px]">verified</span> Validado</span>`)}
                         </td>
                     </tr>
                 `;
@@ -339,10 +406,12 @@
         }
 
         let activeComprobanteId = 0;
+        let activeReceiptBizName = '';
 
-        function openReceiptModal(path, negocioId, compId = 0) {
+        function openReceiptModal(path, negocioId, compId = 0, bizName = '', isPending = true) {
             activeReceiptId = negocioId;
             activeComprobanteId = compId;
+            activeReceiptBizName = bizName || ('Empresa #' + negocioId);
             const imgEl = document.getElementById('receiptImage');
             const pdfEl = document.getElementById('receiptPdfFrame');
             const isPdf = /\.pdf(?:$|\?)/i.test(String(path || ''));
@@ -353,6 +422,10 @@
                 if (pdfEl) { pdfEl.classList.add('hidden'); pdfEl.src = ''; }
                 if (imgEl) { imgEl.src = path; imgEl.classList.remove('hidden'); }
             }
+            const btnAppr = document.getElementById('btnApproveFromModal');
+            const btnRej = document.getElementById('btnRejectFromModal');
+            if (btnAppr) btnAppr.classList.toggle('hidden', !isPending);
+            if (btnRej) btnRej.classList.toggle('hidden', !isPending);
             document.getElementById('receiptDownloadBtn').href = path;
             document.getElementById('receiptModal').classList.remove('hidden');
         }
@@ -369,6 +442,94 @@
                 closeReceiptModal();
             }
         });
+
+        document.getElementById('btnRejectFromModal').addEventListener('click', () => {
+            if (activeReceiptId) {
+                const bid = activeReceiptId;
+                const cid = activeComprobanteId;
+                const bname = activeReceiptBizName;
+                closeReceiptModal();
+                openRejectModal(bid, cid, bname);
+            }
+        });
+
+        let rejectTargetBizId = 0;
+        let rejectTargetCompId = 0;
+
+        function openRejectModal(bizId, compId = 0, bizName = '') {
+            rejectTargetBizId = bizId;
+            rejectTargetCompId = compId;
+            document.getElementById('rejectModalBizName').textContent = bizName || ('Empresa #' + bizId);
+            document.getElementById('rejectReasonInput').value = '';
+            const errEl = document.getElementById('rejectErrorMsg');
+            if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
+            document.getElementById('rejectModal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('rejectReasonInput')?.focus(), 50);
+        }
+
+        function closeRejectModal() {
+            document.getElementById('rejectModal').classList.add('hidden');
+        }
+
+        function setRejectPreset(text) {
+            const inp = document.getElementById('rejectReasonInput');
+            if (inp) { inp.value = text; inp.focus(); }
+            const errEl = document.getElementById('rejectErrorMsg');
+            if (errEl) errEl.classList.add('hidden');
+        }
+
+        function confirmarRechazoPago() {
+            const inp = document.getElementById('rejectReasonInput');
+            const errEl = document.getElementById('rejectErrorMsg');
+            const btn = document.getElementById('btnConfirmReject');
+            const motivo = inp ? inp.value.trim() : '';
+            if (!motivo) {
+                if (errEl) {
+                    errEl.textContent = 'Por favor, escribí el motivo del rechazo.';
+                    errEl.classList.remove('hidden');
+                }
+                if (inp) inp.focus();
+                return;
+            }
+            if (errEl) errEl.classList.add('hidden');
+            if (btn) { btn.disabled = true; btn.textContent = 'Rechazando...'; }
+
+            fetch('../backend/admin_api.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    action: 'rechazar_comprobante',
+                    id_negocio: rejectTargetBizId,
+                    comprobante_id: rejectTargetCompId,
+                    motivo: motivo
+                })
+            })
+            .then(r => r.json())
+            .then(d => {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = '<span class="material-symbols-outlined text-[16px]">cancel</span> Confirmar Rechazo';
+                }
+                if (d && d.success) {
+                    closeRejectModal();
+                    loadComprobantes();
+                    if (window.loadAdminNavNotifsCount) window.loadAdminNavNotifsCount();
+                } else if (errEl) {
+                    errEl.textContent = (d && d.error) ? d.error : 'No se pudo rechazar el comprobante.';
+                    errEl.classList.remove('hidden');
+                }
+            })
+            .catch(() => {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = '<span class="material-symbols-outlined text-[16px]">cancel</span> Confirmar Rechazo';
+                }
+                if (errEl) {
+                    errEl.textContent = 'Error de conexión al rechazar el comprobante.';
+                    errEl.classList.remove('hidden');
+                }
+            });
+        }
 
         function aprobarPago(id, compId = 0) {
             fetch('../backend/admin_api.php', {

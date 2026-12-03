@@ -771,6 +771,53 @@ elseif ($method === 'POST') {
     $id_neg = (int)($data['id'] ?? $data['id_negocio'] ?? 0);
     $nuevo_estado = trim($data['estado_pago'] ?? $data['estado'] ?? '');
 
+    // Acción Rechazar Comprobante de Pago con motivo obligatorio
+    if ($action === 'rechazar_comprobante') {
+        $motivo = trim((string)($data['motivo'] ?? ''));
+        $compIdRech = isset($data['comprobante_id']) ? (int)$data['comprobante_id'] : 0;
+
+        if ($id_neg <= 0) {
+            echo json_encode(['success' => false, 'error' => 'Negocio inválido.']);
+            exit;
+        }
+        if ($motivo === '') {
+            echo json_encode(['success' => false, 'error' => 'Debés indicar el motivo del rechazo del comprobante.']);
+            exit;
+        }
+
+        try {
+            try { $pdo->query("SELECT motivo_rechazo FROM comprobantes_pago LIMIT 1"); }
+            catch (Throwable $eCol1) { try { $pdo->exec("ALTER TABLE comprobantes_pago ADD COLUMN motivo_rechazo TEXT DEFAULT NULL"); } catch (Throwable $eCol1b) {} }
+            try { $pdo->query("SELECT motivo_rechazo_pago FROM negocios LIMIT 1"); }
+            catch (Throwable $eCol2) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN motivo_rechazo_pago TEXT DEFAULT NULL"); } catch (Throwable $eCol2b) {} }
+
+            if ($compIdRech > 0) {
+                $pdo->prepare("UPDATE comprobantes_pago SET estado = 'rechazado', motivo_rechazo = ? WHERE id = ? AND id_negocio = ?")
+                    ->execute([$motivo, $compIdRech, $id_neg]);
+            } else {
+                $pdo->prepare("UPDATE comprobantes_pago SET estado = 'rechazado', motivo_rechazo = ? WHERE id_negocio = ? AND estado IN ('pendiente', 'pendiente_revision')")
+                    ->execute([$motivo, $id_neg]);
+            }
+
+            $pdo->prepare("UPDATE negocios SET estado_pago = 'rechazado', motivo_rechazo_pago = ? WHERE id = ?")
+                ->execute([$motivo, $id_neg]);
+
+            try {
+                $pdo->prepare("INSERT INTO notificaciones (id_negocio, titulo, mensaje, fecha) VALUES (?, ?, ?, NOW())")
+                    ->execute([
+                        $id_neg,
+                        '❌ Comprobante de Pago Rechazado',
+                        "Tu comprobante de pago fue rechazado. Motivo: {$motivo}. Por favor, volvé a subir un comprobante válido desde tu Perfil."
+                    ]);
+            } catch (Throwable $eNotifRech) {}
+
+            echo json_encode(['success' => true, 'message' => 'Comprobante rechazado y negocio notificado correctamente.']);
+        } catch (Exception $e) {
+            echo json_encode(['success' => false, 'error' => 'Error al rechazar comprobante: ' . $e->getMessage()]);
+        }
+        exit;
+    }
+
     // Acción Cambiar Estado (Dar de baja / Reactivar / Suspender negocio)
     if ($action === 'cambiar_estado' || $action === 'update_status' || $action === 'dar_baja' || $action === 'baja' || $action === 'desactivar' || $action === 'suspender' || ($id_neg > 0 && !empty($nuevo_estado) && empty($data['nombre_completo']))) {
         if ($id_neg > 0 && !empty($nuevo_estado)) {
@@ -785,7 +832,9 @@ elseif ($method === 'POST') {
                     $stmt = $pdo->prepare("UPDATE negocios SET estado_pago = ?, fecha_eliminado = NOW() WHERE id = ?");
                     $stmt->execute([$nuevo_estado, $id_neg]);
                 } elseif ($nuevo_estado === 'activo' || $nuevo_estado === 'pagado') {
-                    $stmt = $pdo->prepare("UPDATE negocios SET estado_pago = ?, fecha_eliminado = NULL, ultimo_pago = NOW() WHERE id = ?");
+                    try { $pdo->query("SELECT motivo_rechazo_pago FROM negocios LIMIT 1"); }
+                    catch (Throwable $eColMr) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN motivo_rechazo_pago TEXT DEFAULT NULL"); } catch (Throwable $eColMr2) {} }
+                    $stmt = $pdo->prepare("UPDATE negocios SET estado_pago = ?, fecha_eliminado = NULL, ultimo_pago = NOW(), motivo_rechazo_pago = NULL WHERE id = ?");
                     $stmt->execute([$nuevo_estado, $id_neg]);
                     try {
                         $compIdApr = isset($data['comprobante_id']) ? (int)$data['comprobante_id'] : 0;

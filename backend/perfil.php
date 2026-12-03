@@ -149,9 +149,12 @@ try {
         try { $pdo->query("SELECT descuento_aplicado_pct FROM negocios LIMIT 1"); } 
         catch(Throwable $e) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN descuento_aplicado_pct INT DEFAULT 0"); } catch(Throwable $ex) {} }
 
+        try { $pdo->query("SELECT motivo_rechazo_pago FROM negocios LIMIT 1"); } 
+        catch(Throwable $e) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN motivo_rechazo_pago TEXT DEFAULT NULL"); } catch(Throwable $ex) {} }
+
         // Reseteo mensual automático si cambió el mes (YYYY-MM)
         $currentMonthStr = date('Y-m');
-        $stmtN = $pdo->prepare("SELECT id, nombre_fantasia, ruta, plan, max_profesionales, estado_pago, ultimo_pago, fecha_alta, dias_prueba, comprobante, wpp_enviados_mes, mes_wpp_contador, codigo_descuento, descuento_aplicado_pct, precio_pactado, fecha_precio_pactado, aviso_cambio_precio FROM negocios WHERE id = ?");
+        $stmtN = $pdo->prepare("SELECT id, nombre_fantasia, ruta, plan, max_profesionales, estado_pago, ultimo_pago, fecha_alta, dias_prueba, comprobante, wpp_enviados_mes, mes_wpp_contador, codigo_descuento, descuento_aplicado_pct, precio_pactado, fecha_precio_pactado, aviso_cambio_precio, motivo_rechazo_pago FROM negocios WHERE id = ?");
         $stmtN->execute([$id_negocio]);
         $business = $stmtN->fetch(PDO::FETCH_ASSOC);
 
