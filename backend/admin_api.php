@@ -787,6 +787,14 @@ elseif ($method === 'POST') {
                 } elseif ($nuevo_estado === 'activo' || $nuevo_estado === 'pagado') {
                     $stmt = $pdo->prepare("UPDATE negocios SET estado_pago = ?, fecha_eliminado = NULL, ultimo_pago = NOW() WHERE id = ?");
                     $stmt->execute([$nuevo_estado, $id_neg]);
+                    try {
+                        $compIdApr = isset($data['comprobante_id']) ? (int)$data['comprobante_id'] : 0;
+                        if ($compIdApr > 0) {
+                            $pdo->prepare("UPDATE comprobantes_pago SET estado = 'aprobado' WHERE id = ? AND id_negocio = ?")->execute([$compIdApr, $id_neg]);
+                        } else {
+                            $pdo->prepare("UPDATE comprobantes_pago SET estado = 'aprobado' WHERE id_negocio = ? AND estado IN ('pendiente', 'pendiente_revision')")->execute([$id_neg]);
+                        }
+                    } catch (Throwable $eCompApr) {}
                 } else {
                     $stmt = $pdo->prepare("UPDATE negocios SET estado_pago = ?, fecha_eliminado = NULL WHERE id = ?");
                     $stmt->execute([$nuevo_estado, $id_neg]);

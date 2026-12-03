@@ -136,7 +136,8 @@
                 <button onclick="closeReceiptModal()" class="text-slate-400 hover:text-slate-600 p-1"><span class="material-symbols-outlined">close</span></button>
             </div>
             <div class="mb-4 bg-slate-50 p-2 rounded-2xl border border-slate-200 flex justify-center items-center min-h-[250px]">
-                <img id="receiptImage" src="" alt="Comprobante" class="max-h-[350px] w-auto rounded-xl object-contain shadow-sm">
+                <img id="receiptImage" src="" alt="Comprobante" class="max-h-[380px] w-auto rounded-xl object-contain shadow-sm">
+                <iframe id="receiptPdfFrame" src="" class="hidden w-full h-[380px] rounded-xl border-0 bg-white"></iframe>
             </div>
             <div class="flex gap-3">
                 <a id="receiptDownloadBtn" href="" download target="_blank" class="flex-1 px-4 py-2.5 bg-slate-100 text-slate-700 font-bold rounded-xl text-xs hover:bg-slate-200 transition-colors flex items-center justify-center gap-1">
@@ -199,29 +200,79 @@
                 });
         }
 
+        function isReceiptPending(c) {
+            const estComp = String(c.estado || '').toLowerCase().trim();
+            const estNeg = String(c.estado_pago || '').toLowerCase().trim();
+            if (estComp === 'aprobado' || estComp === 'rechazado') return false;
+            return estComp === 'pendiente' || estComp === 'pendiente_revision' || estNeg === 'pendiente_revision' || estNeg === 'pendiente';
+        }
+
+        function isReceiptApproved(c) {
+            const estComp = String(c.estado || '').toLowerCase().trim();
+            const estNeg = String(c.estado_pago || '').toLowerCase().trim();
+            if (estComp === 'aprobado' || estComp === 'activo' || estComp === 'pagado') return true;
+            return !isReceiptPending(c) && (estNeg === 'activo' || estNeg === 'pagado');
+        }
+
+        let initialAutoSwitchDone = false;
+
         function filterComprobantes() {
             const search = (document.getElementById('searchInput')?.value || '').toLowerCase().trim();
-            const status = document.getElementById('statusFilter')?.value || '';
+            const statusSelect = document.getElementById('statusFilter');
+            let status = statusSelect ? statusSelect.value : '';
+
+            // Si al cargar no hay pendientes pero sí hay comprobantes registrados, cambiar automáticamente a "Todos" para que no aparezca vacío
+            if (!initialAutoSwitchDone && status === 'pendiente_revision' && businessesData.length > 0) {
+                const pendingCount = businessesData.filter(c => isReceiptPending(c)).length;
+                if (pendingCount === 0 && statusSelect) {
+                    statusSelect.value = '';
+                    status = '';
+                }
+                initialAutoSwitchDone = true;
+            }
 
             const filtered = businessesData.filter(c => {
                 const name = (c.nombre_fantasia || c.nombre_negocio || '').toLowerCase();
                 const plan = (c.plan || '').toLowerCase();
                 const matchSearch = !search || name.includes(search) || plan.includes(search);
 
-                const estadoPago = c.estado_pago || c.estado || '';
-                const matchStatus = !status || estadoPago === status;
-                const hasReceipt = !!c.archivo_path || !!c.comprobante || (Array.isArray(c.comprobantes) && c.comprobantes.length > 0) || estadoPago === 'pendiente_revision';
+                let matchStatus = true;
+                if (status === 'pendiente_revision') {
+                    matchStatus = isReceiptPending(c);
+                } else if (status === 'activo') {
+                    matchStatus = isReceiptApproved(c);
+                } else if (status) {
+                    const estadoPago = String(c.estado_pago || c.estado || '').toLowerCase();
+                    matchStatus = estadoPago === status.toLowerCase();
+                }
+
+                const hasReceipt = !!c.archivo_path || !!c.comprobante || (Array.isArray(c.comprobantes) && c.comprobantes.length > 0) || isReceiptPending(c);
                 return matchSearch && matchStatus && hasReceipt;
             });
 
             renderTable(filtered);
         }
 
+        function resolveReceiptUrl(rawPath) {
+            if (!rawPath) return '';
+            const p = String(rawPath).trim();
+            if (/^https?:\/\//i.test(p) || p.startsWith('/')) return p;
+            if (p.startsWith('../')) return p;
+            if (p.startsWith('uploads/')) return '../' + p;
+            if (p.startsWith('backend/')) return '../' + p;
+            return '../uploads/' + p.replace(/^\/+/, '');
+        }
+
         function renderTable(list) {
             const tbody = document.getElementById('comprobantesList');
             if (!tbody) return;
             if (!list || list.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="5" class="p-8 text-center text-slate-400 text-sm">No se encontraron comprobantes para el filtro seleccionado.</td></tr>';
+                const totalAll = businessesData.length;
+                const statusVal = document.getElementById('statusFilter')?.value || '';
+                const showAllBtn = (totalAll > 0 && statusVal !== '')
+                    ? `<button type="button" onclick="document.getElementById('statusFilter').value=''; filterComprobantes();" class="mt-3 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl transition-all cursor-pointer">Ver los ${totalAll} comprobantes registrados</button>`
+                    : '';
+                tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-slate-400 text-sm"><div>No se encontraron comprobantes para el filtro seleccionado.</div>${showAllBtn}</td></tr>`;
                 return;
             }
 
@@ -230,40 +281,56 @@
                 const compPath = c.archivo_path || c.comprobante || (Array.isArray(c.comprobantes) && c.comprobantes[0] ? c.comprobantes[0].archivo_path : '');
                 const hasComp = !!compPath;
                 const bizId = c.id_negocio || c.id;
+                const compId = (c.id && c.id_negocio) ? c.id : 0;
                 const bizName = c.nombre_fantasia || c.nombre_negocio || ('Empresa #' + bizId);
-                const estado = c.estado_pago || c.estado || 'pendiente';
+                const pending = isReceiptPending(c);
+                const approved = isReceiptApproved(c);
+                const estadoRaw = c.estado || c.estado_pago || 'pendiente';
                 
                 let badgeStatus = '';
-                if (estado === 'pendiente_revision' || estado === 'pendiente') {
+                if (pending) {
                     badgeStatus = '<span class="bg-amber-100 text-amber-800 border border-amber-300 px-3 py-1 rounded-xl text-xs font-bold inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">hourglass_empty</span> En Revisión</span>';
-                } else if (estado === 'activo' || estado === 'aprobado' || estado === 'pagado') {
+                } else if (approved) {
                     badgeStatus = '<span class="bg-green-100 text-green-700 border border-green-200 px-3 py-1 rounded-xl text-xs font-bold inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">check_circle</span> Aprobado</span>';
                 } else {
-                    badgeStatus = `<span class="bg-slate-100 text-slate-600 px-3 py-1 rounded-xl text-xs font-bold border border-slate-200">${estado}</span>`;
+                    badgeStatus = `<span class="bg-slate-100 text-slate-600 px-3 py-1 rounded-xl text-xs font-bold border border-slate-200">${estadoRaw}</span>`;
                 }
 
-                const safePath = String(compPath).replace(/^uploads\//, '');
+                const receiptUrl = resolveReceiptUrl(compPath);
+                const safeReceiptUrl = receiptUrl.replace(/'/g, "\\'");
+                const montoNum = parseFloat(c.monto || 0);
+                const montoFmt = montoNum > 0 ? `$${Math.round(montoNum).toLocaleString('es-AR')}` : 'Monto a verificar';
+                let fechaFmt = '';
+                if (c.fecha_pago) {
+                    try {
+                        const d = new Date(String(c.fecha_pago).replace(/-/g, '/'));
+                        if (!isNaN(d.getTime())) {
+                            fechaFmt = d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+                        }
+                    } catch(e) {}
+                }
 
                 html += `
                     <tr class="hover:bg-slate-50 border-b border-slate-100 transition-colors">
                         <td class="p-4">
                             <a href="empresa.html?id=${bizId}" class="font-bold text-slate-900 text-base hover:text-purple-600 transition-colors block">${bizName}</a>
-                            <span class="text-xs text-slate-400 font-medium">${c.email || 'Sin correo'}</span>
+                            <span class="text-xs text-slate-400 font-medium block">${c.email || 'Sin correo'}</span>
+                            ${fechaFmt ? `<span class="text-[11px] text-slate-400 font-semibold">📅 ${fechaFmt}</span>` : ''}
                         </td>
                         <td class="p-4">
                             <span class="font-bold text-slate-800 block text-sm">${c.plan || 'Básico'}</span>
-                            <span class="text-xs text-slate-500 font-semibold">$${c.plan === 'Completo' ? '16.667' : (c.plan === 'Intermedio' ? '11.111' : '8.889')} / mes</span>
+                            <span class="text-xs text-emerald-700 font-extrabold">${montoFmt}</span>
                         </td>
                         <td class="p-4">${badgeStatus}</td>
                         <td class="p-4">
-                            ${hasComp ? `<button onclick="openReceiptModal('../uploads/${safePath}', ${bizId})" class="text-[#d11149] bg-[#fcb0b3]/20 hover:bg-[#fcb0b3]/40 px-3 py-1.5 rounded-xl border border-[#fcb0b3] font-bold text-xs transition-all flex items-center gap-1 cursor-pointer">
+                            ${hasComp ? `<button onclick="openReceiptModal('${safeReceiptUrl}', ${bizId}, ${compId})" class="text-[#d11149] bg-[#fcb0b3]/20 hover:bg-[#fcb0b3]/40 px-3 py-1.5 rounded-xl border border-[#fcb0b3] font-bold text-xs transition-all flex items-center gap-1 cursor-pointer">
                                 <span class="material-symbols-outlined text-[16px]">visibility</span> Ver Recibo
                             </button>` : '<span class="text-xs text-slate-400">Sin archivo</span>'}
                         </td>
                         <td class="p-4 text-center whitespace-nowrap">
-                            <button onclick="aprobarPago(${bizId})" class="text-green-600 bg-green-50 hover:bg-green-100 px-3 py-1.5 rounded-xl border border-green-200 font-bold text-xs transition-colors inline-flex items-center gap-1 cursor-pointer">
+                            ${pending ? `<button onclick="aprobarPago(${bizId}, ${compId})" class="text-green-600 bg-green-50 hover:bg-green-100 px-3 py-1.5 rounded-xl border border-green-200 font-bold text-xs transition-colors inline-flex items-center gap-1 cursor-pointer">
                                 <span class="material-symbols-outlined text-[16px]">check_circle</span> Aprobar Pago
-                            </button>
+                            </button>` : `<span class="text-xs font-bold text-emerald-600 inline-flex items-center gap-1"><span class="material-symbols-outlined text-[15px]">verified</span> Validado</span>`}
                         </td>
                     </tr>
                 `;
@@ -271,29 +338,43 @@
             tbody.innerHTML = html;
         }
 
-        function openReceiptModal(path, negocioId) {
+        let activeComprobanteId = 0;
+
+        function openReceiptModal(path, negocioId, compId = 0) {
             activeReceiptId = negocioId;
-            document.getElementById('receiptImage').src = path;
+            activeComprobanteId = compId;
+            const imgEl = document.getElementById('receiptImage');
+            const pdfEl = document.getElementById('receiptPdfFrame');
+            const isPdf = /\.pdf(?:$|\?)/i.test(String(path || ''));
+            if (isPdf) {
+                if (imgEl) imgEl.classList.add('hidden');
+                if (pdfEl) { pdfEl.src = path; pdfEl.classList.remove('hidden'); }
+            } else {
+                if (pdfEl) { pdfEl.classList.add('hidden'); pdfEl.src = ''; }
+                if (imgEl) { imgEl.src = path; imgEl.classList.remove('hidden'); }
+            }
             document.getElementById('receiptDownloadBtn').href = path;
             document.getElementById('receiptModal').classList.remove('hidden');
         }
 
         function closeReceiptModal() {
+            const pdfEl = document.getElementById('receiptPdfFrame');
+            if (pdfEl) pdfEl.src = '';
             document.getElementById('receiptModal').classList.add('hidden');
         }
 
         document.getElementById('btnApproveFromModal').addEventListener('click', () => {
             if (activeReceiptId) {
-                aprobarPago(activeReceiptId);
+                aprobarPago(activeReceiptId, activeComprobanteId);
                 closeReceiptModal();
             }
         });
 
-        function aprobarPago(id) {
+        function aprobarPago(id, compId = 0) {
             fetch('../backend/admin_api.php', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ action: 'update_status', id_negocio: id, estado_pago: 'activo' })
+                body: JSON.stringify({ action: 'update_status', id_negocio: id, estado_pago: 'activo', comprobante_id: compId })
             })
             .then(res => res.json())
             .then(d => {
