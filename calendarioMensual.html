@@ -10,6 +10,123 @@
   <link rel="icon" id="favicon" href="public/logo.png" type="image/png" />
   <link rel="stylesheet" href="assets/css/global.css?v=1.5.9">
 
+  <style>
+    /* Estilo iOS Calendar (distribución y funcionalidad iPhone en tema claro + colores de marca) */
+    body #calMonthlyBox.ios-cal-theme #calendarDays {
+      background: transparent !important;
+      border: none !important;
+      padding: 0 !important;
+      gap: 0 !important;
+    }
+    body #calMonthlyBox.ios-cal-theme #calendarDays > div.ios-cal-day {
+      background-color: transparent !important;
+      border: none !important;
+      border-top: 1px solid rgba(226, 232, 240, 0.85) !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      transform: none !important;
+    }
+    .dark body #calMonthlyBox.ios-cal-theme #calendarDays > div.ios-cal-day {
+      border-top-color: rgba(51, 65, 85, 0.7) !important;
+    }
+    body #calMonthlyBox.ios-cal-theme #calendarDays > div.ios-cal-day:hover:not(.disabled) {
+      background-color: rgba(241, 245, 249, 0.75) !important;
+    }
+    .dark body #calMonthlyBox.ios-cal-theme #calendarDays > div.ios-cal-day:hover:not(.disabled) {
+      background-color: rgba(30, 41, 59, 0.55) !important;
+    }
+    body #calMonthlyBox.ios-cal-theme #calendarDays > div.ios-cal-day.ios-svc-available {
+      background-color: rgba(236, 253, 245, 0.75) !important;
+    }
+    body #calMonthlyBox.ios-cal-theme #calendarDays > div.ios-cal-day.ios-multi-selected {
+      background-color: color-mix(in srgb, var(--color-primario, #D11149) 12%, transparent) !important;
+      box-shadow: inset 0 0 0 2px var(--color-primario, #D11149) !important;
+      border-radius: 12px !important;
+    }
+    body #calMonthlyBox.ios-cal-theme #calendarDays > div.ios-cal-day.selected {
+      background-color: color-mix(in srgb, var(--color-primario, #D11149) 7%, transparent) !important;
+      border-top-color: var(--color-primario, #D11149) !important;
+    }
+    .ios-day-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 13px;
+      line-height: 1;
+      transition: all 0.18s ease;
+    }
+    @media (min-width: 640px) {
+      .ios-day-num {
+        width: 30px;
+        height: 30px;
+        font-size: 14px;
+      }
+    }
+    .ios-cal-day.is-today .ios-day-num {
+      background-color: var(--color-primario, #D11149) !important;
+      color: #ffffff !important;
+      font-weight: 800;
+      box-shadow: 0 4px 10px -2px color-mix(in srgb, var(--color-primario, #D11149) 45%, transparent);
+    }
+    .ios-cal-day.selected:not(.is-today) .ios-day-num {
+      background-color: #0f172a !important;
+      color: #ffffff !important;
+      font-weight: 800;
+    }
+    .dark .ios-cal-day.selected:not(.is-today) .ios-day-num {
+      background-color: #f8fafc !important;
+      color: #0f172a !important;
+    }
+    .ios-cal-day.is-today.selected .ios-day-num {
+      box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--color-primario, #D11149);
+    }
+    .ios-event-pill {
+      display: block;
+      width: 100%;
+      font-size: 9px;
+      line-height: 1.25;
+      font-weight: 700;
+      padding: 1.5px 4px;
+      border-radius: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: left;
+    }
+    @media (min-width: 640px) {
+      .ios-event-pill {
+        font-size: 10px;
+        padding: 2px 5px;
+      }
+    }
+    .ios-week-strip-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 2px;
+      border-radius: 14px;
+      transition: background-color 0.15s ease;
+    }
+    .ios-week-strip-btn:hover {
+      background-color: rgba(241, 245, 249, 0.9);
+    }
+    .dark .ios-week-strip-btn:hover {
+      background-color: rgba(30, 41, 59, 0.8);
+    }
+    .ios-timeline-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .ios-timeline-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+  </style>
+
   <script id="tailwind-config">
     tailwind.config = {
       darkMode: "class",
@@ -80,25 +197,25 @@
       <h2 class="text-2xl font-bold text-slate-800 dark:text-white font-display">Cargando calendario...</h2>
   </div>
 
-  <main class="max-w-5xl mx-auto px-4 py-12 grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 transition-all duration-500" id="mainCalendarWrapper">
+  <main class="max-w-5xl mx-auto px-3 sm:px-4 py-6 sm:py-10 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 transition-all duration-500" id="mainCalendarWrapper">
     <div class="lg:col-span-7 transition-all duration-500" id="calLeftCol">
       <div id="calMonthlyBox"
-        class="bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl border border-slate-200/90 dark:border-slate-700/90 rounded-3xl p-5 sm:p-7 shadow-xl relative transition-all duration-300">
+        class="ios-cal-theme bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800 rounded-[28px] p-4 sm:p-6 shadow-[0_14px_40px_-14px_rgba(15,23,42,0.12)] relative transition-all duration-300">
         
-        <!-- Header Centrado del Calendario -->
-        <div id="mainCalendarHeader" class="flex flex-col items-center justify-center text-center mb-6">
+        <!-- Header sutil del Calendario (mantiene IDs para lógica existente) -->
+        <div id="mainCalendarHeader" class="flex flex-col items-center justify-center text-center mb-4">
           <button id="btnMultiSelect" onclick="toggleMultiSelectMode()"
-            class="hidden items-center gap-2 px-4 py-2 bg-slate-100/90 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl font-bold text-sm transition-all shadow-xs mb-3"
+            class="hidden items-center gap-1.5 px-3.5 py-1.5 bg-slate-100/90 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-full font-bold text-xs transition-all mb-2.5 cursor-pointer"
             title="Activa el modo para seleccionar y bloquear varios días enteros de tu agenda a la vez">
-            <span class="material-symbols-outlined text-[20px]">block</span>
+            <span class="material-symbols-outlined text-[16px]">block</span>
             <span>Bloquear Varios Días</span>
           </button>
 
           <h1 id="mainCalendarTitle"
-            class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white transition-all text-center">
+            class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white transition-all text-center">
             Reserva tu cita
           </h1>
-          <p id="mainCalendarSubtitle" class="text-slate-500 mt-1 text-sm md:text-base transition-all text-center">
+          <p id="mainCalendarSubtitle" class="text-slate-500 mt-0.5 text-xs sm:text-sm transition-all text-center">
             Selecciona el día que mejor te quede.
           </p>
         </div>
@@ -130,55 +247,95 @@
             Cancelar selección
           </button>
         </div>
-        <div id="calMonthInnerBox" class="mb-3 bg-white/50 dark:bg-slate-900/50 backdrop-blur-md p-4 sm:p-5 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 shadow-md transition-all duration-300">
-          <div class="flex items-center justify-between mb-5 p-2 bg-slate-100/80 dark:bg-slate-800/70 rounded-2xl border border-slate-200/60 dark:border-slate-700/60">
-            <button id="prevMonth" type="button" class="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 hover:bg-[#D11149] hover:text-white dark:hover:bg-[#D11149] text-slate-700 dark:text-slate-200 flex items-center justify-center font-bold transition-all shadow-xs hover:shadow-md hover:scale-105 active:scale-95 border border-slate-200/80 dark:border-slate-700 cursor-pointer" title="Mes Anterior">
-              <span class="material-symbols-outlined text-[20px]">chevron_left</span>
-            </button>
-            <div class="flex flex-col items-center">
-              <span class="text-[9px] font-black uppercase tracking-widest text-[#d11149] bg-rose-100/90 dark:bg-rose-950/80 border border-rose-200/80 px-3 py-0.5 rounded-full mb-0.5 shadow-2xs">Vista Mensual</span>
-              <h2 id="monthYear" class="text-center font-extrabold text-base sm:text-lg uppercase tracking-wider text-slate-900 dark:text-slate-100">
-                Abril 2024
-              </h2>
+
+        <!-- Caja Mensual Estilo iOS Calendar -->
+        <div id="calMonthInnerBox" class="mb-2 bg-white dark:bg-slate-900/70 p-2 sm:p-3 rounded-2xl transition-all duration-300">
+          <!-- Barra superior estilo iPhone: píldora de navegación izquierda + píldora de acciones derecha -->
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div class="inline-flex items-center bg-slate-100/95 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 rounded-full p-1 shadow-2xs">
+              <button id="prevMonth" type="button" class="w-8 h-8 rounded-full hover:bg-white dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center transition-all active:scale-95 cursor-pointer" title="Mes Anterior">
+                <span class="material-symbols-outlined text-[19px]">chevron_left</span>
+              </button>
+              <span id="iosYearBadge" class="px-2 text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100 select-none tabular-nums">2026</span>
+              <button id="nextMonth" type="button" class="w-8 h-8 rounded-full hover:bg-white dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center transition-all active:scale-95 cursor-pointer" title="Mes Siguiente">
+                <span class="material-symbols-outlined text-[19px]">chevron_right</span>
+              </button>
             </div>
-            <button id="nextMonth" type="button" class="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 hover:bg-[#D11149] hover:text-white dark:hover:bg-[#D11149] text-slate-700 dark:text-slate-200 flex items-center justify-center font-bold transition-all shadow-xs hover:shadow-md hover:scale-105 active:scale-95 border border-slate-200/80 dark:border-slate-700 cursor-pointer" title="Mes Siguiente">
-              <span class="material-symbols-outlined text-[20px]">chevron_right</span>
-            </button>
+
+            <div class="inline-flex items-center gap-0.5 bg-slate-100/95 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 rounded-full p-1 shadow-2xs">
+              <button type="button" onclick="goToMonthlyToday()" class="px-3 h-8 rounded-full hover:bg-white dark:hover:bg-slate-700 text-xs font-extrabold text-slate-700 dark:text-slate-200 transition-all cursor-pointer" title="Ir a hoy">
+                Hoy
+              </button>
+              <button id="iosQuickAddBtn" type="button" onclick="openManualTurnoModal()" class="hidden w-8 h-8 rounded-full bg-primary text-white hover:opacity-90 items-center justify-center transition-all active:scale-95 cursor-pointer shadow-xs" title="Agregar turno manual">
+                <span class="material-symbols-outlined text-[19px]">add</span>
+              </button>
+            </div>
           </div>
+
+          <!-- Título grande de Mes (estilo iOS) -->
+          <div class="flex items-baseline justify-between px-1 mb-3">
+            <h2 id="monthYear" class="font-extrabold text-2xl sm:text-3xl tracking-tight capitalize text-slate-900 dark:text-white leading-none">
+              Diciembre
+            </h2>
+            <span id="iosMonthSummaryPill" class="hidden text-[11px] font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-full"></span>
+          </div>
+
+          <!-- Encabezado de días de la semana (L M M J V S D) -->
           <div
             id="calendarWeekdaysHeader"
-            class="grid grid-cols-7 gap-2 text-center text-[10px] font-black uppercase text-slate-400 dark:text-slate-500 tracking-widest mb-3 py-1">
-            <div>Dom</div>
-            <div>Lun</div>
-            <div>Mar</div>
-            <div>Mie</div>
-            <div>Jue</div>
-            <div>Vie</div>
-            <div>Sab</div>
+            class="grid grid-cols-7 text-center text-[11px] font-bold uppercase text-slate-400 dark:text-slate-500 tracking-wider pb-2">
+            <div>L</div>
+            <div>M</div>
+            <div>M</div>
+            <div>J</div>
+            <div>V</div>
+            <div>S</div>
+            <div>D</div>
           </div>
-          <div id="calendarDays" class="grid grid-cols-7 gap-1.5 sm:gap-2.5 p-2 sm:p-3 bg-slate-50/80 dark:bg-slate-950/40 rounded-2xl border border-slate-200/60 dark:border-slate-800/60"></div>
+
+          <!-- Grilla de días (con filas horizontales limpias y pills de eventos en modo admin) -->
+          <div id="calendarDays" class="grid grid-cols-7"></div>
+
+          <!-- Barra inferior estilo iPhone (Hoy + ir a vista Día) -->
+          <div class="flex items-center justify-between gap-2 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80">
+            <button type="button" onclick="goToMonthlyToday()"
+              class="px-4 py-2 rounded-full bg-slate-100/95 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100 transition-all active:scale-95 cursor-pointer border border-slate-200/70 dark:border-slate-700/70">
+              Hoy
+            </button>
+
+            <div class="inline-flex items-center bg-slate-100/95 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 rounded-full p-1 text-xs font-extrabold">
+              <button type="button" id="iosPillMonthBtn" onclick="window.setIosMobileFocus && window.setIosMobileFocus('month')"
+                class="px-3 py-1 rounded-full bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs transition-all cursor-pointer">
+                Mes
+              </button>
+              <button type="button" id="iosPillDayBtn" onclick="window.setIosMobileFocus && window.setIosMobileFocus('day')"
+                class="px-3 py-1 rounded-full text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition-all cursor-pointer">
+                Día
+              </button>
+            </div>
+          </div>
         </div>
 
-        <div class="hidden mt-8 pt-6 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 w-full" id="adminControls">
+        <div class="hidden mt-5 pt-5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 sm:gap-2.5 w-full" id="adminControls">
           <button onclick="openServicesModal()"
-            class="flex-1 min-w-[130px] text-sm font-bold bg-[#D11149] hover:bg-[#b00e3d] text-white px-3 py-2.5 rounded-xl transition-colors flex items-center justify-center gap-1.5 shadow-sm whitespace-nowrap cursor-pointer"
+            class="flex-1 min-w-[125px] text-xs sm:text-sm font-bold bg-[#D11149] hover:bg-[#b00e3d] text-white px-3 py-2.5 rounded-2xl transition-colors flex items-center justify-center gap-1.5 shadow-sm whitespace-nowrap cursor-pointer"
             title="Gestionar servicios y horarios propios">
-            <span class="material-symbols-outlined text-[20px]">add</span> Servicios
+            <span class="material-symbols-outlined text-[18px]">add</span> Servicios
           </button>
           <button onclick="copyMyLink()"
-            class="flex-1 min-w-[140px] text-sm font-bold bg-white text-slate-600 border border-slate-200 px-3 py-2.5 rounded-xl hover:text-primary transition-colors flex items-center justify-center gap-2 shadow-sm whitespace-nowrap"
+            class="flex-1 min-w-[135px] text-xs sm:text-sm font-bold bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 px-3 py-2.5 rounded-2xl hover:text-primary transition-colors flex items-center justify-center gap-1.5 shadow-2xs whitespace-nowrap cursor-pointer"
             title="Copiar enlace para clientes">
-            <span class="material-symbols-outlined text-[20px]">share</span> Compartir Enlace
+            <span class="material-symbols-outlined text-[18px]">share</span> Compartir Enlace
           </button>
           <button id="previewClientBtn"
-            class="flex-1 min-w-[140px] text-sm font-bold bg-white text-slate-600 border border-slate-200 px-3 py-2.5 rounded-xl hover:text-primary transition-colors flex items-center justify-center gap-2 shadow-sm whitespace-nowrap"
+            class="flex-1 min-w-[130px] text-xs sm:text-sm font-bold bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 px-3 py-2.5 rounded-2xl hover:text-primary transition-colors flex items-center justify-center gap-1.5 shadow-2xs whitespace-nowrap cursor-pointer"
             title="Ver como cliente">
-            <span class="material-symbols-outlined text-[20px]">visibility</span> Vista Cliente
+            <span class="material-symbols-outlined text-[18px]">visibility</span> Vista Cliente
           </button>
           <button id="btnPapeleraCalendar" onclick="openPapeleraModal()"
-            class="hidden flex-1 min-w-[120px] text-sm font-bold bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 px-3 py-2.5 rounded-xl transition-colors flex items-center justify-center gap-2 shadow-2xs whitespace-nowrap"
+            class="hidden flex-1 min-w-[115px] text-xs sm:text-sm font-bold bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 px-3 py-2.5 rounded-2xl transition-colors flex items-center justify-center gap-1.5 shadow-2xs whitespace-nowrap cursor-pointer"
             title="Ver turnos borrados o en la papelera">
-            <span class="material-symbols-outlined text-[20px]">delete_outline</span> Papelera
+            <span class="material-symbols-outlined text-[18px]">delete_outline</span> Papelera
           </button>
         </div>
       </div>
@@ -187,9 +344,23 @@
     <div class="lg:col-span-5 transition-all duration-500" id="calRightCol">
       <div id="dayDetailsContainer" class="hidden scroll-mt-20 animate-in fade-in slide-in-from-bottom-4 duration-500">
         <div id="clientBookingView"
-          class="bg-white dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-[0_14px_40px_-14px_rgba(15,23,42,0.1)] relative transition-all duration-300">
-          <div class="flex items-center gap-3.5 pb-5 mb-6 border-b border-slate-100 dark:border-slate-800">
-            <div class="w-12 h-12 bg-primary/10 text-primary border border-primary/15 rounded-2xl flex items-center justify-center shrink-0">
+          class="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800 rounded-[28px] p-5 sm:p-7 shadow-[0_14px_40px_-14px_rgba(15,23,42,0.12)] relative transition-all duration-300">
+          <!-- Tira semanal iOS para cambio rápido de día (Cliente) -->
+          <div id="iosClientWeekStripWrap" class="mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div class="flex items-center justify-between mb-2">
+              <button type="button" onclick="window.setIosMobileFocus && window.setIosMobileFocus('month')"
+                class="lg:hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-200 cursor-pointer">
+                <span class="material-symbols-outlined text-[16px]">chevron_left</span>
+                <span id="iosClientBackMonthLabel">Mes</span>
+              </button>
+              <span class="hidden lg:inline text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Semana seleccionada</span>
+              <span id="iosClientSelectedDateBadge" class="text-xs font-extrabold text-primary capitalize"></span>
+            </div>
+            <div id="iosClientWeekStrip" class="grid grid-cols-7 gap-1"></div>
+          </div>
+
+          <div class="flex items-center gap-3.5 pb-4 mb-5 border-b border-slate-100 dark:border-slate-800">
+            <div class="w-11 h-11 bg-primary/10 text-primary border border-primary/15 rounded-2xl flex items-center justify-center shrink-0">
               <span class="material-symbols-outlined text-2xl">schedule</span>
             </div>
             <div class="min-w-0">
@@ -284,36 +455,65 @@
         </div>
 
         <div id="adminDayView"
-          class="hidden bg-white/60 dark:bg-slate-900/60 backdrop-blur-md border-2 border-slate-200/90 dark:border-slate-700/90 rounded-3xl p-5 sm:p-6 shadow-md relative transition-all duration-300">
-          <div class="flex justify-between items-start mb-5">
-            <h3 class="text-xl font-bold">
-              Agenda del día<br />
-              <span id="adminSelectedDateText" class="text-primary font-medium text-sm"></span>
-              <div id="adminSelectedProfText" class="text-purple-400 font-medium text-xs hidden mt-1"></div>
-            </h3>
-            <div id="adminDayActionBtns" class="flex gap-2">
-              <button onclick="openManualTurnoModal()"
-                class="bg-slate-100 hover:bg-primary text-slate-600 hover:text-white p-2 rounded-xl transition-colors"
-                title="Añadir Turno / Bloquear Horario">
-                <span class="material-symbols-outlined">add</span>
+          class="hidden bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800 rounded-[28px] p-4 sm:p-6 shadow-[0_14px_40px_-14px_rgba(15,23,42,0.12)] relative transition-all duration-300">
+          <!-- Barra superior estilo iPhone Vista Día -->
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <button type="button" id="iosBackToMonthBtn" onclick="window.setIosMobileFocus && window.setIosMobileFocus('month')"
+              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-slate-100/95 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100 transition-all cursor-pointer border border-slate-200/70 dark:border-slate-700/70">
+              <span class="material-symbols-outlined text-[18px]">chevron_left</span>
+              <span id="iosAdminBackMonthLabel" class="capitalize">Mes</span>
+            </button>
+
+            <div id="adminDayActionBtns" class="inline-flex items-center gap-1 bg-slate-100/95 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 rounded-full p-1">
+              <button type="button" id="iosToggleDayModeBtn" onclick="window.toggleIosAdminDayMode && window.toggleIosAdminDayMode()"
+                class="px-2.5 h-8 rounded-full hover:bg-white dark:hover:bg-slate-700 text-[11px] font-extrabold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 transition-all cursor-pointer"
+                title="Alternar entre Línea de Tiempo (iOS) y Lista Clásica">
+                <span class="material-symbols-outlined text-[16px]" id="iosToggleDayModeIcon">view_agenda</span>
+                <span id="iosToggleDayModeText" class="hidden sm:inline">Lista</span>
               </button>
-              <button id="toggleDayBlockBtn" class="bg-slate-100 hover:bg-red-500 text-slate-600 hover:text-white p-2 rounded-xl transition-colors"
+              <button id="toggleDayBlockBtn" type="button" class="w-8 h-8 rounded-full hover:bg-red-500 text-slate-600 dark:text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
                 title="Bloquear todo el día">
-                <span class="material-symbols-outlined">block</span>
+                <span class="material-symbols-outlined text-[18px]">block</span>
+              </button>
+              <button type="button" onclick="openManualTurnoModal()"
+                class="w-8 h-8 rounded-full bg-primary text-white hover:opacity-90 flex items-center justify-center transition-all active:scale-95 cursor-pointer shadow-xs"
+                title="Añadir Turno / Bloquear Horario">
+                <span class="material-symbols-outlined text-[19px]">add</span>
               </button>
             </div>
           </div>
 
-          <div id="adminTimeSlotsContainer" class="mb-6">
+          <!-- Tira semanal horizontal de 7 días (estilo iOS) -->
+          <div id="iosAdminWeekStrip" class="grid grid-cols-7 gap-1 mb-2.5"></div>
+
+          <!-- Subencabezado centrado con fecha completa (ej. Miércoles, 9 de dic de 2026) -->
+          <div class="text-center py-2 mb-3 border-y border-slate-100 dark:border-slate-800/90 bg-slate-50/70 dark:bg-slate-800/40 -mx-4 sm:-mx-6 px-4">
+            <div id="adminSelectedDateText" class="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100 capitalize"></div>
+            <div id="adminSelectedProfText" class="text-primary font-bold text-[11px] hidden mt-0.5"></div>
+          </div>
+
+          <!-- Línea de Tiempo Horaria Proporcional (iOS Day Timeline) -->
+          <div id="iosAdminTimelineContainer" class="mb-3">
+            <div id="iosAdminTimelineScroll" class="ios-timeline-scroll relative max-h-[520px] overflow-y-auto overscroll-contain pr-1">
+              <div id="iosAdminTimelineGrid" class="relative w-full"></div>
+            </div>
+            <div class="mt-2.5 flex items-center justify-between text-[11px] text-slate-400 font-semibold px-1">
+              <span>Tocá una hora vacía para agendar</span>
+              <span id="iosAdminDayCountBadge" class="font-extrabold text-slate-600 dark:text-slate-300"></span>
+            </div>
+          </div>
+
+          <!-- Vista Grilla / Lista Clásica (usada al alternar a Lista o en Modo Columnas) -->
+          <div id="adminTimeSlotsContainer" class="hidden mb-6">
             <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">
               Grilla de Horarios
             </h4>
             <div id="adminTimeSlots"
-              class="space-y-2 max-h-[300px] overflow-y-auto overscroll-contain pr-2 border border-slate-800 rounded-xl p-2"></div>
+              class="space-y-2 max-h-[340px] overflow-y-auto overscroll-contain pr-2 border border-slate-200 dark:border-slate-700 rounded-2xl p-2"></div>
           </div>
 
           <div id="adminAppointmentsList"
-            class="space-y-4 max-h-[400px] overflow-y-auto overscroll-contain pr-2 border-t border-slate-800 pt-6"></div>
+            class="hidden space-y-3 max-h-[400px] overflow-y-auto overscroll-contain pr-1 border-t border-slate-100 dark:border-slate-800 pt-4"></div>
         </div>
       </div>
 
@@ -676,7 +876,7 @@
   </footer>
   <script src="assets/js/icon-picker.js?v=1.0.0" defer></script>
   <script src="assets/js/script.js?v=1.6.7" defer></script>
-  <script src="assets/js/calendario.js?v=1.9.1" defer></script>
+  <script src="assets/js/calendario.js?v=1.9.2" defer></script>
 </body>
 
 </html>

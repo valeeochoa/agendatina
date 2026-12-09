@@ -968,16 +968,440 @@ window.cal_changeMonth = function(delta) {
     cal_renderCalendar();
 };
 
+function cal_getIosServiceColor(apt) {
+    if (!apt) return '#0ea5e9';
+    if (apt.estado === 'bloqueado') return '#ef4444';
+    if (apt.estado === 'pendiente') return '#f59e0b';
+    const svcName = String(apt.servicio || '').trim().toLowerCase();
+    if (svcName && Array.isArray(services)) {
+        const matched = services.find(s => String(s.nombre || '').trim().toLowerCase() === svcName);
+        if (matched && matched.color && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(String(matched.color).trim())) {
+            return String(matched.color).trim();
+        }
+    }
+    const palette = ['#0d9488', '#6366f1', '#ec4899', '#0284c7', '#8b5cf6', '#10b981'];
+    let hash = 0;
+    const seed = svcName || String(apt.profesional || apt.id || '0');
+    for (let k = 0; k < seed.length; k++) hash = ((hash << 5) - hash) + seed.charCodeAt(k);
+    return palette[Math.abs(hash) % palette.length];
+}
+
+function cal_getFilteredAppointmentsByDateMap() {
+    const map = {};
+    if (!Array.isArray(allAppointments)) return map;
+    allAppointments.forEach(t => {
+        if (!t || !t.fecha) return;
+        if (t.estado === 'eliminado' || t.estado === 'cancelado' || t.estado === 'rechazado') return;
+        if (typeof window.isCalendarClassTurno === 'function' && window.isCalendarClassTurno(t)) return;
+        if (window.currentUserIsProfOnlyOwn && window.currentProfOnlyOwnName) {
+            if (!t.profesional || !window.isSameProf(t.profesional, window.currentProfOnlyOwnName)) return;
+        } else if (globalSelectedProfessional && globalSelectedProfessional !== 'columnas' && globalSelectedProfessional !== 'todos' && globalSelectedProfessional !== 'Cualquiera' && globalSelectedProfessional !== 'Cualquiera (Sin preferencia)') {
+            if (!t.profesional || !window.isSameProf(t.profesional, globalSelectedProfessional)) return;
+        }
+        if (!map[t.fecha]) map[t.fecha] = [];
+        map[t.fecha].push(t);
+    });
+    Object.keys(map).forEach(k => {
+        map[k].sort((a, b) => String(a.hora || '').localeCompare(String(b.hora || '')));
+    });
+    return map;
+}
+
+window.iosAdminDayMode = window.iosAdminDayMode || 'timeline';
+
+window.toggleIosAdminDayMode = function() {
+    window.iosAdminDayMode = (window.iosAdminDayMode === 'timeline') ? 'list' : 'timeline';
+    if (cal_selectedDate && typeof renderAdminDayView === 'function') {
+        renderAdminDayView(toYYYYMMDD(cal_selectedDate));
+    }
+};
+
+window.goToMonthlyToday = function() {
+    const now = new Date();
+    const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    cal_currentDate = new Date(todayDate.getFullYear(), todayDate.getMonth(), 1);
+    const effectiveIsAdmin = isAdmin && !isPreviewMode;
+    if (effectiveIsAdmin || window.isWorkingDay(todayDate)) {
+        cal_selectDate(todayDate);
+    } else {
+        cal_renderCalendar();
+        if (typeof showToast === 'function') {
+            showToast('Hoy el establecimiento está cerrado. Elegí otro día habilitado.', 'info');
+        }
+    }
+};
+
+window.setIosMobileFocus = function(mode) {
+    const pillMonth = document.getElementById('iosPillMonthBtn');
+    const pillDay = document.getElementById('iosPillDayBtn');
+    const activeClasses = ['bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-2xs'];
+    const idleClasses = ['text-slate-500', 'dark:text-slate-400'];
+
+    if (pillMonth && pillDay) {
+        if (mode === 'day') {
+            pillDay.classList.add(...activeClasses);
+            pillDay.classList.remove(...idleClasses);
+            pillMonth.classList.remove(...activeClasses);
+            pillMonth.classList.add(...idleClasses);
+        } else {
+            pillMonth.classList.add(...activeClasses);
+            pillMonth.classList.remove(...idleClasses);
+            pillDay.classList.remove(...activeClasses);
+            pillDay.classList.add(...idleClasses);
+        }
+    }
+
+    if (mode === 'day') {
+        if (!cal_selectedDate) {
+            const now = new Date();
+            const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            cal_selectDate(todayDate);
+        }
+        const dayContainer = document.getElementById('dayDetailsContainer');
+        if (dayContainer) {
+            dayContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    } else {
+        const monthBox = document.getElementById('calMonthlyBox');
+        if (monthBox) {
+            monthBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }
+};
+
+function renderIosWeekStrip(containerId, anchorDate, effectiveIsAdmin) {
+    const container = document.getElementById(containerId);
+    if (!container || !anchorDate) return;
+
+    const confPrimerDia = window.businessWebConfig?.primer_dia_semana;
+    const startDay = (confPrimerDia !== undefined && confPrimerDia !== null) ? parseInt(confPrimerDia) : 1;
+    const anchor = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), anchorDate.getDate());
+    const diffToStart = (anchor.getDay() - startDay + 7) % 7;
+    const weekStart = new Date(anchor);
+    weekStart.setDate(anchor.getDate() - diffToStart);
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const dayLetters = startDay === 1 ? ['L', 'M', 'M', 'J', 'V', 'S', 'D'] : ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
+    const aptsByDate = effectiveIsAdmin ? cal_getFilteredAppointmentsByDateMap() : {};
+
+    container.innerHTML = '';
+    for (let i = 0; i < 7; i++) {
+        const d = new Date(weekStart);
+        d.setDate(weekStart.getDate() + i);
+        const ds = toYYYYMMDD(d);
+        const isSelected = d.getTime() === anchor.getTime();
+        const isToday = d.getTime() === today.getTime();
+        const isPast = d < today;
+        const isClosed = !window.isWorkingDay(d);
+        const isBlocked = cal_bookedSlots[ds] && cal_bookedSlots[ds].includes('blocked_day');
+        const clickable = effectiveIsAdmin ? true : (!isPast && !isClosed && !isBlocked);
+        const hasEvents = effectiveIsAdmin && aptsByDate[ds] && aptsByDate[ds].length > 0;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `ios-week-strip-btn ${clickable ? 'cursor-pointer' : 'opacity-40 cursor-not-allowed'}`;
+        if (!clickable) btn.disabled = true;
+
+        let numClass = 'w-8 h-8 rounded-full flex items-center justify-center text-xs sm:text-sm font-extrabold transition-all ';
+        if (isSelected) {
+            numClass += isToday
+                ? 'bg-[var(--color-primario,#D11149)] text-white shadow-sm'
+                : 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xs';
+        } else if (isToday) {
+            numClass += 'text-[var(--color-primario,#D11149)] bg-[color-mix(in_srgb,var(--color-primario,#D11149)_10%,transparent)]';
+        } else {
+            numClass += 'text-slate-700 dark:text-slate-200';
+        }
+
+        const dotHtml = hasEvents
+            ? `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-[var(--color-primario,#D11149)]' : 'bg-slate-400'}"></span>`
+            : '<span class="w-1.5 h-1.5 rounded-full opacity-0"></span>';
+
+        btn.innerHTML = `
+            <span class="text-[10px] font-bold uppercase ${isToday ? 'text-[var(--color-primario,#D11149)]' : 'text-slate-400'}">${dayLetters[i]}</span>
+            <span class="${numClass}">${d.getDate()}</span>
+            ${dotHtml}
+        `;
+
+        if (clickable) {
+            btn.addEventListener('click', () => {
+                if (d.getMonth() !== cal_currentDate.getMonth() || d.getFullYear() !== cal_currentDate.getFullYear()) {
+                    cal_currentDate = new Date(d.getFullYear(), d.getMonth(), 1);
+                }
+                cal_selectDate(d);
+            });
+        }
+        container.appendChild(btn);
+    }
+}
+
+function renderIosAdminTimeline(dateString, appointmentsForDay, isPastDay, isTodaySelected) {
+    const grid = document.getElementById('iosAdminTimelineGrid');
+    const scrollBox = document.getElementById('iosAdminTimelineScroll');
+    const countBadge = document.getElementById('iosAdminDayCountBadge');
+    if (!grid) return;
+
+    const HOUR_HEIGHT = 64;
+    const parseHour = (str, fallback) => {
+        if (!str || typeof str !== 'string') return fallback;
+        const m = str.match(/^(\d{1,2})/);
+        return m ? Math.max(0, Math.min(23, parseInt(m[1], 10))) : fallback;
+    };
+
+    let minHour = parseHour(window.businessWebConfig?.hora_apertura, 8);
+    let maxHour = parseHour(window.businessWebConfig?.hora_cierre, 21);
+    if (maxHour <= minHour) maxHour = Math.min(23, minHour + 12);
+
+    const parsedApts = (appointmentsForDay || []).map(apt => {
+        const parts = String(apt.hora || '09:00').substring(0, 5).split(':').map(Number);
+        const startMins = ((parts[0] || 0) * 60) + (parts[1] || 0);
+        const dur = Math.max(15, parseInt(apt.duracion_minutos || apt.duracion || 30, 10) || 30);
+        const endMins = startMins + dur;
+        return { apt, startMins, endMins, dur };
+    }).sort((a, b) => a.startMins - b.startMins || b.dur - a.dur);
+
+    parsedApts.forEach(item => {
+        const sH = Math.floor(item.startMins / 60);
+        const eH = Math.ceil(item.endMins / 60);
+        if (sH < minHour) minHour = Math.max(0, sH);
+        if (eH > maxHour) maxHour = Math.min(24, eH);
+    });
+
+    const totalHours = Math.max(1, maxHour - minHour);
+    const totalHeight = totalHours * HOUR_HEIGHT;
+    grid.innerHTML = '';
+    grid.style.height = `${totalHeight}px`;
+
+    if (countBadge) {
+        const n = parsedApts.length;
+        countBadge.textContent = n === 0 ? 'Sin turnos' : `${n} ${n === 1 ? 'turno' : 'turnos'}`;
+    }
+
+    // 1. Filas horarias (08:00, 09:00, ...)
+    for (let h = minHour; h < maxHour; h++) {
+        const topPx = (h - minHour) * HOUR_HEIGHT;
+        const hourLabel = `${String(h).padStart(2, '0')}:00`;
+
+        const row = document.createElement('div');
+        row.className = 'absolute inset-x-0 flex items-start group cursor-pointer';
+        row.style.top = `${topPx}px`;
+        row.style.height = `${HOUR_HEIGHT}px`;
+
+        row.innerHTML = `
+            <div class="w-12 shrink-0 pr-2.5 -mt-2 text-right text-[11px] font-semibold text-slate-400 dark:text-slate-500 tabular-nums select-none">${hourLabel}</div>
+            <div class="flex-1 h-full border-t border-slate-100 dark:border-slate-800/90 group-hover:bg-slate-50/70 dark:group-hover:bg-slate-800/35 transition-colors relative">
+                <div class="absolute inset-x-0 top-1/2 border-t border-dashed border-slate-100/70 dark:border-slate-800/40 pointer-events-none"></div>
+            </div>
+        `;
+
+        row.addEventListener('click', (e) => {
+            if (e.target.closest('.ios-timeline-event')) return;
+            if (typeof openManualTurnoModal === 'function') {
+                openManualTurnoModal(hourLabel);
+            }
+        });
+
+        row.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            row.classList.add('bg-primary/5');
+        });
+        row.addEventListener('dragleave', () => {
+            row.classList.remove('bg-primary/5');
+        });
+        row.addEventListener('drop', (e) => {
+            e.preventDefault();
+            row.classList.remove('bg-primary/5');
+            const aptId = e.dataTransfer.getData('text/plain');
+            if (aptId && typeof moveAppointmentToDate === 'function') {
+                moveAppointmentToDate(aptId, dateString, hourLabel);
+            }
+        });
+
+        grid.appendChild(row);
+    }
+
+    // 2. Capa de eventos proporcionales (con manejo automático de solapamientos)
+    const eventsLayer = document.createElement('div');
+    eventsLayer.className = 'absolute top-0 bottom-0 right-0 pointer-events-none';
+    eventsLayer.style.left = '52px';
+
+    // Asignación de columnas para turnos superpuestos
+    const clusters = [];
+    parsedApts.forEach(item => {
+        let placed = false;
+        for (const cluster of clusters) {
+            if (cluster.maxEnd > item.startMins) {
+                cluster.items.push(item);
+                cluster.maxEnd = Math.max(cluster.maxEnd, item.endMins);
+                placed = true;
+                break;
+            }
+        }
+        if (!placed) {
+            clusters.push({ items: [item], maxEnd: item.endMins });
+        }
+    });
+
+    const fmtMins = (totalM) => {
+        const hh = Math.floor(totalM / 60) % 24;
+        const mm = totalM % 60;
+        return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+    };
+
+    clusters.forEach(cluster => {
+        const colEnds = [];
+        cluster.items.forEach(item => {
+            let colIdx = colEnds.findIndex(endT => endT <= item.startMins);
+            if (colIdx === -1) {
+                colIdx = colEnds.length;
+                colEnds.push(item.endMins);
+            } else {
+                colEnds[colIdx] = item.endMins;
+            }
+            item._col = colIdx;
+        });
+        const totalCols = Math.max(1, colEnds.length);
+
+        cluster.items.forEach(item => {
+            const { apt, startMins, endMins } = item;
+            const topPx = ((startMins - minHour * 60) / 60) * HOUR_HEIGHT;
+            const heightPx = Math.max(34, ((endMins - startMins) / 60) * HOUR_HEIGHT - 2);
+            const widthPct = 100 / totalCols;
+            const leftPct = item._col * widthPct;
+
+            const accent = cal_getIosServiceColor(apt);
+            const isPend = apt.estado === 'pendiente';
+            const isBlocked = apt.estado === 'bloqueado';
+            const clientName = apt.cliente_nombre || ((apt.nombre || '') + ' ' + (apt.apellido || '')).trim() || 'Sin Nombre';
+            const titleText = isBlocked ? 'Horario Bloqueado' : (apt.servicio || clientName);
+            const subtitleText = isBlocked ? (apt.notas || 'Bloqueo manual') : clientName;
+            const timeRange = `${fmtMins(startMins)} – ${fmtMins(endMins)}`;
+            const safeTitle = typeof escapeHtml === 'function' ? escapeHtml(titleText) : titleText;
+            const safeSub = typeof escapeHtml === 'function' ? escapeHtml(subtitleText) : subtitleText;
+            const safeProf = apt.profesional ? (typeof escapeHtml === 'function' ? escapeHtml(apt.profesional) : apt.profesional) : '';
+
+            const card = document.createElement('div');
+            card.className = 'ios-timeline-event pointer-events-auto absolute rounded-xl px-2.5 py-1.5 overflow-hidden cursor-pointer transition-all hover:shadow-md hover:brightness-[0.98] select-none';
+            card.style.top = `${topPx + 1}px`;
+            card.style.height = `${heightPx}px`;
+            card.style.left = `calc(${leftPct}% + 2px)`;
+            card.style.width = `calc(${widthPct}% - 4px)`;
+            card.style.backgroundColor = `color-mix(in srgb, ${accent} 13%, #ffffff)`;
+            card.style.border = `1px solid color-mix(in srgb, ${accent} 28%, transparent)`;
+            card.style.borderLeft = `4px solid ${accent}`;
+
+            if (!isBlocked) {
+                card.draggable = true;
+                card.title = `${titleText} (${timeRange}) — Click para gestionar o arrastrá a otro día/hora`;
+                card.addEventListener('dragstart', (e) => {
+                    e.dataTransfer.setData('text/plain', apt.id);
+                    setTimeout(() => card.classList.add('opacity-50'), 0);
+                });
+                card.addEventListener('dragend', () => {
+                    card.classList.remove('opacity-50');
+                });
+            }
+
+            const compact = heightPx < 48;
+            card.innerHTML = `
+                <div class="flex items-start justify-between gap-1 leading-tight">
+                    <div class="min-w-0 flex-1">
+                        <div class="text-xs font-extrabold text-slate-900 truncate">${safeTitle}</div>
+                        ${!compact ? `<div class="text-[11px] font-semibold text-slate-600 truncate mt-0.5">${safeSub}${safeProf && safeProf !== 'Cualquiera' ? ` · ${safeProf}` : ''}</div>` : ''}
+                    </div>
+                    ${isPend ? `<span class="shrink-0 text-[9px] font-black uppercase px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Pend.</span>` : ''}
+                </div>
+                <div class="flex items-center gap-1 text-[10px] font-bold mt-0.5" style="color: ${accent};">
+                    <span class="material-symbols-outlined text-[12px]">schedule</span>
+                    <span>${timeRange}</span>
+                    ${compact && !isBlocked ? `<span class="text-slate-500 truncate">· ${safeSub}</span>` : ''}
+                </div>
+            `;
+
+            card.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (isBlocked) {
+                    if (typeof cancelarTurnoAdmin === 'function') cancelarTurnoAdmin(apt.id);
+                } else if (typeof window.openEditTurnoModal === 'function') {
+                    window.openEditTurnoModal(apt.id);
+                }
+            });
+
+            eventsLayer.appendChild(card);
+        });
+    });
+
+    grid.appendChild(eventsLayer);
+
+    // 3. Línea roja/primaria de hora actual si estamos viendo Hoy
+    if (isTodaySelected) {
+        const now = new Date();
+        const nowMins = now.getHours() * 60 + now.getMinutes();
+        if (nowMins >= minHour * 60 && nowMins <= maxHour * 60) {
+            const topNow = ((nowMins - minHour * 60) / 60) * HOUR_HEIGHT;
+            const nowLine = document.createElement('div');
+            nowLine.className = 'absolute inset-x-0 pointer-events-none flex items-center z-20';
+            nowLine.style.top = `${topNow}px`;
+            nowLine.innerHTML = `
+                <span class="w-12 pr-1.5 text-right text-[10px] font-black text-[var(--color-primario,#D11149)] tabular-nums">${fmtMins(nowMins)}</span>
+                <span class="w-2.5 h-2.5 rounded-full bg-[var(--color-primario,#D11149)] -ml-1 shrink-0 shadow-xs"></span>
+                <div class="flex-1 h-[2px] bg-[var(--color-primario,#D11149)]"></div>
+            `;
+            grid.appendChild(nowLine);
+        }
+    }
+
+    // Auto-scroll suave al primer turno del día o a la hora actual
+    if (scrollBox) {
+        let targetMins = null;
+        if (parsedApts.length > 0) {
+            targetMins = Math.max(minHour * 60, parsedApts[0].startMins - 45);
+        } else if (isTodaySelected) {
+            const now = new Date();
+            targetMins = Math.max(minHour * 60, (now.getHours() * 60 + now.getMinutes()) - 60);
+        }
+        if (targetMins !== null) {
+            const targetPx = ((targetMins - minHour * 60) / 60) * HOUR_HEIGHT;
+            scrollBox.scrollTop = Math.max(0, targetPx);
+        }
+    }
+}
+
 function cal_renderCalendar() {
     const monthYearEl = document.getElementById('monthYear');
     if (!monthYearEl) return;
 
     const year = cal_currentDate.getFullYear();
     const month = cal_currentDate.getMonth();
-    
-    monthYearEl.textContent = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' }).format(cal_currentDate);
+    const isIosTheme = Boolean(document.getElementById('calMonthlyBox')?.classList.contains('ios-cal-theme'));
+    const iosYearBadge = document.getElementById('iosYearBadge');
+    const monthOnlyName = new Intl.DateTimeFormat('es-ES', { month: 'long' }).format(cal_currentDate);
+
+    if (isIosTheme && iosYearBadge) {
+        iosYearBadge.textContent = String(year);
+        monthYearEl.textContent = monthOnlyName;
+    } else {
+        monthYearEl.textContent = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' }).format(cal_currentDate);
+    }
+
+    const iosAdminBackMonthLabel = document.getElementById('iosAdminBackMonthLabel');
+    if (iosAdminBackMonthLabel) iosAdminBackMonthLabel.textContent = monthOnlyName;
+    const iosClientBackMonthLabel = document.getElementById('iosClientBackMonthLabel');
+    if (iosClientBackMonthLabel) iosClientBackMonthLabel.textContent = monthOnlyName;
     
     const effectiveIsAdmin = isAdmin && !isPreviewMode;
+    const iosQuickAddBtn = document.getElementById('iosQuickAddBtn');
+    if (iosQuickAddBtn) {
+        if (effectiveIsAdmin) {
+            iosQuickAddBtn.classList.remove('hidden');
+            iosQuickAddBtn.classList.add('inline-flex');
+        } else {
+            iosQuickAddBtn.classList.add('hidden');
+            iosQuickAddBtn.classList.remove('inline-flex');
+        }
+    }
+
     const prevMonthBtn = document.getElementById('prevMonth');
     if (prevMonthBtn && !effectiveIsAdmin) {
         const today = new Date();
@@ -999,7 +1423,11 @@ function cal_renderCalendar() {
     // Actualizar dinámicamente las columnas del encabezado de la semana
     const weekdaysHeader = document.getElementById('calendarWeekdaysHeader');
     if (weekdaysHeader) {
-        if (startDay === 1) {
+        if (isIosTheme) {
+            weekdaysHeader.innerHTML = startDay === 1
+                ? '<div>L</div><div>M</div><div>M</div><div>J</div><div>V</div><div>S</div><div>D</div>'
+                : '<div>D</div><div>L</div><div>M</div><div>M</div><div>J</div><div>V</div><div>S</div>';
+        } else if (startDay === 1) {
             weekdaysHeader.innerHTML = '<div>Lun</div><div>Mar</div><div>Mie</div><div>Jue</div><div>Vie</div><div>Sab</div><div>Dom</div>';
         } else {
             weekdaysHeader.innerHTML = '<div>Dom</div><div>Lun</div><div>Mar</div><div>Mie</div><div>Jue</div><div>Vie</div><div>Sab</div>';
@@ -1013,6 +1441,25 @@ function cal_renderCalendar() {
     
     const calendarDays = document.getElementById('calendarDays');
     calendarDays.innerHTML = '';
+
+    // Mapa de turnos filtrados por día para renderizar pills estilo iOS en modo Admin
+    const aptsByDate = (isIosTheme && effectiveIsAdmin) ? cal_getFilteredAppointmentsByDateMap() : {};
+    const monthPrefix = `${year}-${String(month + 1).padStart(2, '0')}-`;
+    let totalMonthTurnos = 0;
+    if (isIosTheme && effectiveIsAdmin) {
+        Object.keys(aptsByDate).forEach(k => {
+            if (k.startsWith(monthPrefix)) totalMonthTurnos += aptsByDate[k].length;
+        });
+    }
+    const summaryPill = document.getElementById('iosMonthSummaryPill');
+    if (summaryPill) {
+        if (isIosTheme && effectiveIsAdmin) {
+            summaryPill.textContent = `${totalMonthTurnos} ${totalMonthTurnos === 1 ? 'turno' : 'turnos'}`;
+            summaryPill.classList.remove('hidden');
+        } else {
+            summaryPill.classList.add('hidden');
+        }
+    }
 
     // Detectar si el cliente eligió un servicio con horarios propios para resaltar visualmente sus días disponibles
     const activeSvcForHighlight = (!effectiveIsAdmin && typeof window.getActiveCalendarServiceObj === 'function')
@@ -1048,8 +1495,10 @@ function cal_renderCalendar() {
     
     // Desplazamiento inicial según el primer día de la semana (Lunes vs Domingo)
     const offset = (firstDay - startDay + 7) % 7;
-    for (let i = 0; i < offset; i++) calendarDays.innerHTML += `<div></div>`;
+    for (let i = 0; i < offset; i++) calendarDays.innerHTML += `<div class="${isIosTheme ? 'border-t border-slate-100 dark:border-slate-800/80' : ''}"></div>`;
     
+    const maxPillsPerDay = window.innerWidth < 640 ? 2 : 3;
+
     for (let i = 1; i <= daysInMonth; i++) {
         const date = new Date(year, month, i);
         const isPast = date < today;
@@ -1067,77 +1516,111 @@ function cal_renderCalendar() {
         const isClickable = effectiveIsAdmin ? true : (!isClosedDay && !isPast && !isDayBlocked);
 
         const isToday = date.getTime() === today.getTime();
-        const todayBadge = isToday ? '<span class="glow-badge-today text-[8px] px-1.5 py-0.2 mb-0.5 scale-90">HOY</span>' : '';
         const dayDiv = document.createElement('div');
-        dayDiv.className = `p-1.5 sm:p-2 aspect-square flex flex-col items-center justify-center rounded-2xl transition-all duration-300 relative text-sm sm:text-base font-extrabold calendar-day`;
-        
-        if (isToday) {
-            dayDiv.classList.add('is-today');
-        }
 
-        if (visuallyDisabled) {
-            dayDiv.classList.add('disabled');
-            if (isClosedDay) {
-                if (isToday) {
-                    const closedLabel = hasSvcCustomSchedule ? 'Sin disp.' : 'Cerrado';
-                    dayDiv.innerHTML = `${todayBadge}<span class="cal-day-number opacity-65 leading-none">${i}</span><span class="text-[8px] font-black uppercase text-rose-500 leading-none mt-0.5">${closedLabel}</span>`;
-                    dayDiv.title = hasSvcCustomSchedule
-                        ? `${activeSvcForHighlight.nombre} no tiene horarios hoy — Elegí un día resaltado en verde`
-                        : 'Hoy está cerrado — Hacé click en otro día habilitado';
-                } else {
-                    dayDiv.innerHTML = `<span class="cal-day-number opacity-45">${i}</span>`;
+        if (isIosTheme) {
+            dayDiv.className = `ios-cal-day calendar-day flex flex-col items-center justify-start pt-1.5 pb-1.5 px-0.5 sm:px-1 transition-colors relative ${effectiveIsAdmin ? 'min-h-[78px] sm:min-h-[94px]' : 'min-h-[48px] sm:min-h-[56px] justify-center'} ${isClickable ? 'cursor-pointer' : 'pointer-events-none cursor-not-allowed select-none'}`;
+            if (isToday) dayDiv.classList.add('is-today');
+
+            let numOpacityClass = 'text-slate-800 dark:text-slate-100';
+            if (visuallyDisabled) {
+                dayDiv.classList.add('disabled');
+                numOpacityClass = 'text-slate-300 dark:text-slate-600';
+                if (isClosedDay) {
                     dayDiv.title = hasSvcCustomSchedule
                         ? `${activeSvcForHighlight.nombre} no atiende este día`
-                        : 'Establecimiento cerrado';
+                        : (isToday ? 'Hoy está cerrado — Hacé click en otro día habilitado' : 'Establecimiento cerrado');
+                } else if (isPast) {
+                    dayDiv.title = effectiveIsAdmin ? 'Día pasado (Click para ver agenda)' : 'Día anterior no disponible';
+                } else {
+                    dayDiv.title = effectiveIsAdmin ? 'Día bloqueado (Click para gestionar)' : 'Sin cupos disponibles';
                 }
-                dayDiv.classList.add('pointer-events-none', 'cursor-not-allowed', 'select-none');
-            } else if (isPast) {
-                dayDiv.innerHTML = `${todayBadge}<span class="cal-day-number opacity-55">${i}</span>`;
-                dayDiv.title = effectiveIsAdmin ? 'Día pasado (Click para ver horarios)' : 'Día anterior no disponible';
-                if (!effectiveIsAdmin) {
-                    dayDiv.classList.add('pointer-events-none', 'cursor-not-allowed', 'select-none');
-                }
-            } else {
-                dayDiv.innerHTML = `${todayBadge}<span class="cal-day-number opacity-65">${i}</span>`;
-                dayDiv.title = effectiveIsAdmin ? 'Sin cupos disponibles (Click para ver horarios)' : 'Sin cupos disponibles';
-                if (!effectiveIsAdmin && isDayBlocked) {
-                    dayDiv.classList.add('pointer-events-none', 'cursor-not-allowed', 'select-none');
-                }
+            } else if (hasSvcCustomSchedule) {
+                dayDiv.classList.add('ios-svc-available');
+                numOpacityClass = 'text-emerald-800 dark:text-emerald-200';
+                dayDiv.title = `Disponible para ${activeSvcForHighlight.nombre}`;
             }
-            if (effectiveIsAdmin && isDayBlocked && !(isPast || isClosedDay)) {
-                dayDiv.style.border = '2px solid #ef4444';
-                dayDiv.style.color = '#ef4444';
-                dayDiv.style.cursor = 'pointer';
-                dayDiv.title = 'Día bloqueado (Click para gestionar)';
+
+            let pillsHtml = '';
+            if (effectiveIsAdmin) {
+                const dayApts = aptsByDate[dateString] || [];
+                if (isDayBlocked && !isClosedDay) {
+                    pillsHtml += `<span class="ios-event-pill mt-1 bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300">Bloqueado</span>`;
+                } else if (dayApts.length > 0) {
+                    const shown = dayApts.slice(0, maxPillsPerDay);
+                    pillsHtml += '<div class="w-full flex flex-col gap-[2px] mt-1">';
+                    shown.forEach(apt => {
+                        const color = cal_getIosServiceColor(apt);
+                        const labelRaw = apt.estado === 'bloqueado'
+                            ? 'Bloqueado'
+                            : (apt.servicio || apt.cliente_nombre || apt.nombre || 'Turno');
+                        const safeLabel = typeof escapeHtml === 'function' ? escapeHtml(labelRaw) : labelRaw;
+                        pillsHtml += `<span class="ios-event-pill" style="background-color: color-mix(in srgb, ${color} 18%, #ffffff); color: ${color};" title="${String(apt.hora || '').substring(0,5)} ${safeLabel}">${safeLabel}</span>`;
+                    });
+                    if (dayApts.length > maxPillsPerDay) {
+                        pillsHtml += `<span class="text-[9px] font-extrabold text-slate-400 dark:text-slate-500 text-center leading-none mt-0.5">+ ${dayApts.length - maxPillsPerDay}</span>`;
+                    }
+                    pillsHtml += '</div>';
+                }
+            } else if (hasSvcCustomSchedule && !visuallyDisabled) {
+                pillsHtml = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-0.5"></span>';
+            } else if (isToday && isClosedDay) {
+                pillsHtml = `<span class="text-[8px] font-black uppercase text-rose-500 leading-none mt-0.5">${hasSvcCustomSchedule ? 'Sin disp.' : 'Cerrado'}</span>`;
+            }
+
+            dayDiv.innerHTML = `<span class="ios-day-num cal-day-number ${numOpacityClass}">${i}</span>${pillsHtml}`;
+
+            if (isMultiSelectMode && selectedDates.includes(dateString)) {
+                dayDiv.classList.add('ios-multi-selected');
+            } else if (cal_selectedDate && date.getTime() === cal_selectedDate.getTime() && !isMultiSelectMode) {
+                dayDiv.classList.add('selected');
             }
         } else {
-            if (hasSvcCustomSchedule) {
+            const todayBadge = isToday ? '<span class="glow-badge-today text-[8px] px-1.5 py-0.2 mb-0.5 scale-90">HOY</span>' : '';
+            dayDiv.className = `p-1.5 sm:p-2 aspect-square flex flex-col items-center justify-center rounded-2xl transition-all duration-300 relative text-sm sm:text-base font-extrabold calendar-day`;
+            if (isToday) dayDiv.classList.add('is-today');
+
+            if (visuallyDisabled) {
+                dayDiv.classList.add('disabled');
+                if (isClosedDay) {
+                    if (isToday) {
+                        const closedLabel = hasSvcCustomSchedule ? 'Sin disp.' : 'Cerrado';
+                        dayDiv.innerHTML = `${todayBadge}<span class="cal-day-number opacity-65 leading-none">${i}</span><span class="text-[8px] font-black uppercase text-rose-500 leading-none mt-0.5">${closedLabel}</span>`;
+                    } else {
+                        dayDiv.innerHTML = `<span class="cal-day-number opacity-45">${i}</span>`;
+                    }
+                    dayDiv.classList.add('pointer-events-none', 'cursor-not-allowed', 'select-none');
+                } else if (isPast) {
+                    dayDiv.innerHTML = `${todayBadge}<span class="cal-day-number opacity-55">${i}</span>`;
+                    if (!effectiveIsAdmin) dayDiv.classList.add('pointer-events-none', 'cursor-not-allowed', 'select-none');
+                } else {
+                    dayDiv.innerHTML = `${todayBadge}<span class="cal-day-number opacity-65">${i}</span>`;
+                    if (!effectiveIsAdmin && isDayBlocked) dayDiv.classList.add('pointer-events-none', 'cursor-not-allowed', 'select-none');
+                }
+                if (effectiveIsAdmin && isDayBlocked && !(isPast || isClosedDay)) {
+                    dayDiv.style.border = '2px solid #ef4444';
+                    dayDiv.style.color = '#ef4444';
+                    dayDiv.style.cursor = 'pointer';
+                }
+            } else if (hasSvcCustomSchedule) {
                 dayDiv.classList.add('bg-emerald-50', 'dark:bg-emerald-950/50', 'border-2', 'border-emerald-400', 'dark:border-emerald-500/70', 'text-emerald-800', 'dark:text-emerald-200', 'shadow-xs', 'hover:bg-emerald-100', 'hover:border-emerald-500', 'hover:-translate-y-0.5', 'cursor-pointer');
                 dayDiv.innerHTML = `${todayBadge}<span class="cal-day-number leading-none">${i}</span><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-0.5"></span>`;
-                dayDiv.title = `Disponible para ${activeSvcForHighlight.nombre}`;
             } else {
                 dayDiv.innerHTML = `${todayBadge}<span class="cal-day-number">${i}</span>`;
             }
-        }
-        
-        // Multi-select / Single select styling
-        if (isMultiSelectMode && selectedDates.includes(dateString)) {
-            dayDiv.style.border = '2px solid var(--primary-color, #D11149)';
-            dayDiv.style.backgroundColor = 'rgba(209, 17, 73, 0.15)';
-        } else if (cal_selectedDate && date.getTime() === cal_selectedDate.getTime() && !isMultiSelectMode) {
-            dayDiv.classList.add('selected');
-            dayDiv.style.background = 'var(--color-primario, #D11149)';
-            dayDiv.style.border = '3px solid var(--color-secundario, #fc8712)';
-            dayDiv.style.color = '#ffffff';
-            dayDiv.style.fontWeight = '900';
-            dayDiv.style.borderRadius = '1rem';
-            dayDiv.style.transform = 'scale(1.07)';
-            dayDiv.style.zIndex = '10';
-            dayDiv.style.boxShadow = 'inset 0 0 0 2px rgba(255, 255, 255, 0.88), 0 0 0 3px color-mix(in srgb, var(--color-secundario, #fc8712) 45%, transparent), 0 12px 24px -4px rgba(209, 17, 73, 0.45)';
-            const numEl = dayDiv.querySelector('.cal-day-number');
-            if (numEl) {
-                numEl.style.setProperty('color', 'var(--color-secundario, #fc8712)', 'important');
-                numEl.style.setProperty('text-shadow', '0 1px 2px rgba(0, 0, 0, 0.25)', 'important');
+
+            if (isMultiSelectMode && selectedDates.includes(dateString)) {
+                dayDiv.style.border = '2px solid var(--primary-color, #D11149)';
+                dayDiv.style.backgroundColor = 'rgba(209, 17, 73, 0.15)';
+            } else if (cal_selectedDate && date.getTime() === cal_selectedDate.getTime() && !isMultiSelectMode) {
+                dayDiv.classList.add('selected');
+                dayDiv.style.background = 'var(--color-primario, #D11149)';
+                dayDiv.style.border = '3px solid var(--color-secundario, #fc8712)';
+                dayDiv.style.color = '#ffffff';
+                dayDiv.style.fontWeight = '900';
+                dayDiv.style.borderRadius = '1rem';
+                dayDiv.style.transform = 'scale(1.07)';
+                dayDiv.style.zIndex = '10';
             }
         }
 
@@ -1146,16 +1629,13 @@ function cal_renderCalendar() {
             if (effectiveIsAdmin && !isDayBlocked && !isPast && !isNotWorkingDay) {
                 dayDiv.addEventListener('dragover', (e) => {
                     e.preventDefault();
-                    dayDiv.style.transform = 'scale(1.1)';
-                    dayDiv.style.boxShadow = '0 0 0 2px var(--color-primario, #D11149)';
+                    dayDiv.style.boxShadow = 'inset 0 0 0 2px var(--color-primario, #D11149)';
                 });
                 dayDiv.addEventListener('dragleave', () => {
-                    dayDiv.style.transform = '';
                     dayDiv.style.boxShadow = '';
                 });
                 dayDiv.addEventListener('drop', (e) => {
                     e.preventDefault();
-                    dayDiv.style.transform = '';
                     dayDiv.style.boxShadow = '';
                     const aptId = e.dataTransfer.getData('text/plain');
                     if (aptId && typeof moveAppointmentToDate === 'function') moveAppointmentToDate(aptId, dateString);
@@ -1336,6 +1816,7 @@ function cal_selectDate(date) {
     const dateString = toYYYYMMDD(date);
     cal_renderCalendar();
     const formattedDate = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }).format(date);
+    const formattedDateIos = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' }).format(date);
 
     const effectiveIsAdmin = isAdmin && !isPreviewMode;
     
@@ -1355,16 +1836,20 @@ function cal_selectDate(date) {
         }
         
         if (adminDateText) {
-            adminDateText.textContent = formattedDate;
+            adminDateText.textContent = document.getElementById('iosAdminWeekStrip') ? formattedDateIos : formattedDate;
             adminDateText.style.color = '';
             adminDateText.style.textShadow = '';
         }
+        renderIosWeekStrip('iosAdminWeekStrip', date, true);
         
         if (typeof renderAdminDayView === 'function') renderAdminDayView(dateString);
     } else {
         if (adminDayView) adminDayView.classList.add('hidden');
         if (clientBookingView) clientBookingView.classList.remove('hidden');
         if (selectedDateText) selectedDateText.textContent = formattedDate;
+        const clientBadge = document.getElementById('iosClientSelectedDateBadge');
+        if (clientBadge) clientBadge.textContent = formattedDateIos;
+        renderIosWeekStrip('iosClientWeekStrip', date, false);
         if (fechaSeleccionada) fechaSeleccionada.value = dateString;
         if (typeof updateSelectedServicePriceDisplay === 'function') updateSelectedServicePriceDisplay();
         if (typeof cal_renderTimeSlots === 'function') cal_renderTimeSlots(false);
@@ -1388,6 +1873,9 @@ function fetchAllAppointments() {
                 allAppointments = data.filter(t => t && t.estado !== 'eliminado' && t.estado !== 'cancelado' && t.estado !== 'rechazado' && !window.isCalendarClassTurno(t));
             } else {
                 allAppointments = [];
+            }
+            if (isAdmin && !isPreviewMode && document.getElementById('calendarDays')) {
+                cal_renderCalendar();
             }
             if (isAdmin && cal_selectedDate && !document.getElementById('weeklyCalendarView')) {
                 renderAdminDayView(toYYYYMMDD(cal_selectedDate));
@@ -1480,6 +1968,36 @@ function renderAdminDayView(dateString) {
             calLeftCol.className = 'lg:col-span-7 transition-all duration-500';
             calRightCol.className = 'lg:col-span-5 transition-all duration-500';
         }
+    }
+
+    // Alternancia iOS Timeline vs Lista/Columnas en #adminDayView
+    const iosTimelineContainer = document.getElementById('iosAdminTimelineContainer');
+    const adminSlotsContainer = document.getElementById('adminTimeSlotsContainer');
+    const iosToggleBtn = document.getElementById('iosToggleDayModeBtn');
+    const iosToggleIcon = document.getElementById('iosToggleDayModeIcon');
+    const iosToggleText = document.getElementById('iosToggleDayModeText');
+    const useIosTimeline = Boolean(iosTimelineContainer && globalSelectedProfessional !== 'columnas' && window.iosAdminDayMode === 'timeline');
+
+    if (iosTimelineContainer) {
+        if (useIosTimeline) {
+            iosTimelineContainer.classList.remove('hidden');
+            if (adminSlotsContainer) adminSlotsContainer.classList.add('hidden');
+            if (adminAppointmentsList) adminAppointmentsList.classList.add('hidden');
+            if (iosToggleIcon) iosToggleIcon.textContent = 'view_agenda';
+            if (iosToggleText) iosToggleText.textContent = 'Lista';
+            renderIosAdminTimeline(dateString, appointmentsForDay, isPastDay, isTodaySelected);
+            renderIosWeekStrip('iosAdminWeekStrip', selectedDateObj, true);
+        } else {
+            iosTimelineContainer.classList.add('hidden');
+            if (adminSlotsContainer) adminSlotsContainer.classList.remove('hidden');
+            if (adminAppointmentsList) adminAppointmentsList.classList.remove('hidden');
+            if (iosToggleIcon) iosToggleIcon.textContent = 'schedule';
+            if (iosToggleText) iosToggleText.textContent = 'Horario';
+            renderIosWeekStrip('iosAdminWeekStrip', selectedDateObj, true);
+        }
+    }
+    if (iosToggleBtn) {
+        iosToggleBtn.style.display = (globalSelectedProfessional === 'columnas') ? 'none' : '';
     }
 
     // ==========================================
