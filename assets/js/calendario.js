@@ -1225,8 +1225,12 @@ function renderIosAdminTimeline(dateString, appointmentsForDay, isPastDay, isTod
 
         row.addEventListener('click', (e) => {
             if (e.target.closest('.ios-timeline-event') || e.target.closest('.ios-break-block')) return;
+            const rect = row.getBoundingClientRect();
+            const relY = e.clientY - rect.top;
+            const clickedMins = (relY >= HOUR_HEIGHT / 2) ? '30' : '00';
+            const clickedTime = `${String(h).padStart(2, '0')}:${clickedMins}`;
             if (typeof openManualTurnoModal === 'function') {
-                openManualTurnoModal(hourLabel);
+                openManualTurnoModal(clickedTime);
             }
         });
 
@@ -1631,6 +1635,14 @@ function cal_renderCalendar() {
             } else if (cal_selectedDate && date.getTime() === cal_selectedDate.getTime() && !isMultiSelectMode) {
                 dayDiv.classList.add('selected');
             }
+
+            if (isToday || dayDiv.classList.contains('selected')) {
+                const numEl = dayDiv.querySelector('.ios-day-num');
+                if (numEl) {
+                    numEl.style.setProperty('color', '#ffffff', 'important');
+                    numEl.style.setProperty('text-shadow', 'none', 'important');
+                }
+            }
         } else {
             const todayBadge = isToday ? '<span class="glow-badge-today text-[8px] px-1.5 py-0.2 mb-0.5 scale-90">HOY</span>' : '';
             dayDiv.className = `p-1.5 sm:p-2 aspect-square flex flex-col items-center justify-center rounded-2xl transition-all duration-300 relative text-sm sm:text-base font-extrabold calendar-day`;
@@ -1901,6 +1913,8 @@ function cal_selectDate(date) {
         if (typeof renderAdminDayView === 'function') renderAdminDayView(dateString);
     } else {
         if (adminDayView) adminDayView.classList.add('hidden');
+        const pendingBox = document.getElementById('iosAdminPendingBox');
+        if (pendingBox) pendingBox.classList.add('hidden');
         if (clientBookingView) clientBookingView.classList.remove('hidden');
         if (selectedDateText) selectedDateText.textContent = formattedDate;
         const clientBadge = document.getElementById('iosClientSelectedDateBadge');
@@ -2026,6 +2040,69 @@ function renderAdminDayView(dateString) {
         }
     }
 
+    // Separar turnos pendientes para mostrarlos en su recuadro dedicado debajo del día
+    const pendingForDay = appointmentsForDay.filter(t => t.estado === 'pendiente');
+    const confirmedOrBlockedForDay = appointmentsForDay.filter(t => t.estado !== 'pendiente');
+
+    const pendingBoxEl = document.getElementById('iosAdminPendingBox');
+    const pendingListEl = document.getElementById('iosAdminPendingList');
+    const pendingCountEl = document.getElementById('iosAdminPendingCount');
+    if (pendingBoxEl && pendingListEl) {
+        if (pendingForDay.length > 0 && effectiveIsAdmin) {
+            pendingBoxEl.classList.remove('hidden');
+            if (pendingCountEl) pendingCountEl.textContent = String(pendingForDay.length);
+            pendingListEl.innerHTML = '';
+            pendingForDay.forEach(apt => {
+                const nombre = apt.cliente_nombre || ((apt.nombre || '') + ' ' + (apt.apellido || '')).trim() || 'Sin Nombre';
+                const safeNombre = typeof escapeHtml === 'function' ? escapeHtml(nombre) : nombre;
+                const safeServ = typeof escapeHtml === 'function' ? escapeHtml(apt.servicio || 'Sin servicio') : (apt.servicio || 'Sin servicio');
+                const safeProf = apt.profesional ? (typeof escapeHtml === 'function' ? escapeHtml(apt.profesional) : apt.profesional) : '';
+                const horaStr = String(apt.hora || '').substring(0, 5);
+                const cel = apt.cliente_celular || apt.celular || '';
+
+                const item = document.createElement('div');
+                item.id = `turno-pendiente-${apt.id}`;
+                item.className = 'rounded-2xl border border-amber-200/90 dark:border-amber-800/60 bg-amber-50/60 dark:bg-amber-950/25 p-3.5 flex flex-col gap-2.5';
+                item.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="inline-flex items-center gap-1 text-xs font-black text-amber-800 dark:text-amber-300 bg-amber-100 dark:bg-amber-900/50 px-2 py-0.5 rounded-lg tabular-nums">
+                                    <span class="material-symbols-outlined text-[13px]">schedule</span>${horaStr} hs
+                                </span>
+                                ${safeProf && safeProf !== 'Cualquiera' ? `<span class="text-[11px] font-bold text-slate-600 dark:text-slate-300 bg-white/80 dark:bg-slate-800 px-2 py-0.5 rounded-lg border border-slate-200/70 dark:border-slate-700">${safeProf}</span>` : ''}
+                            </div>
+                            <p class="text-sm font-extrabold text-slate-900 dark:text-white mt-1.5 break-words">${safeNombre}</p>
+                            <p class="text-xs font-semibold text-slate-600 dark:text-slate-400 break-words">${safeServ}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 pt-1">
+                        ${!isPastDay ? `
+                        <button type="button" onclick="window.confirmarTurnoAdmin('${apt.id}')"
+                            class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-xl text-xs font-extrabold shadow-xs transition-colors inline-flex items-center justify-center gap-1 cursor-pointer">
+                            <span class="material-symbols-outlined text-[16px]">check_circle</span> Aceptar
+                        </button>` : ''}
+                        ${cel ? `
+                        <button type="button" onclick="window.contactarWhatsApp('${apt.id}')"
+                            class="px-3 py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
+                            title="Escribir por WhatsApp">
+                            WhatsApp
+                        </button>` : ''}
+                        <button type="button" onclick="window.cancelarTurnoAdmin('${apt.id}')"
+                            class="px-2.5 py-2 rounded-xl text-xs font-bold bg-red-50 hover:bg-red-100 dark:bg-red-950/40 text-red-600 dark:text-red-400 border border-red-200/80 dark:border-red-900/60 transition-colors inline-flex items-center justify-center cursor-pointer"
+                            title="Rechazar / Eliminar pendiente">
+                            <span class="material-symbols-outlined text-[16px]">close</span>
+                        </button>
+                    </div>
+                `;
+                pendingListEl.appendChild(item);
+            });
+        } else {
+            pendingBoxEl.classList.add('hidden');
+            pendingListEl.innerHTML = '';
+        }
+    }
+
     // Alternancia iOS Timeline vs Lista/Columnas en #adminDayView
     const iosTimelineContainer = document.getElementById('iosAdminTimelineContainer');
     const adminSlotsContainer = document.getElementById('adminTimeSlotsContainer');
@@ -2041,7 +2118,7 @@ function renderAdminDayView(dateString) {
             if (adminAppointmentsList) adminAppointmentsList.classList.add('hidden');
             if (iosToggleIcon) iosToggleIcon.textContent = 'view_agenda';
             if (iosToggleText) iosToggleText.textContent = 'Lista';
-            renderIosAdminTimeline(dateString, appointmentsForDay, isPastDay, isTodaySelected);
+            renderIosAdminTimeline(dateString, confirmedOrBlockedForDay, isPastDay, isTodaySelected);
             renderIosWeekStrip('iosAdminWeekStrip', selectedDateObj, true);
         } else {
             iosTimelineContainer.classList.add('hidden');
@@ -2585,7 +2662,21 @@ function openManualTurnoModal(preselectedTime = null, preselectedProf = null) {
             saveBtn.classList.remove('opacity-50', 'pointer-events-none');
         }
 
-        dynamicTimes.forEach(t => {
+        const timesToRender = [...dynamicTimes];
+        if (prevSelectedTime && !timesToRender.includes(prevSelectedTime)) {
+            const [ph, pm] = String(prevSelectedTime).split(':').map(Number);
+            if (!isNaN(ph) && !isNaN(pm)) {
+                const pMins = ph * 60 + pm;
+                const fitsInTramo = curValidTramos.some(tr => pMins >= tr.start && (pMins + curDur) <= tr.end);
+                if (fitsInTramo && !window.isTimeInBreak(prevSelectedTime, fechaActual)) {
+                    timesToRender.push(prevSelectedTime);
+                    timesToRender.sort((a, b) => a.localeCompare(b));
+                }
+            }
+        }
+
+        const renderedEnabledTimes = [];
+        timesToRender.forEach(t => {
             const [hh, mm] = t.split(':').map(Number);
             const tmTotal = hh * 60 + mm;
             // Restricción estricta: Solo horarios dentro de los tramos configurados del servicio / negocio
@@ -2600,9 +2691,28 @@ function openManualTurnoModal(preselectedTime = null, preselectedProf = null) {
             const isSlotDisabled = (!simultaneos && isOccupied);
             const isDisabled = isSlotDisabled ? 'disabled' : '';
             const suffix = isOccupied ? ' (Ocupado)' : (isPastSlot ? ' (Horario previo)' : '');
-            const isSelected = t === prevSelectedTime ? 'selected' : '';
+            const isSelected = (!isSlotDisabled && t === prevSelectedTime) ? 'selected' : '';
+            if (!isSlotDisabled) renderedEnabledTimes.push({ t, mins: tmTotal });
             horaSelect.innerHTML += `<option value="${t}" ${isSelected} ${isDisabled}>${t}${suffix}</option>`;
         });
+
+        // Si el horario clickeado no quedó seleccionado exactamente, elegir el horario disponible más cercano
+        if (prevSelectedTime && horaSelect.value !== prevSelectedTime && renderedEnabledTimes.length > 0) {
+            const [ph, pm] = String(prevSelectedTime).split(':').map(Number);
+            if (!isNaN(ph) && !isNaN(pm)) {
+                const targetM = ph * 60 + pm;
+                let closest = renderedEnabledTimes[0];
+                let minDiff = Math.abs(closest.mins - targetM);
+                renderedEnabledTimes.forEach(item => {
+                    const diff = Math.abs(item.mins - targetM);
+                    if (diff < minDiff) {
+                        minDiff = diff;
+                        closest = item;
+                    }
+                });
+                horaSelect.value = closest.t;
+            }
+        }
 
         if (horaSelect.options.length === 0) {
             horaSelect.innerHTML = '<option value="" disabled selected>Sin horarios disponibles para este servicio</option>';

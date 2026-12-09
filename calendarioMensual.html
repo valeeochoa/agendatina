@@ -66,23 +66,26 @@
         font-size: 14px;
       }
     }
-    .ios-cal-day.is-today .ios-day-num {
+    html body #calMonthlyBox.ios-cal-theme #calendarDays > div.ios-cal-day.is-today .ios-day-num.cal-day-number {
       background-color: var(--color-primario, #D11149) !important;
       color: #ffffff !important;
       font-weight: 800;
+      text-shadow: none !important;
       box-shadow: 0 4px 10px -2px color-mix(in srgb, var(--color-primario, #D11149) 45%, transparent);
     }
-    .ios-cal-day.selected:not(.is-today) .ios-day-num {
+    html body #calMonthlyBox.ios-cal-theme #calendarDays > div.ios-cal-day.selected:not(.is-today) .ios-day-num.cal-day-number {
       background-color: var(--color-secundario, #fc8712) !important;
       color: #ffffff !important;
       font-weight: 800;
+      text-shadow: none !important;
       box-shadow: 0 4px 10px -2px color-mix(in srgb, var(--color-secundario, #fc8712) 45%, transparent);
     }
-    .ios-cal-day.selected:not(.is-today) {
+    html body #calMonthlyBox.ios-cal-theme #calendarDays > div.ios-cal-day.selected:not(.is-today) {
       background-color: color-mix(in srgb, var(--color-secundario, #fc8712) 8%, transparent) !important;
       border-top-color: var(--color-secundario, #fc8712) !important;
     }
-    .ios-cal-day.is-today.selected .ios-day-num {
+    html body #calMonthlyBox.ios-cal-theme #calendarDays > div.ios-cal-day.is-today.selected .ios-day-num.cal-day-number {
+      color: #ffffff !important;
       box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--color-primario, #D11149);
     }
     .ios-break-block {
@@ -515,6 +518,24 @@
           <div id="adminAppointmentsList"
             class="hidden space-y-3 max-h-[400px] overflow-y-auto overscroll-contain pr-1 border-t border-slate-100 dark:border-slate-800 pt-4"></div>
         </div>
+
+        <!-- Recuadro separado para Turnos Pendientes del Día (fuera de la agenda del día) -->
+        <div id="iosAdminPendingBox"
+          class="hidden mt-4 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-2 border-amber-200/90 dark:border-amber-800/70 rounded-[28px] p-4 sm:p-5 shadow-[0_14px_34px_-14px_rgba(245,158,11,0.22)] transition-all duration-300">
+          <div class="flex items-center justify-between gap-2 mb-3 pb-2.5 border-b border-amber-100 dark:border-amber-900/60">
+            <div class="flex items-center gap-2">
+              <span class="w-8 h-8 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[18px]">pending_actions</span>
+              </span>
+              <div>
+                <h4 class="text-sm font-extrabold text-slate-900 dark:text-white leading-tight">Turnos pendientes</h4>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Al aceptar, podrás avisar al cliente y se sumará a la agenda</p>
+              </div>
+            </div>
+            <span id="iosAdminPendingCount" class="px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 text-xs font-black tabular-nums shrink-0">0</span>
+          </div>
+          <div id="iosAdminPendingList" class="space-y-2.5"></div>
+        </div>
       </div>
 
       <div id="emptyState"
@@ -876,7 +897,7 @@
   </footer>
   <script src="assets/js/icon-picker.js?v=1.0.0" defer></script>
   <script src="assets/js/script.js?v=1.6.7" defer></script>
-  <script src="assets/js/calendario.js?v=1.9.3" defer></script>
+  <script src="assets/js/calendario.js?v=1.9.4" defer></script>
 </body>
 
 </html>
