@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
     <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet">
+    <style id="admin-auth-guard">html{visibility:hidden !important;opacity:0 !important;background:#0f172a !important;}</style>
+    <script>(function(){fetch('../backend/admin_auth.php?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){if(d&&d.logged_in){var g=document.getElementById('admin-auth-guard');if(g)g.remove();}else{window.location.replace('login.html');}}).catch(function(){window.location.replace('login.html');});})();</script>
     <title>Notificaciones | Agendatina SuperAdmin</title>
     <link rel="icon" href="../public/logo.png">
     <script src="https://cdn.tailwindcss.com"></script>
