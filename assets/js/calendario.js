@@ -5460,6 +5460,21 @@ function cal_fetchBookedTimesWeekly() {
     });
 }
 
+window.goToWeeklyToday = function() {
+    const now = new Date();
+    const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    weekStartDate = window.getStartOfWeek(todayDate);
+    const effectiveIsAdminWeekly = isAdmin && !isPreviewMode;
+    if (effectiveIsAdminWeekly || window.isWorkingDay(todayDate)) {
+        selectWeeklyDate(todayDate);
+    } else {
+        renderWeeklyCalendar();
+        if (typeof showToast === 'function') {
+            showToast('Hoy el establecimiento está cerrado. Elegí otro día habilitado.', 'info');
+        }
+    }
+};
+
 function renderWeeklyCalendar() {
     const monthYearEl = document.getElementById('weekMonthYear');
     if (!monthYearEl) return;
@@ -5467,7 +5482,13 @@ function renderWeeklyCalendar() {
     weekStartDate = window.getStartOfWeek(weekStartDate);
 
     const majorityDate = window.getWeekMajorityMonthDate(weekStartDate);
-    monthYearEl.textContent = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' }).format(majorityDate);
+    const weeklyYearBadge = document.getElementById('iosWeeklyYearBadge');
+    if (weeklyYearBadge) {
+        weeklyYearBadge.textContent = String(majorityDate.getFullYear());
+        monthYearEl.textContent = new Intl.DateTimeFormat('es-ES', { month: 'long' }).format(majorityDate);
+    } else {
+        monthYearEl.textContent = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' }).format(majorityDate);
+    }
     
     const calendarDays = document.getElementById('weeklyCalendarDays');
     calendarDays.innerHTML = '';
@@ -5529,42 +5550,41 @@ function renderWeeklyCalendar() {
         const dayDiv = document.createElement('div');
         const dayName = dayFormatter.format(date).substring(0,3).toUpperCase();
         
-        let bgClass = '', textClass = '', borderClass = 'border-slate-200/80 dark:border-slate-800/80';
+        let bgClass = '', textClass = '', borderClass = 'border-slate-200/75 dark:border-slate-800/80';
 
         if (visuallyDisabled) {
-            bgClass = 'bg-slate-50/70 dark:bg-slate-900/35';
+            bgClass = 'bg-slate-50/50 dark:bg-slate-900/30';
             textClass = 'text-slate-300 dark:text-slate-600';
-            borderClass = 'border-slate-100 dark:border-slate-800/60';
+            borderClass = 'border-slate-100 dark:border-slate-800/50';
         } else if (hasWeeklySvcCustomSchedule) {
-            bgClass = 'bg-emerald-50/80 dark:bg-emerald-950/40 hover:bg-emerald-50 hover:shadow-md hover:-translate-y-0.5 hover:border-emerald-400';
+            bgClass = 'bg-emerald-50/75 dark:bg-emerald-950/35 hover:bg-emerald-50 hover:border-emerald-400';
             textClass = 'text-emerald-900 dark:text-emerald-200';
-            borderClass = 'border-emerald-300/80 dark:border-emerald-600/60';
+            borderClass = 'border-emerald-200/90 dark:border-emerald-700/60';
         } else {
-            bgClass = 'bg-white dark:bg-slate-800/75 hover:bg-primary/[0.03] hover:shadow-md hover:-translate-y-0.5 hover:border-primary/60';
+            bgClass = 'bg-white dark:bg-slate-800/60 hover:bg-slate-50/90 dark:hover:bg-slate-800 hover:border-slate-300';
             textClass = 'text-slate-800 dark:text-slate-100';
-            borderClass = 'border-slate-200/90 dark:border-slate-700/80';
+            borderClass = 'border-slate-200/80 dark:border-slate-700/70';
         }
 
         let dateNumberHtml = '';
         if (isSelected) {
-            bgClass = 'selected shadow-lg shadow-primary/25 -translate-y-0.5 z-10';
-            textClass = 'text-white font-bold';
-            borderClass = 'border-transparent';
-            dayDiv.style.background = 'var(--color-primario, #D11149)';
-            dayDiv.style.borderColor = 'var(--color-primario, #D11149)';
-            dayDiv.style.boxShadow = '0 10px 22px -6px color-mix(in srgb, var(--color-primario, #D11149) 45%, transparent)';
-            dateNumberHtml = `<span class="cal-day-number text-base sm:text-2xl font-bold leading-none text-white">${date.getDate()}</span>`;
+            const accentVar = isToday ? 'var(--color-primario, #D11149)' : 'var(--color-secundario, #fc8712)';
+            bgClass = 'selected z-10';
+            borderClass = '';
+            dayDiv.style.background = `color-mix(in srgb, ${accentVar} 9%, #ffffff)`;
+            dayDiv.style.borderColor = accentVar;
+            dateNumberHtml = `<span class="cal-day-number w-8 h-8 sm:w-9 sm:h-9 rounded-full inline-flex items-center justify-center text-sm sm:text-base font-extrabold leading-none" style="background-color: ${accentVar}; color: #ffffff !important; box-shadow: 0 4px 10px -2px color-mix(in srgb, ${accentVar} 45%, transparent);">${date.getDate()}</span>`;
         } else if (isToday && !visuallyDisabled) {
-            bgClass = 'bg-primary/[0.05] dark:bg-primary/15 hover:bg-primary/10 hover:shadow-md hover:-translate-y-0.5';
-            borderClass = 'border-primary/45';
-            dateNumberHtml = `<span class="text-base sm:text-2xl font-bold leading-none text-primary">${date.getDate()}</span>`;
+            bgClass = 'bg-white dark:bg-slate-800/70 hover:bg-slate-50';
+            borderClass = 'border-slate-200/90 dark:border-slate-700';
+            dateNumberHtml = `<span class="w-8 h-8 sm:w-9 sm:h-9 rounded-full inline-flex items-center justify-center text-sm sm:text-base font-extrabold leading-none" style="background-color: var(--color-primario, #D11149); color: #ffffff !important;">${date.getDate()}</span>`;
         } else if (isToday && isClosedDay) {
-            dateNumberHtml = `<span class="text-[8px] font-bold uppercase bg-rose-50 text-primary px-1.5 py-0.5 rounded-full leading-none mb-0.5">Hoy</span><span class="text-sm sm:text-xl font-bold ${textClass} opacity-65 leading-none">${date.getDate()}</span><span class="text-[8px] font-semibold uppercase text-slate-400 leading-none mt-0.5">${hasWeeklySvcCustomSchedule ? 'Sin disp.' : 'Cerrado'}</span>`;
+            dateNumberHtml = `<span class="w-8 h-8 sm:w-9 sm:h-9 rounded-full inline-flex items-center justify-center text-sm sm:text-base font-extrabold leading-none opacity-65" style="background-color: var(--color-primario, #D11149); color: #ffffff !important;">${date.getDate()}</span><span class="text-[8px] font-bold uppercase text-rose-500 leading-none">${hasWeeklySvcCustomSchedule ? 'Sin disp.' : 'Cerrado'}</span>`;
         } else {
-            dateNumberHtml = `<span class="text-base sm:text-2xl font-bold leading-none ${textClass}">${date.getDate()}</span>`;
+            dateNumberHtml = `<span class="w-8 h-8 sm:w-9 sm:h-9 rounded-full inline-flex items-center justify-center text-sm sm:text-base font-bold leading-none ${textClass}">${date.getDate()}</span>`;
         }
 
-        dayDiv.className = `flex flex-col items-center justify-center gap-1 py-3 px-1 sm:py-4 sm:px-2 rounded-2xl border ${borderClass} ${bgClass} ${textClass} w-full min-w-0 transition-all duration-200 relative overflow-visible`;
+        dayDiv.className = `flex flex-col items-center justify-center gap-1.5 py-2.5 px-1 sm:py-3 sm:px-2 rounded-xl border ${borderClass} ${bgClass} w-full min-w-0 transition-all duration-200 relative overflow-hidden`;
         
         const effectiveIsAdmin = isAdmin && !isPreviewMode;
         const isClientPastOrBlocked = !effectiveIsAdmin && (isPast || isClosedDay || isDayBlocked);
@@ -5580,21 +5600,28 @@ function renderWeeklyCalendar() {
             else if (visuallyDisabled) dayDiv.title = 'Sin cupos disponibles (Click para ver horarios)';
         }
         
-        const activeDot = (!visuallyDisabled && !isSelected) ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>' : (isSelected ? '<span class="w-1.5 h-1.5 rounded-full bg-white/90"></span>' : '<span class="w-1.5 h-1.5 rounded-full bg-transparent"></span>');
-        const dayNameColor = isSelected ? 'text-white/85' : (isToday ? 'text-primary font-bold' : 'text-slate-400 dark:text-slate-400');
+        const activeDot = !visuallyDisabled
+            ? `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? '' : 'bg-emerald-500'}" ${isSelected ? `style="background-color: ${isToday ? 'var(--color-primario, #D11149)' : 'var(--color-secundario, #fc8712)'};"` : ''}></span>`
+            : '<span class="w-1.5 h-1.5 rounded-full bg-transparent"></span>';
+        const dayNameColor = isToday ? 'text-[var(--color-primario,#D11149)] font-extrabold' : (isSelected ? 'text-slate-700 dark:text-slate-200 font-extrabold' : 'text-slate-400 dark:text-slate-400 font-bold');
         
-        dayDiv.innerHTML = `<span class="text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase ${dayNameColor}">${dayName}</span>${dateNumberHtml}${activeDot}`;
+        dayDiv.innerHTML = `<span class="text-[10px] sm:text-[11px] tracking-wider uppercase ${dayNameColor}">${dayName}</span>${dateNumberHtml}${activeDot}`;
         fragment.appendChild(dayDiv);
     }
     calendarDays.appendChild(fragment);
     
     const prevWeekBtn = document.getElementById('prevWeek');
     const effectiveIsAdminWeekly = isAdmin && !isPreviewMode;
-    if (prevWeekBtn && !effectiveIsAdminWeekly) {
-        const currentStartOfWeek = window.getStartOfWeek(new Date());
-        if (weekStartDate <= currentStartOfWeek) {
-            prevWeekBtn.classList.add('opacity-30', 'cursor-not-allowed', 'pointer-events-none');
-            prevWeekBtn.disabled = true;
+    if (prevWeekBtn) {
+        if (!effectiveIsAdminWeekly) {
+            const currentStartOfWeek = window.getStartOfWeek(new Date());
+            if (weekStartDate <= currentStartOfWeek) {
+                prevWeekBtn.classList.add('opacity-30', 'cursor-not-allowed', 'pointer-events-none');
+                prevWeekBtn.disabled = true;
+            } else {
+                prevWeekBtn.classList.remove('opacity-30', 'cursor-not-allowed', 'pointer-events-none');
+                prevWeekBtn.disabled = false;
+            }
         } else {
             prevWeekBtn.classList.remove('opacity-30', 'cursor-not-allowed', 'pointer-events-none');
             prevWeekBtn.disabled = false;
