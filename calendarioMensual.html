@@ -73,16 +73,35 @@
       box-shadow: 0 4px 10px -2px color-mix(in srgb, var(--color-primario, #D11149) 45%, transparent);
     }
     .ios-cal-day.selected:not(.is-today) .ios-day-num {
-      background-color: #0f172a !important;
+      background-color: var(--color-secundario, #fc8712) !important;
       color: #ffffff !important;
       font-weight: 800;
+      box-shadow: 0 4px 10px -2px color-mix(in srgb, var(--color-secundario, #fc8712) 45%, transparent);
     }
-    .dark .ios-cal-day.selected:not(.is-today) .ios-day-num {
-      background-color: #f8fafc !important;
-      color: #0f172a !important;
+    .ios-cal-day.selected:not(.is-today) {
+      background-color: color-mix(in srgb, var(--color-secundario, #fc8712) 8%, transparent) !important;
+      border-top-color: var(--color-secundario, #fc8712) !important;
     }
     .ios-cal-day.is-today.selected .ios-day-num {
       box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--color-primario, #D11149);
+    }
+    .ios-break-block {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(148, 163, 184, 0.12),
+        rgba(148, 163, 184, 0.12) 8px,
+        rgba(241, 245, 249, 0.65) 8px,
+        rgba(241, 245, 249, 0.65) 16px
+      );
+    }
+    .dark .ios-break-block {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(148, 163, 184, 0.12),
+        rgba(148, 163, 184, 0.12) 8px,
+        rgba(30, 41, 59, 0.55) 8px,
+        rgba(30, 41, 59, 0.55) 16px
+      );
     }
     .ios-event-pill {
       display: block;
@@ -250,16 +269,11 @@
 
         <!-- Caja Mensual Estilo iOS Calendar -->
         <div id="calMonthInnerBox" class="mb-2 bg-white dark:bg-slate-900/70 p-2 sm:p-3 rounded-2xl transition-all duration-300">
-          <!-- Barra superior estilo iPhone: píldora de navegación izquierda + píldora de acciones derecha -->
-          <div class="flex items-center justify-between gap-2 mb-3">
-            <div class="inline-flex items-center bg-slate-100/95 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 rounded-full p-1 shadow-2xs">
-              <button id="prevMonth" type="button" class="w-8 h-8 rounded-full hover:bg-white dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center transition-all active:scale-95 cursor-pointer" title="Mes Anterior">
-                <span class="material-symbols-outlined text-[19px]">chevron_left</span>
-              </button>
-              <span id="iosYearBadge" class="px-2 text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100 select-none tabular-nums">2026</span>
-              <button id="nextMonth" type="button" class="w-8 h-8 rounded-full hover:bg-white dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center transition-all active:scale-95 cursor-pointer" title="Mes Siguiente">
-                <span class="material-symbols-outlined text-[19px]">chevron_right</span>
-              </button>
+          <!-- Barra superior: Año arriba a la izquierda + accesos rápidos a la derecha -->
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <div class="inline-flex items-center gap-1.5 bg-slate-100/95 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 rounded-full px-3.5 py-1.5 shadow-2xs">
+              <span id="iosYearBadge" class="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100 select-none tabular-nums">2026</span>
+              <span id="iosMonthSummaryPill" class="hidden text-[11px] font-bold text-slate-500 dark:text-slate-400 border-l border-slate-300/80 dark:border-slate-600 pl-2"></span>
             </div>
 
             <div class="inline-flex items-center gap-0.5 bg-slate-100/95 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 rounded-full p-1 shadow-2xs">
@@ -272,12 +286,17 @@
             </div>
           </div>
 
-          <!-- Título grande de Mes (estilo iOS) -->
-          <div class="flex items-baseline justify-between px-1 mb-3">
-            <h2 id="monthYear" class="font-extrabold text-2xl sm:text-3xl tracking-tight capitalize text-slate-900 dark:text-white leading-none">
+          <!-- Navegación de Mes con flechas a los costados (< Mes >) -->
+          <div class="flex items-center justify-between gap-2 px-1 mb-3.5">
+            <button id="prevMonth" type="button" class="w-9 h-9 rounded-full bg-slate-100/90 hover:bg-slate-200/90 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center transition-all active:scale-95 cursor-pointer border border-slate-200/70 dark:border-slate-700/70" title="Mes Anterior">
+              <span class="material-symbols-outlined text-[20px]">chevron_left</span>
+            </button>
+            <h2 id="monthYear" class="font-extrabold text-2xl sm:text-3xl tracking-tight capitalize text-slate-900 dark:text-white leading-none text-center">
               Diciembre
             </h2>
-            <span id="iosMonthSummaryPill" class="hidden text-[11px] font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-full"></span>
+            <button id="nextMonth" type="button" class="w-9 h-9 rounded-full bg-slate-100/90 hover:bg-slate-200/90 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center transition-all active:scale-95 cursor-pointer border border-slate-200/70 dark:border-slate-700/70" title="Mes Siguiente">
+              <span class="material-symbols-outlined text-[20px]">chevron_right</span>
+            </button>
           </div>
 
           <!-- Encabezado de días de la semana (L M M J V S D) -->
@@ -295,25 +314,6 @@
 
           <!-- Grilla de días (con filas horizontales limpias y pills de eventos en modo admin) -->
           <div id="calendarDays" class="grid grid-cols-7"></div>
-
-          <!-- Barra inferior estilo iPhone (Hoy + ir a vista Día) -->
-          <div class="flex items-center justify-between gap-2 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80">
-            <button type="button" onclick="goToMonthlyToday()"
-              class="px-4 py-2 rounded-full bg-slate-100/95 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100 transition-all active:scale-95 cursor-pointer border border-slate-200/70 dark:border-slate-700/70">
-              Hoy
-            </button>
-
-            <div class="inline-flex items-center bg-slate-100/95 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 rounded-full p-1 text-xs font-extrabold">
-              <button type="button" id="iosPillMonthBtn" onclick="window.setIosMobileFocus && window.setIosMobileFocus('month')"
-                class="px-3 py-1 rounded-full bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs transition-all cursor-pointer">
-                Mes
-              </button>
-              <button type="button" id="iosPillDayBtn" onclick="window.setIosMobileFocus && window.setIosMobileFocus('day')"
-                class="px-3 py-1 rounded-full text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition-all cursor-pointer">
-                Día
-              </button>
-            </div>
-          </div>
         </div>
 
         <div class="hidden mt-5 pt-5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 sm:gap-2.5 w-full" id="adminControls">
@@ -494,7 +494,7 @@
 
           <!-- Línea de Tiempo Horaria Proporcional (iOS Day Timeline) -->
           <div id="iosAdminTimelineContainer" class="mb-3">
-            <div id="iosAdminTimelineScroll" class="ios-timeline-scroll relative max-h-[520px] overflow-y-auto overscroll-contain pr-1">
+            <div id="iosAdminTimelineScroll" class="ios-timeline-scroll relative max-h-[520px] overflow-y-auto overscroll-contain pt-3 pb-4 pr-1">
               <div id="iosAdminTimelineGrid" class="relative w-full"></div>
             </div>
             <div class="mt-2.5 flex items-center justify-between text-[11px] text-slate-400 font-semibold px-1">
@@ -876,7 +876,7 @@
   </footer>
   <script src="assets/js/icon-picker.js?v=1.0.0" defer></script>
   <script src="assets/js/script.js?v=1.6.7" defer></script>
-  <script src="assets/js/calendario.js?v=1.9.2" defer></script>
+  <script src="assets/js/calendario.js?v=1.9.3" defer></script>
 </body>
 
 </html>

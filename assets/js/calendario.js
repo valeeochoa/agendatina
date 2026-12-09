@@ -1107,7 +1107,7 @@ function renderIosWeekStrip(containerId, anchorDate, effectiveIsAdmin) {
         if (isSelected) {
             numClass += isToday
                 ? 'bg-[var(--color-primario,#D11149)] text-white shadow-sm'
-                : 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xs';
+                : 'bg-[var(--color-secundario,#fc8712)] text-white shadow-sm';
         } else if (isToday) {
             numClass += 'text-[var(--color-primario,#D11149)] bg-[color-mix(in_srgb,var(--color-primario,#D11149)_10%,transparent)]';
         } else {
@@ -1143,15 +1143,43 @@ function renderIosAdminTimeline(dateString, appointmentsForDay, isPastDay, isTod
     if (!grid) return;
 
     const HOUR_HEIGHT = 64;
+    const fmtMins = (totalM) => {
+        const hh = Math.floor(totalM / 60) % 24;
+        const mm = totalM % 60;
+        return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+    };
+
     const parseHour = (str, fallback) => {
         if (!str || typeof str !== 'string') return fallback;
         const m = str.match(/^(\d{1,2})/);
         return m ? Math.max(0, Math.min(23, parseInt(m[1], 10))) : fallback;
     };
 
-    let minHour = parseHour(window.businessWebConfig?.hora_apertura, 8);
-    let maxHour = parseHour(window.businessWebConfig?.hora_cierre, 21);
-    if (maxHour <= minHour) maxHour = Math.min(23, minHour + 12);
+    // Obtener horario real de apertura, cierre y descansos configurados para ese día
+    const daySched = (typeof window.getDayScheduleTramos === 'function')
+        ? window.getDayScheduleTramos(dateString)
+        : { isClosed: false, tramos: [], hasCustomTramos: false };
+
+    let minHour = parseHour(window.businessWebConfig?.hora_apertura, 9);
+    let maxHour = parseHour(window.businessWebConfig?.hora_cierre, 19);
+    const breakRanges = [];
+
+    if (daySched && !daySched.isClosed && Array.isArray(daySched.tramos) && daySched.tramos.length > 0) {
+        const firstStart = daySched.tramos[0].start;
+        const lastEnd = daySched.tramos[daySched.tramos.length - 1].end;
+        minHour = Math.max(0, Math.floor(firstStart / 60));
+        maxHour = Math.min(24, Math.ceil(lastEnd / 60));
+
+        // Calcular tramos de DESCANSO entre bloques de atención del día
+        for (let t = 0; t < daySched.tramos.length - 1; t++) {
+            const bStart = daySched.tramos[t].end;
+            const bEnd = daySched.tramos[t + 1].start;
+            if (bEnd > bStart) {
+                breakRanges.push({ start: bStart, end: bEnd });
+            }
+        }
+    }
+    if (maxHour <= minHour) maxHour = Math.min(24, minHour + 10);
 
     const parsedApts = (appointmentsForDay || []).map(apt => {
         const parts = String(apt.hora || '09:00').substring(0, 5).split(':').map(Number);
@@ -1171,14 +1199,14 @@ function renderIosAdminTimeline(dateString, appointmentsForDay, isPastDay, isTod
     const totalHours = Math.max(1, maxHour - minHour);
     const totalHeight = totalHours * HOUR_HEIGHT;
     grid.innerHTML = '';
-    grid.style.height = `${totalHeight}px`;
+    grid.style.height = `${totalHeight + 16}px`;
 
     if (countBadge) {
         const n = parsedApts.length;
         countBadge.textContent = n === 0 ? 'Sin turnos' : `${n} ${n === 1 ? 'turno' : 'turnos'}`;
     }
 
-    // 1. Filas horarias (08:00, 09:00, ...)
+    // 1. Filas horarias dentro del rango real del local (incluyendo marca final de cierre)
     for (let h = minHour; h < maxHour; h++) {
         const topPx = (h - minHour) * HOUR_HEIGHT;
         const hourLabel = `${String(h).padStart(2, '0')}:00`;
@@ -1189,14 +1217,14 @@ function renderIosAdminTimeline(dateString, appointmentsForDay, isPastDay, isTod
         row.style.height = `${HOUR_HEIGHT}px`;
 
         row.innerHTML = `
-            <div class="w-12 shrink-0 pr-2.5 -mt-2 text-right text-[11px] font-semibold text-slate-400 dark:text-slate-500 tabular-nums select-none">${hourLabel}</div>
+            <div class="w-12 shrink-0 pr-2.5 -mt-2 text-right text-[11px] font-semibold text-slate-400 dark:text-slate-500 tabular-nums select-none leading-none">${hourLabel}</div>
             <div class="flex-1 h-full border-t border-slate-100 dark:border-slate-800/90 group-hover:bg-slate-50/70 dark:group-hover:bg-slate-800/35 transition-colors relative">
                 <div class="absolute inset-x-0 top-1/2 border-t border-dashed border-slate-100/70 dark:border-slate-800/40 pointer-events-none"></div>
             </div>
         `;
 
         row.addEventListener('click', (e) => {
-            if (e.target.closest('.ios-timeline-event')) return;
+            if (e.target.closest('.ios-timeline-event') || e.target.closest('.ios-break-block')) return;
             if (typeof openManualTurnoModal === 'function') {
                 openManualTurnoModal(hourLabel);
             }
@@ -1221,9 +1249,38 @@ function renderIosAdminTimeline(dateString, appointmentsForDay, isPastDay, isTod
         grid.appendChild(row);
     }
 
+    // Marca final con hora de cierre
+    const endRow = document.createElement('div');
+    endRow.className = 'absolute inset-x-0 flex items-start pointer-events-none';
+    endRow.style.top = `${totalHeight}px`;
+    endRow.innerHTML = `
+        <div class="w-12 shrink-0 pr-2.5 -mt-2 text-right text-[11px] font-semibold text-slate-400 dark:text-slate-500 tabular-nums select-none leading-none">${String(maxHour % 24).padStart(2, '0')}:00</div>
+        <div class="flex-1 border-t border-slate-100 dark:border-slate-800/90"></div>
+    `;
+    grid.appendChild(endRow);
+
+    // 1.5. Franjas visuales de DESCANSO configuradas por el negocio (solo visibles para Admin)
+    if (breakRanges.length > 0) {
+        breakRanges.forEach(br => {
+            const topPx = ((br.start - minHour * 60) / 60) * HOUR_HEIGHT;
+            const heightPx = Math.max(28, ((br.end - br.start) / 60) * HOUR_HEIGHT);
+            const breakDiv = document.createElement('div');
+            breakDiv.className = 'ios-break-block absolute right-0 rounded-xl border border-dashed border-slate-300/90 dark:border-slate-600/80 flex items-center justify-center gap-2 px-3 z-[5] select-none';
+            breakDiv.style.left = '52px';
+            breakDiv.style.top = `${topPx + 1}px`;
+            breakDiv.style.height = `${heightPx - 2}px`;
+            breakDiv.innerHTML = `
+                <span class="material-symbols-outlined text-[16px] text-slate-400 dark:text-slate-400">free_breakfast</span>
+                <span class="text-[11px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-300">DESCANSO</span>
+                <span class="text-[10px] font-bold text-slate-400 dark:text-slate-400 tabular-nums">${fmtMins(br.start)} – ${fmtMins(br.end)}</span>
+            `;
+            grid.appendChild(breakDiv);
+        });
+    }
+
     // 2. Capa de eventos proporcionales (con manejo automático de solapamientos)
     const eventsLayer = document.createElement('div');
-    eventsLayer.className = 'absolute top-0 bottom-0 right-0 pointer-events-none';
+    eventsLayer.className = 'absolute top-0 bottom-0 right-0 pointer-events-none z-10';
     eventsLayer.style.left = '52px';
 
     // Asignación de columnas para turnos superpuestos
@@ -1242,12 +1299,6 @@ function renderIosAdminTimeline(dateString, appointmentsForDay, isPastDay, isTod
             clusters.push({ items: [item], maxEnd: item.endMins });
         }
     });
-
-    const fmtMins = (totalM) => {
-        const hh = Math.floor(totalM / 60) % 24;
-        const mm = totalM % 60;
-        return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
-    };
 
     clusters.forEach(cluster => {
         const colEnds = [];
@@ -1403,13 +1454,18 @@ function cal_renderCalendar() {
     }
 
     const prevMonthBtn = document.getElementById('prevMonth');
-    if (prevMonthBtn && !effectiveIsAdmin) {
-        const today = new Date();
-        const isCurrentOrPastMonth = (cal_currentDate.getFullYear() < today.getFullYear()) ||
-            (cal_currentDate.getFullYear() === today.getFullYear() && cal_currentDate.getMonth() <= today.getMonth());
-        if (isCurrentOrPastMonth) {
-            prevMonthBtn.classList.add('opacity-30', 'cursor-not-allowed', 'pointer-events-none');
-            prevMonthBtn.disabled = true;
+    if (prevMonthBtn) {
+        if (!effectiveIsAdmin) {
+            const today = new Date();
+            const isCurrentOrPastMonth = (cal_currentDate.getFullYear() < today.getFullYear()) ||
+                (cal_currentDate.getFullYear() === today.getFullYear() && cal_currentDate.getMonth() <= today.getMonth());
+            if (isCurrentOrPastMonth) {
+                prevMonthBtn.classList.add('opacity-30', 'cursor-not-allowed', 'pointer-events-none');
+                prevMonthBtn.disabled = true;
+            } else {
+                prevMonthBtn.classList.remove('opacity-30', 'cursor-not-allowed', 'pointer-events-none');
+                prevMonthBtn.disabled = false;
+            }
         } else {
             prevMonthBtn.classList.remove('opacity-30', 'cursor-not-allowed', 'pointer-events-none');
             prevMonthBtn.disabled = false;
