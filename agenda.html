@@ -91,6 +91,13 @@
             border-radius: inherit;
         }
         .btn-action:active::after { opacity: 0.2; }
+
+        /* Scrollbar sutil para Timeline iOS de Agenda */
+        .ios-agenda-scroll::-webkit-scrollbar { width: 5px; }
+        .ios-agenda-scroll::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.35);
+            border-radius: 9999px;
+        }
     </style>
 </head>
 <body class="min-h-screen overflow-x-hidden">
@@ -227,22 +234,22 @@
         <!-- ===== LAYOUT PRINCIPAL ===== -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
 
-            <!-- COLUMNA IZQUIERDA: Por Confirmar -->
+            <!-- COLUMNA IZQUIERDA: Por Confirmar (Recuadro independiente estilo iOS) -->
             <div class="lg:col-span-4 xl:col-span-4">
-                <div class="agenda-col-pendientes">
+                <div class="agenda-col-pendientes bg-white/95 rounded-[26px] border-2 border-amber-200/80 p-4 sm:p-5 shadow-[0_10px_30px_-14px_rgba(245,158,11,0.18)]">
                     <!-- Header de sección -->
-                    <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center justify-between mb-3.5 pb-2.5 border-b border-amber-100">
                         <div class="flex items-center gap-2">
-                            <div class="w-2 h-2 rounded-full bg-amber-400 badge-pulse"></div>
-                            <h2 class="text-xs font-bold text-amber-800 uppercase tracking-wider">Por Confirmar</h2>
+                            <div class="w-2.5 h-2.5 rounded-full bg-amber-400 badge-pulse"></div>
+                            <h2 class="text-xs font-extrabold text-amber-800 uppercase tracking-wider">Por Confirmar</h2>
                         </div>
-                        <span id="countPendientes" class="text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md"></span>
+                        <span id="countPendientes" class="text-xs font-black text-amber-800 bg-amber-100 border border-amber-200 px-2.5 py-0.5 rounded-full tabular-nums"></span>
                     </div>
 
                     <!-- Lista pendientes -->
                     <div id="lista-pendientes" class="space-y-3">
                         <!-- Skeletons -->
-                        <div class="bg-white rounded-lg border border-slate-200/90 shadow-2xs p-4 animate-pulse">
+                        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-4 animate-pulse">
                             <div class="flex gap-3 mb-3">
                                 <div class="h-5 bg-slate-100 rounded-md w-24"></div>
                                 <div class="h-5 bg-slate-100 rounded-md w-16 ml-auto"></div>
@@ -254,7 +261,7 @@
                                 <div class="w-9 h-8 bg-slate-100 rounded-md"></div>
                             </div>
                         </div>
-                        <div class="bg-white rounded-lg border border-slate-200/90 shadow-2xs p-4 animate-pulse opacity-60">
+                        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-4 animate-pulse opacity-60">
                             <div class="flex gap-3 mb-3">
                                 <div class="h-5 bg-slate-100 rounded-md w-20"></div>
                             </div>
@@ -269,12 +276,60 @@
                 </div>
             </div>
 
-            <!-- COLUMNA DERECHA: Confirmados + Historial + Papelera -->
-            <div class="lg:col-span-8 xl:col-span-8">
-                <!-- Tabs internos -->
-                <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
+            <!-- COLUMNA DERECHA: Agenda estilo iOS (Tira Semanal + Horario / Próximos / Historial / Papelera / Retorno) -->
+            <div class="lg:col-span-8 xl:col-span-8 space-y-4">
+                <!-- Navegador Semanal Rectangular Estilo iOS -->
+                <div id="iosAgendaCalendarCard" class="bg-white/95 rounded-[26px] border border-slate-200/85 p-4 sm:p-5 shadow-[0_10px_32px_-14px_rgba(15,23,42,0.1)]">
+                    <!-- Barra superior: Año + acciones rápidas -->
+                    <div class="flex items-center justify-between gap-2 flex-wrap mb-2.5">
+                        <div class="inline-flex items-center gap-2 bg-slate-100/95 border border-slate-200/80 rounded-full px-3.5 py-1 shadow-2xs">
+                            <span id="iosAgendaYear" class="text-xs sm:text-sm font-extrabold text-slate-800 tabular-nums select-none">2026</span>
+                            <span id="iosAgendaWeekCount" class="text-[11px] font-bold text-slate-500 border-l border-slate-300/80 pl-2">0 turnos</span>
+                        </div>
+
+                        <div class="inline-flex items-center gap-1 bg-slate-100/95 border border-slate-200/80 rounded-full p-1 shadow-2xs">
+                            <button type="button" onclick="window.goToIosAgendaToday && window.goToIosAgendaToday()"
+                                class="px-3 h-7 rounded-full hover:bg-white text-xs font-extrabold text-slate-700 transition-all cursor-pointer" title="Ir a hoy">
+                                Hoy
+                            </button>
+                            <button type="button" id="iosAgendaAllDaysBtn" onclick="window.clearIosAgendaDateFilter && window.clearIosAgendaDateFilter()"
+                                class="px-3 h-7 rounded-full hover:bg-white text-xs font-extrabold text-slate-600 transition-all cursor-pointer" title="Ver todos los días próximos">
+                                Todos
+                            </button>
+                            <button type="button" id="iosAgendaModeBtn" onclick="window.toggleIosAgendaDisplayMode && window.toggleIosAgendaDisplayMode()"
+                                class="px-2.5 h-7 rounded-full bg-white text-slate-800 shadow-2xs text-[11px] font-extrabold inline-flex items-center gap-1 transition-all cursor-pointer" title="Cambiar entre Horario iOS y Tarjetas">
+                                <span class="material-symbols-outlined text-[15px]" id="iosAgendaModeIcon">view_agenda</span>
+                                <span id="iosAgendaModeText" class="hidden sm:inline">Tarjetas</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Mes con flechas a los costados (< Diciembre >) -->
+                    <div class="flex items-center justify-between gap-3 mb-3">
+                        <button type="button" onclick="window.shiftIosAgendaWeek && window.shiftIosAgendaWeek(-7)"
+                            class="w-8 h-8 rounded-full bg-slate-100/90 hover:bg-slate-200/90 border border-slate-200/70 text-slate-700 flex items-center justify-center transition-all active:scale-95 cursor-pointer" title="Semana anterior">
+                            <span class="material-symbols-outlined text-[19px]">chevron_left</span>
+                        </button>
+                        <h2 id="iosAgendaMonthTitle" class="font-extrabold text-xl sm:text-2xl capitalize tracking-tight text-slate-900 text-center">Diciembre</h2>
+                        <button type="button" onclick="window.shiftIosAgendaWeek && window.shiftIosAgendaWeek(7)"
+                            class="w-8 h-8 rounded-full bg-slate-100/90 hover:bg-slate-200/90 border border-slate-200/70 text-slate-700 flex items-center justify-center transition-all active:scale-95 cursor-pointer" title="Semana siguiente">
+                            <span class="material-symbols-outlined text-[19px]">chevron_right</span>
+                        </button>
+                    </div>
+
+                    <!-- Tira semanal de 7 días rectangulares -->
+                    <div class="border-t border-slate-100 pt-3">
+                        <div id="iosAgendaWeekStrip" class="grid grid-cols-7 gap-1 sm:gap-2"></div>
+                    </div>
+
+                    <!-- Subencabezado centrado con la fecha activa -->
+                    <div id="iosAgendaSelectedDayBanner" class="mt-3 pt-2.5 border-t border-slate-100 text-center text-xs sm:text-sm font-extrabold text-slate-700 capitalize"></div>
+                </div>
+
+                <!-- Tabs internos (Segmented Control iOS) -->
+                <div class="bg-white/95 rounded-[26px] border border-slate-200/85 shadow-[0_10px_32px_-14px_rgba(15,23,42,0.08)] overflow-hidden">
                     <!-- Tab Bar Segmentado de Alto Contraste -->
-                    <div class="p-1.5 bg-slate-100/90 border-b border-slate-200 flex flex-wrap sm:flex-nowrap gap-1 overflow-x-auto tabs-scroll rounded-t-xl">
+                    <div class="p-1.5 bg-slate-100/90 border-b border-slate-200/80 flex flex-wrap sm:flex-nowrap gap-1 overflow-x-auto tabs-scroll">
                         <button id="tabProximos"
                             class="flex-1 sm:flex-none px-4 py-2 text-sm font-extrabold rounded-xl flex items-center justify-center gap-1.5 transition-all bg-white text-slate-900 shadow-xs border border-slate-200/90"
                             onclick="switchAgendaTab('proximos')">
@@ -610,6 +665,6 @@
         </div>
     </footer>
     <script src="assets/js/script.js?v=2.0.2" defer></script>
-    <script src="assets/js/agenda.js?v=2.0.2" defer></script>
+    <script src="assets/js/agenda.js?v=2.1.0" defer></script>
 </body>
 </html>

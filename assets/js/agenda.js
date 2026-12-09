@@ -160,6 +160,409 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
     document.addEventListener('DOMContentLoaded', setupAgendaSearchListeners);
 }
 
+// ===== ESTADO Y CONTROLADORES DE AGENDA VIRTUAL ESTILO iOS =====
+function iosAgendaLocalDateStr(d) {
+    const dt = d instanceof Date ? d : new Date();
+    const y = dt.getFullYear();
+    const m = String(dt.getMonth() + 1).padStart(2, '0');
+    const day = String(dt.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+}
+
+if (typeof window.iosAgendaSelectedDate === 'undefined') {
+    window.iosAgendaSelectedDate = iosAgendaLocalDateStr(new Date());
+}
+if (typeof window.iosAgendaWeekAnchor === 'undefined') {
+    const nowInit = new Date();
+    window.iosAgendaWeekAnchor = new Date(nowInit.getFullYear(), nowInit.getMonth(), nowInit.getDate());
+}
+if (typeof window.iosAgendaDisplayMode === 'undefined') {
+    window.iosAgendaDisplayMode = 'timeline';
+}
+
+window.iosAgendaGetServiceColor = function(t) {
+    if (!t) return '#0ea5e9';
+    if (t.estado === 'pendiente') return '#f59e0b';
+    const svcName = String(t.servicio || '').trim().toLowerCase();
+    if (svcName && Array.isArray(window.services)) {
+        const matched = window.services.find(s => String(s.nombre || '').trim().toLowerCase() === svcName);
+        if (matched && matched.color && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(String(matched.color).trim())) {
+            return String(matched.color).trim();
+        }
+    }
+    const palette = ['#0d9488', '#6366f1', '#ec4899', '#0284c7', '#8b5cf6', '#10b981'];
+    let hash = 0;
+    const seed = svcName || String(t.profesional || t.id || '0');
+    for (let k = 0; k < seed.length; k++) hash = ((hash << 5) - hash) + seed.charCodeAt(k);
+    return palette[Math.abs(hash) % palette.length];
+};
+
+window.selectIosAgendaDate = function(dateStr) {
+    window.iosAgendaSelectedDate = dateStr;
+    if (dateStr) {
+        const parts = dateStr.split('-').map(Number);
+        if (parts.length === 3) {
+            window.iosAgendaWeekAnchor = new Date(parts[0], parts[1] - 1, parts[2]);
+        }
+    }
+    if (typeof switchAgendaTab === 'function' && window.activeAgendaTab && window.activeAgendaTab !== 'proximos') {
+        switchAgendaTab('proximos');
+    }
+    const searchVal = document.getElementById('agendaSearchInput')?.value || document.getElementById('agendaSearchInputMobile')?.value || '';
+    window.renderAgendaTurnos(window.agendaData || [], searchVal, window.currentAgendaProfTerm || '');
+};
+
+window.clearIosAgendaDateFilter = function() {
+    window.iosAgendaSelectedDate = null;
+    if (typeof switchAgendaTab === 'function' && window.activeAgendaTab && window.activeAgendaTab !== 'proximos') {
+        switchAgendaTab('proximos');
+    }
+    const searchVal = document.getElementById('agendaSearchInput')?.value || document.getElementById('agendaSearchInputMobile')?.value || '';
+    window.renderAgendaTurnos(window.agendaData || [], searchVal, window.currentAgendaProfTerm || '');
+};
+
+window.goToIosAgendaToday = function() {
+    const now = new Date();
+    const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    window.iosAgendaWeekAnchor = todayDate;
+    window.selectIosAgendaDate(iosAgendaLocalDateStr(todayDate));
+};
+
+window.shiftIosAgendaWeek = function(deltaDays) {
+    const base = window.iosAgendaWeekAnchor instanceof Date ? new Date(window.iosAgendaWeekAnchor) : new Date();
+    base.setDate(base.getDate() + deltaDays);
+    window.iosAgendaWeekAnchor = base;
+    const searchVal = document.getElementById('agendaSearchInput')?.value || document.getElementById('agendaSearchInputMobile')?.value || '';
+    window.renderAgendaTurnos(window.agendaData || [], searchVal, window.currentAgendaProfTerm || '');
+};
+
+window.toggleIosAgendaDisplayMode = function() {
+    window.iosAgendaDisplayMode = (window.iosAgendaDisplayMode === 'timeline') ? 'cards' : 'timeline';
+    if (!window.iosAgendaSelectedDate && window.iosAgendaDisplayMode === 'timeline') {
+        window.iosAgendaSelectedDate = iosAgendaLocalDateStr(new Date());
+    }
+    const searchVal = document.getElementById('agendaSearchInput')?.value || document.getElementById('agendaSearchInputMobile')?.value || '';
+    window.renderAgendaTurnos(window.agendaData || [], searchVal, window.currentAgendaProfTerm || '');
+};
+
+function renderIosAgendaWeekStrip(confirmadosAll, pendientesAll) {
+    const strip = document.getElementById('iosAgendaWeekStrip');
+    if (!strip) return;
+
+    const anchor = window.iosAgendaWeekAnchor instanceof Date ? new Date(window.iosAgendaWeekAnchor) : new Date();
+    anchor.setHours(0, 0, 0, 0);
+    const dayOfWeek = anchor.getDay();
+    const diffToMon = (dayOfWeek === 0 ? -6 : 1 - dayOfWeek);
+    const weekStart = new Date(anchor);
+    weekStart.setDate(anchor.getDate() + diffToMon);
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const todayStr = iosAgendaLocalDateStr(today);
+
+    const midWeek = new Date(weekStart);
+    midWeek.setDate(weekStart.getDate() + 3);
+    const yearEl = document.getElementById('iosAgendaYear');
+    const monthEl = document.getElementById('iosAgendaMonthTitle');
+    if (yearEl) yearEl.textContent = String(midWeek.getFullYear());
+    if (monthEl) monthEl.textContent = new Intl.DateTimeFormat('es-ES', { month: 'long' }).format(midWeek);
+
+    const confByDate = {};
+    (confirmadosAll || []).forEach(t => {
+        if (!t || !t.fecha) return;
+        confByDate[t.fecha] = (confByDate[t.fecha] || 0) + 1;
+    });
+    const pendByDate = {};
+    (pendientesAll || []).forEach(t => {
+        if (!t || !t.fecha) return;
+        pendByDate[t.fecha] = (pendByDate[t.fecha] || 0) + 1;
+    });
+
+    const dayLetters = ['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB', 'DOM'];
+    strip.innerHTML = '';
+    let weekTotal = 0;
+
+    for (let i = 0; i < 7; i++) {
+        const d = new Date(weekStart);
+        d.setDate(weekStart.getDate() + i);
+        const ds = iosAgendaLocalDateStr(d);
+        const isToday = ds === todayStr;
+        const isSelected = window.iosAgendaSelectedDate === ds;
+        const cCount = confByDate[ds] || 0;
+        const pCount = pendByDate[ds] || 0;
+        weekTotal += cCount;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'flex flex-col items-center justify-center gap-1.5 py-2 px-1 sm:py-2.5 sm:px-2 rounded-xl border transition-all duration-150 cursor-pointer w-full min-w-0';
+
+        const accentVar = isToday ? 'var(--color-primario, #D11149)' : 'var(--color-secundario, #fc8712)';
+        if (isSelected) {
+            btn.style.backgroundColor = `color-mix(in srgb, ${accentVar} 9%, #ffffff)`;
+            btn.style.borderColor = accentVar;
+        } else {
+            btn.classList.add('bg-white', 'border-slate-200/80', 'hover:bg-slate-50', 'hover:border-slate-300');
+        }
+
+        let numStyle = '';
+        let numExtraClass = 'text-slate-800';
+        if (isSelected) {
+            numStyle = `background-color: ${accentVar}; color: #ffffff !important; box-shadow: 0 4px 10px -2px color-mix(in srgb, ${accentVar} 45%, transparent);`;
+            numExtraClass = '';
+        } else if (isToday) {
+            numStyle = `background-color: var(--color-primario, #D11149); color: #ffffff !important;`;
+            numExtraClass = '';
+        }
+
+        let dotsHtml = '<div class="flex items-center justify-center gap-1 h-2">';
+        if (cCount > 0) dotsHtml += `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500" title="${cCount} confirmado(s)"></span>`;
+        if (pCount > 0) dotsHtml += `<span class="w-1.5 h-1.5 rounded-full bg-amber-400" title="${pCount} pendiente(s)"></span>`;
+        dotsHtml += '</div>';
+
+        const dayLabelClass = isToday ? 'text-[var(--color-primario,#D11149)] font-extrabold' : (isSelected ? 'text-slate-700 font-extrabold' : 'text-slate-400 font-bold');
+        btn.innerHTML = `
+            <span class="text-[10px] sm:text-[11px] tracking-wider uppercase ${dayLabelClass}">${dayLetters[i]}</span>
+            <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-full inline-flex items-center justify-center text-sm sm:text-base font-extrabold leading-none ${numExtraClass}" style="${numStyle}">${d.getDate()}</span>
+            ${dotsHtml}
+        `;
+        btn.addEventListener('click', () => window.selectIosAgendaDate(ds));
+        strip.appendChild(btn);
+    }
+
+    const weekCountEl = document.getElementById('iosAgendaWeekCount');
+    if (weekCountEl) {
+        weekCountEl.textContent = `${weekTotal} ${weekTotal === 1 ? 'turno' : 'turnos'} esta sem.`;
+    }
+
+    const allDaysBtn = document.getElementById('iosAgendaAllDaysBtn');
+    if (allDaysBtn) {
+        if (!window.iosAgendaSelectedDate) {
+            allDaysBtn.className = 'px-3 h-7 rounded-full bg-white text-slate-900 shadow-2xs text-xs font-extrabold transition-all cursor-pointer';
+        } else {
+            allDaysBtn.className = 'px-3 h-7 rounded-full hover:bg-white text-xs font-extrabold text-slate-600 transition-all cursor-pointer';
+        }
+    }
+
+    const modeBtn = document.getElementById('iosAgendaModeBtn');
+    const modeIcon = document.getElementById('iosAgendaModeIcon');
+    const modeText = document.getElementById('iosAgendaModeText');
+    if (modeBtn) {
+        modeBtn.style.display = window.iosAgendaSelectedDate ? 'inline-flex' : 'none';
+        if (modeIcon) modeIcon.textContent = window.iosAgendaDisplayMode === 'timeline' ? 'view_agenda' : 'schedule';
+        if (modeText) modeText.textContent = window.iosAgendaDisplayMode === 'timeline' ? 'Tarjetas' : 'Horario';
+    }
+
+    const bannerEl = document.getElementById('iosAgendaSelectedDayBanner');
+    if (bannerEl) {
+        if (window.iosAgendaSelectedDate) {
+            const [yy, mm, dd] = window.iosAgendaSelectedDate.split('-').map(Number);
+            const selObj = new Date(yy, mm - 1, dd);
+            const formatted = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' }).format(selObj);
+            const dayCount = confByDate[window.iosAgendaSelectedDate] || 0;
+            const esHoy = window.iosAgendaSelectedDate === todayStr;
+            bannerEl.innerHTML = `${esHoy ? '<span class="text-primary mr-1">Hoy ·</span>' : ''}${formatted} <span class="ml-1.5 text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${dayCount} ${dayCount === 1 ? 'turno' : 'turnos'}</span>`;
+        } else {
+            bannerEl.innerHTML = `Todos los próximos turnos confirmados`;
+        }
+    }
+}
+
+function renderIosAgendaTimeline(container, dateStr, dayTurnos) {
+    if (!container) return;
+    const HOUR_HEIGHT = 76;
+    const fmtMins = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+
+    if (!dayTurnos || dayTurnos.length === 0) {
+        container.innerHTML = `
+            <div class="p-8 text-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/70">
+                <span class="material-symbols-outlined text-4xl text-slate-300 mb-2 block">event_available</span>
+                <p class="text-sm font-bold text-slate-600 mb-1">No hay turnos confirmados para este día</p>
+                <p class="text-xs text-slate-400 mb-4">Podés elegir otro día en la tira semanal o ver todos tus próximos turnos.</p>
+                <button type="button" onclick="window.clearIosAgendaDateFilter()" class="px-4 py-2 rounded-full bg-primary text-white text-xs font-extrabold shadow-xs hover:opacity-95 transition-all cursor-pointer">
+                    Ver todos los próximos
+                </button>
+            </div>
+        `;
+        return;
+    }
+
+    const parsed = dayTurnos.map(t => {
+        const parts = String(t.hora || '09:00').substring(0, 5).split(':').map(Number);
+        const startMins = ((parts[0] || 0) * 60) + (parts[1] || 0);
+        const dur = Math.max(20, parseInt(t.duracion_minutos || t.duracion || 45, 10) || 45);
+        return { t, startMins, endMins: startMins + dur, dur };
+    }).sort((a, b) => a.startMins - b.startMins || b.dur - a.dur);
+
+    let minHour = Math.max(0, Math.min(9, Math.floor(parsed[0].startMins / 60)));
+    let maxHour = Math.min(24, Math.max(19, Math.ceil(parsed[parsed.length - 1].endMins / 60)));
+    parsed.forEach(p => {
+        minHour = Math.min(minHour, Math.floor(p.startMins / 60));
+        maxHour = Math.max(maxHour, Math.ceil(p.endMins / 60));
+    });
+    if (maxHour <= minHour) maxHour = Math.min(24, minHour + 8);
+
+    const totalHours = maxHour - minHour;
+    const totalHeight = totalHours * HOUR_HEIGHT;
+
+    const scrollWrap = document.createElement('div');
+    scrollWrap.className = 'ios-agenda-scroll relative max-h-[580px] overflow-y-auto overscroll-contain pt-3 pb-4 pr-1';
+    const grid = document.createElement('div');
+    grid.className = 'relative w-full';
+    grid.style.height = `${totalHeight + 16}px`;
+
+    for (let h = minHour; h < maxHour; h++) {
+        const topPx = (h - minHour) * HOUR_HEIGHT;
+        const row = document.createElement('div');
+        row.className = 'absolute inset-x-0 flex items-start pointer-events-none';
+        row.style.top = `${topPx}px`;
+        row.style.height = `${HOUR_HEIGHT}px`;
+        row.innerHTML = `
+            <div class="w-12 shrink-0 pr-2.5 -mt-2 text-right text-[11px] font-semibold text-slate-400 tabular-nums select-none leading-none">${String(h).padStart(2, '0')}:00</div>
+            <div class="flex-1 h-full border-t border-slate-100 relative">
+                <div class="absolute inset-x-0 top-1/2 border-t border-dashed border-slate-100/75"></div>
+            </div>
+        `;
+        grid.appendChild(row);
+    }
+
+    const endRow = document.createElement('div');
+    endRow.className = 'absolute inset-x-0 flex items-start pointer-events-none';
+    endRow.style.top = `${totalHeight}px`;
+    endRow.innerHTML = `
+        <div class="w-12 shrink-0 pr-2.5 -mt-2 text-right text-[11px] font-semibold text-slate-400 tabular-nums select-none leading-none">${String(maxHour % 24).padStart(2, '0')}:00</div>
+        <div class="flex-1 border-t border-slate-100"></div>
+    `;
+    grid.appendChild(endRow);
+
+    // Agrupar solapamientos en columnas
+    const clusters = [];
+    parsed.forEach(item => {
+        let placed = false;
+        for (const c of clusters) {
+            if (c.maxEnd > item.startMins) {
+                c.items.push(item);
+                c.maxEnd = Math.max(c.maxEnd, item.endMins);
+                placed = true;
+                break;
+            }
+        }
+        if (!placed) clusters.push({ items: [item], maxEnd: item.endMins });
+    });
+
+    const eventsLayer = document.createElement('div');
+    eventsLayer.className = 'absolute top-0 bottom-0 right-0 pointer-events-none z-10';
+    eventsLayer.style.left = '52px';
+
+    clusters.forEach(cluster => {
+        const colEnds = [];
+        cluster.items.forEach(item => {
+            let colIdx = colEnds.findIndex(endT => endT <= item.startMins);
+            if (colIdx === -1) {
+                colIdx = colEnds.length;
+                colEnds.push(item.endMins);
+            } else {
+                colEnds[colIdx] = item.endMins;
+            }
+            item._col = colIdx;
+        });
+        const totalCols = Math.max(1, colEnds.length);
+
+        cluster.items.forEach(item => {
+            const { t, startMins, endMins } = item;
+            const topPx = ((startMins - minHour * 60) / 60) * HOUR_HEIGHT;
+            const heightPx = Math.max(66, ((endMins - startMins) / 60) * HOUR_HEIGHT - 3);
+            const widthPct = 100 / totalCols;
+            const leftPct = item._col * widthPct;
+
+            const accent = window.iosAgendaGetServiceColor(t);
+            const nombre = escapeHtml(t.cliente_nombre || ((t.nombre || '') + ' ' + (t.apellido || '')).trim() || 'Sin Nombre');
+            const servicio = escapeHtml(t.servicio || '');
+            const prof = t.profesional && t.profesional !== 'Cualquiera (Sin preferencia)' ? escapeHtml(t.profesional) : '';
+            const isAttended = typeof window.isTurnoAsistido === 'function' ? window.isTurnoAsistido(t) : (parseInt(t.asistio) === 1 || t.asistio === 'si' || t.asistio === true);
+
+            const card = document.createElement('div');
+            card.id = `turno-${t.id}`;
+            card.className = 'pointer-events-auto absolute rounded-2xl px-3 py-2 overflow-hidden cursor-pointer transition-all hover:shadow-md flex flex-col justify-between';
+            card.style.top = `${topPx + 1}px`;
+            card.style.height = `${heightPx}px`;
+            card.style.left = `calc(${leftPct}% + 2px)`;
+            card.style.width = `calc(${widthPct}% - 4px)`;
+            card.style.backgroundColor = `color-mix(in srgb, ${accent} 11%, #ffffff)`;
+            card.style.border = `1px solid color-mix(in srgb, ${accent} 26%, transparent)`;
+            card.style.borderLeft = `4px solid ${accent}`;
+            card.onclick = (e) => {
+                if (!e.target.closest('button') && typeof window.openEditTurnoModal === 'function') {
+                    window.openEditTurnoModal(t.id);
+                }
+            };
+
+            card.innerHTML = `
+                <div class="flex items-start justify-between gap-2 min-w-0">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-1.5 text-[11px] font-extrabold leading-none" style="color: ${accent};">
+                            <span class="material-symbols-outlined text-[13px]">schedule</span>
+                            <span class="tabular-nums">${fmtMins(startMins)} – ${fmtMins(endMins)}</span>
+                            ${prof ? `<span class="text-slate-500 font-bold truncate">· ${prof}</span>` : ''}
+                        </div>
+                        <p class="text-xs sm:text-sm font-extrabold text-slate-900 truncate mt-1 leading-tight">${nombre}</p>
+                        ${servicio ? `<p class="text-[11px] font-semibold text-slate-600 truncate leading-tight">${servicio}</p>` : ''}
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="event.stopPropagation(); window.toggleAsistenciaTurno('${t.id}', ${isAttended ? 0 : 1})"
+                            class="px-2 py-1 rounded-lg text-[10px] font-extrabold border transition-all cursor-pointer ${isAttended ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-white/90 text-slate-600 border-slate-200 hover:bg-emerald-50 hover:text-emerald-700'}"
+                            title="${isAttended ? 'Asistencia registrada' : 'Marcar asistencia'}">
+                            ${isAttended ? '✓ Asistió' : '¿Asistió?'}
+                        </button>
+                        <button type="button" onclick="event.stopPropagation(); window.recordatorioWhatsApp('${t.id}')"
+                            class="w-7 h-7 rounded-lg bg-white/90 hover:bg-blue-50 text-blue-600 border border-slate-200/80 flex items-center justify-center transition-colors cursor-pointer"
+                            title="Enviar recordatorio">
+                            <span class="material-symbols-outlined text-[15px]">notifications_active</span>
+                        </button>
+                        <button type="button" onclick="event.stopPropagation(); window.contactarWhatsApp('${t.id}')"
+                            class="w-7 h-7 rounded-lg bg-white/90 hover:bg-emerald-50 text-emerald-600 border border-slate-200/80 flex items-center justify-center transition-colors cursor-pointer"
+                            title="Enviar WhatsApp">
+                            <span class="material-symbols-outlined text-[15px]">chat</span>
+                        </button>
+                        <button type="button" onclick="event.stopPropagation(); window.cancelarTurnoAdmin('${t.id}')"
+                            class="w-7 h-7 rounded-lg bg-white/90 hover:bg-red-50 text-red-500 border border-slate-200/80 flex items-center justify-center transition-colors cursor-pointer"
+                            title="Cancelar turno">
+                            <span class="material-symbols-outlined text-[15px]">close</span>
+                        </button>
+                    </div>
+                </div>
+            `;
+            eventsLayer.appendChild(card);
+        });
+    });
+
+    grid.appendChild(eventsLayer);
+
+    // Línea de hora actual si es Hoy
+    if (dateStr === iosAgendaLocalDateStr(new Date())) {
+        const now = new Date();
+        const nowMins = now.getHours() * 60 + now.getMinutes();
+        if (nowMins >= minHour * 60 && nowMins <= maxHour * 60) {
+            const topNow = ((nowMins - minHour * 60) / 60) * HOUR_HEIGHT;
+            const nowLine = document.createElement('div');
+            nowLine.className = 'absolute inset-x-0 pointer-events-none flex items-center z-20';
+            nowLine.style.top = `${topNow}px`;
+            nowLine.innerHTML = `
+                <span class="w-12 pr-1.5 text-right text-[10px] font-black text-[var(--color-primario,#D11149)] tabular-nums">${fmtMins(nowMins)}</span>
+                <span class="w-2.5 h-2.5 rounded-full bg-[var(--color-primario,#D11149)] -ml-1 shrink-0"></span>
+                <div class="flex-1 h-[2px] bg-[var(--color-primario,#D11149)]"></div>
+            `;
+            grid.appendChild(nowLine);
+        }
+    }
+
+    scrollWrap.appendChild(grid);
+    container.innerHTML = '';
+    container.appendChild(scrollWrap);
+
+    const targetMins = Math.max(minHour * 60, parsed[0].startMins - 45);
+    scrollWrap.scrollTop = Math.max(0, ((targetMins - minHour * 60) / 60) * HOUR_HEIGHT);
+}
+
 window.renderAgendaTurnos = function(data, searchTerm = '', profTerm = '') {
     setupAgendaSearchListeners();
     var listPend = document.getElementById('lista-pendientes');
@@ -501,11 +904,94 @@ window.renderAgendaTurnos = function(data, searchTerm = '', profTerm = '') {
         }, 500);
     }
 
-    // DIBUJAR CONFIRMADOS (FUTUROS)
+    // Actualizar tira semanal estilo iOS con los turnos filtrados por profesional/búsqueda
+    renderIosAgendaWeekStrip(confirmados, pendientes);
+
+    // DIBUJAR CONFIRMADOS (FUTUROS o DÍA SELECCIONADO EN ESTILO iOS)
     const listConf = document.getElementById('lista-confirmados');
     if (listConf) {
         listConf.innerHTML = '';
-        if (futuros.length === 0) {
+
+        // Si hay un día seleccionado en la tira iOS y no hay texto de búsqueda activo
+        if (window.iosAgendaSelectedDate && !searchTerm) {
+            const dayAllConfirmed = confirmados.filter(t => t.fecha === window.iosAgendaSelectedDate);
+            if (window.iosAgendaDisplayMode === 'timeline') {
+                renderIosAgendaTimeline(listConf, window.iosAgendaSelectedDate, dayAllConfirmed);
+            } else if (dayAllConfirmed.length === 0) {
+                listConf.innerHTML = `
+                    <div class="p-8 text-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/70">
+                        <span class="material-symbols-outlined text-4xl text-slate-300 mb-2 block">event_available</span>
+                        <p class="text-sm font-bold text-slate-600 mb-1">No hay turnos confirmados para este día</p>
+                        <button type="button" onclick="window.clearIosAgendaDateFilter()" class="mt-3 px-4 py-2 rounded-full bg-primary text-white text-xs font-extrabold shadow-xs hover:opacity-95 transition-all cursor-pointer">
+                            Ver todos los próximos
+                        </button>
+                    </div>`;
+            } else {
+                const gruposDay = { [window.iosAgendaSelectedDate]: dayAllConfirmed };
+                Object.keys(gruposDay).forEach(fecha => {
+                    const [yyyy, mm, dd] = fecha.split('-');
+                    const dateObj = new Date(yyyy, mm - 1, dd);
+                    const esHoy = new Date().toDateString() === dateObj.toDateString();
+                    const formatFecha = `${dd}/${mm}/${yyyy}`;
+                    const turnosCount = gruposDay[fecha].length;
+                    const turnosText = turnosCount === 1 ? '1 turno' : `${turnosCount} turnos`;
+
+                    let htmlDia = `
+                        <div id="dia-${fecha}" class="mb-4 scroll-mt-24">
+                            <h3 class="font-bold text-slate-800 mb-3 flex items-center gap-2 ${esHoy ? 'text-primary' : ''}">
+                                <span class="material-symbols-outlined text-[20px]">${esHoy ? 'today' : 'event'}</span> 
+                                ${esHoy ? 'Hoy, ' + formatFecha : formatFecha}
+                                <span class="text-[11px] font-bold px-2 py-0.5 rounded-md ml-1 border border-slate-200" style="background:#f1f5f9;color:#64748b;">${turnosText}</span>
+                            </h3>
+                            <div class="space-y-3">
+                    `;
+                    gruposDay[fecha].forEach(t => {
+                        const tIcon = window.getAgendaServiceIcon(t);
+                        const accent = window.iosAgendaGetServiceColor(t);
+                        const isAttended = typeof window.isTurnoAsistido === 'function' ? window.isTurnoAsistido(t) : (parseInt(t.asistio) === 1 || t.asistio === 'si' || t.asistio === true || t.estado === 'atendido' || t.estado === 'asistio');
+                        const isNoAsistio = parseInt(t.no_asistio) === 1 || t.no_asistio === 'si' || t.no_asistio === true;
+                        const asistBtn = isAttended
+                            ? `<button onclick="event.stopPropagation(); window.toggleAsistenciaTurno('${t.id}', 0)" class="text-xs font-extrabold px-3 py-1 rounded-lg border border-emerald-300 bg-emerald-100 text-emerald-800 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300 transition-all flex items-center gap-1 shadow-xs" title="Asistencia registrada. Haz clic si el cliente NO asistió"><span class="material-symbols-outlined text-[15px]">check_circle</span> Asistió</button>`
+                            : (isNoAsistio
+                                ? `<button onclick="event.stopPropagation(); window.toggleAsistenciaTurno('${t.id}', 1)" class="text-xs font-extrabold px-3 py-1 rounded-lg border border-rose-300 bg-rose-50 text-rose-800 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 transition-all flex items-center gap-1 shadow-xs" title="Marcado como que NO asistió. Haz clic para registrar asistencia"><span class="material-symbols-outlined text-[15px]">cancel</span> No asistió</button>`
+                                : `<button onclick="event.stopPropagation(); window.toggleAsistenciaTurno('${t.id}', 1)" class="text-xs font-extrabold px-3 py-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 transition-all flex items-center gap-1 shadow-xs" title="Marcar si asistió al turno"><span class="material-symbols-outlined text-[15px]">how_to_reg</span> ¿Asistió?</button>`);
+
+                        htmlDia += `
+                            <div id="turno-${t.id}" onclick="if(!event.target.closest('button')) window.openEditTurnoModal('${t.id}')" class="shadow-sm rounded-2xl p-5 hover:shadow-lg cursor-pointer transition-shadow relative overflow-hidden" style="background-color: #ffffff; border: 1px solid #e2e8f0;">
+                                <div class="absolute top-0 left-0 w-1.5 h-full" style="background-color: ${accent};"></div>
+                                <div class="flex justify-between items-start mb-3">
+                                    <span class="text-xs font-bold px-3 py-1 rounded-lg uppercase tracking-wider" style="background-color: color-mix(in srgb, ${accent} 14%, #ffffff); color: ${accent};">${t.hora} hs</span>
+                                    <div class="flex items-center gap-2">
+                                        ${asistBtn}
+                                        ${t.profesional && t.profesional !== 'Cualquiera (Sin preferencia)' ? `<span class="px-3 py-1 rounded-lg text-xs font-bold flex items-center gap-1" style="background-color: #f1f5f9; color: #475569;"><span class="material-symbols-outlined text-[14px]">person</span> ${t.profesional}</span>` : ''}
+                                    </div>
+                                </div>
+                                <p class="text-lg font-bold mb-1" style="color: #1e293b;">${escapeHtml(t.cliente_nombre || (t.nombre + ' ' + (t.apellido || '')))}</p>
+                                <div class="flex items-center gap-3 mb-4">
+                                    <p class="text-sm font-medium flex items-center gap-1.5 px-3 py-1.5 rounded-lg border" style="color: #475569; background-color: #f8fafc; border-color: #e2e8f0;"><span class="material-symbols-outlined text-[16px]">call</span> ${escapeHtml(t.cliente_celular || t.celular || '')}</p>
+                                    <button onclick="window.contactarWhatsApp('${t.id}')" class="text-emerald-600 bg-emerald-50 hover:bg-emerald-100 p-1.5 rounded-lg transition-colors flex items-center justify-center border border-emerald-100" title="Enviar WhatsApp"><span class="material-symbols-outlined text-[18px]">chat</span></button>
+                                </div>
+                                ${t.metodo_pago ? `<p class="text-sm mb-1 flex items-center gap-2" style="color: #475569;"><span class="material-symbols-outlined text-[18px] text-slate-500">payments</span> <span class="font-medium">${t.metodo_pago}</span></p>` : ''}
+                                <p class="text-sm mb-5 flex items-center gap-2" style="color: #475569;"><span class="material-symbols-outlined text-[18px] text-slate-500">${tIcon}</span> <span class="font-medium">${escapeHtml(t.servicio || '')}</span></p>
+                                <div class="flex items-center gap-3 pt-4 border-t" style="border-color: #e2e8f0;">
+                                    <button onclick="window.enviarAvisoConfirmacion('${t.id}')" class="text-xs sm:text-sm font-bold py-2.5 px-3 rounded-xl transition-all flex items-center justify-center gap-1.5 border bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100 shadow-2xs cursor-pointer" title="Avisar al cliente que su turno está confirmado">
+                                        <span class="material-symbols-outlined text-[17px] text-emerald-600">mark_chat_read</span> Avisar
+                                    </button>
+                                    <button onclick="window.recordatorioWhatsApp('${t.id}')" class="flex-1 text-sm font-bold py-2.5 rounded-xl transition-colors flex items-center justify-center gap-1 border" style="background-color: #eff6ff; color: #1d4ed8; border-color: #bfdbfe;" title="Enviar recordatorio">
+                                        <span class="material-symbols-outlined text-[18px]">notifications_active</span> Recordar
+                                    </button>
+                                    <button onclick="window.cancelarTurnoAdmin('${t.id}')" class="bg-red-50 hover:bg-red-100 text-red-600 text-sm font-bold py-2.5 px-4 rounded-xl transition-colors flex items-center justify-center border border-red-100" title="Eliminar turno">
+                                        <span class="material-symbols-outlined text-[18px]">close</span>
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    htmlDia += `</div></div>`;
+                    listConf.innerHTML += htmlDia;
+                });
+            }
+        } else if (futuros.length === 0) {
             listConf.innerHTML = `<div class="p-8 text-center text-sm font-medium text-slate-400 rounded-xl border border-slate-200" style="background:#f8fafc;">${searchTerm ? 'No se encontraron resultados de la búsqueda' : 'Aún no tienes turnos próximos.'}</div>`;
         } else {
             const gruposConf = {};
