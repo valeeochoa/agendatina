@@ -7190,18 +7190,21 @@ window.ensureAgendatinaCalendarFooter = function() {
             main.parentElement.appendChild(footer);
         }
     }
+    footer.className = 'w-full border-t border-slate-200/80 dark:border-slate-800/70 bg-white/80 dark:bg-slate-900/70 backdrop-blur-md py-6 mt-12 px-4 sm:px-6 text-center sm:text-left';
     footer.innerHTML = `
-        <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
-            <a href="index.html" target="_blank" class="inline-flex items-center gap-2 hover:opacity-85 transition-opacity">
+        <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-slate-500 dark:text-slate-400">
+            <a href="index.html" target="_blank" class="inline-flex items-center justify-center gap-2 hover:opacity-85 transition-opacity shrink-0">
                 <img src="public/logo.png" alt="Agendatina" class="h-6 w-auto object-contain">
                 <span class="font-brand font-semibold text-lg tracking-tight text-[#d11149]">Agenda<span class="text-[#fc8712]">tina</span></span>
             </a>
-            <div class="flex flex-wrap items-center justify-center gap-3 font-medium">
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-3 font-medium text-center">
                 <span>Sistema de Gestión de Turnos Online 24/7</span>
-                <span class="text-slate-300">•</span>
-                <a href="index.html" target="_blank" class="hover:text-[#d11149] font-semibold transition-colors">Conocé Agendatina</a>
-                <span class="text-slate-300">•</span>
-                <a href="terminos.html" target="_blank" class="hover:text-[#d11149] font-semibold transition-colors">Términos y Privacidad</a>
+                <span class="hidden sm:inline text-slate-300">•</span>
+                <div class="flex flex-wrap items-center justify-center gap-2.5">
+                    <a href="index.html" target="_blank" class="hover:text-[#d11149] font-semibold transition-colors whitespace-nowrap">Conocé Agendatina</a>
+                    <span class="text-slate-300">•</span>
+                    <a href="terminos.html" target="_blank" class="hover:text-[#d11149] font-semibold transition-colors whitespace-nowrap">Términos y Privacidad</a>
+                </div>
             </div>
         </div>
     `;
