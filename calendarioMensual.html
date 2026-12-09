@@ -236,7 +236,7 @@
         class="ios-cal-theme bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800 rounded-[28px] p-4 sm:p-6 shadow-[0_14px_40px_-14px_rgba(15,23,42,0.12)] relative transition-all duration-300">
         
         <!-- Header sutil del Calendario (mantiene IDs para lógica existente) -->
-        <div id="mainCalendarHeader" class="flex flex-col items-center justify-center text-center mb-4">
+        <div id="mainCalendarHeader" class="flex flex-col items-center justify-center text-center mb-3">
           <button id="btnMultiSelect" onclick="toggleMultiSelectMode()"
             class="hidden items-center gap-1.5 px-3.5 py-1.5 bg-slate-100/90 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-full font-bold text-xs transition-all mb-2.5 cursor-pointer"
             title="Activa el modo para seleccionar y bloquear varios días enteros de tu agenda a la vez">
@@ -251,6 +251,25 @@
           <p id="mainCalendarSubtitle" class="text-slate-500 mt-0.5 text-xs sm:text-sm transition-all text-center">
             Selecciona el día que mejor te quede.
           </p>
+        </div>
+
+        <!-- Accesos rápidos del Admin arriba del calendario -->
+        <div class="hidden mb-4 pb-3.5 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-center gap-2 w-full" id="adminControls">
+          <button onclick="copyMyLink()"
+            class="text-xs font-bold bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 px-3.5 py-2 rounded-full hover:text-primary transition-colors inline-flex items-center justify-center gap-1.5 shadow-2xs whitespace-nowrap cursor-pointer"
+            title="Copiar enlace para clientes">
+            <span class="material-symbols-outlined text-[16px]">share</span> Compartir Enlace
+          </button>
+          <button id="previewClientBtn"
+            class="text-xs font-bold bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 px-3.5 py-2 rounded-full hover:text-primary transition-colors inline-flex items-center justify-center gap-1.5 shadow-2xs whitespace-nowrap cursor-pointer"
+            title="Ver como cliente">
+            <span class="material-symbols-outlined text-[16px]">visibility</span> Vista Cliente
+          </button>
+          <button id="btnPapeleraCalendar" onclick="openPapeleraModal()"
+            class="hidden text-xs font-bold bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 px-3.5 py-2 rounded-full transition-colors inline-flex items-center justify-center gap-1.5 shadow-2xs whitespace-nowrap cursor-pointer"
+            title="Ver turnos borrados o en la papelera">
+            <span class="material-symbols-outlined text-[16px]">delete_outline</span> Papelera
+          </button>
         </div>
 
         <div id="multiSelectActions"
@@ -328,29 +347,6 @@
 
           <!-- Grilla de días (con filas horizontales limpias y pills de eventos en modo admin) -->
           <div id="calendarDays" class="grid grid-cols-7"></div>
-        </div>
-
-        <div class="hidden mt-5 pt-5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 sm:gap-2.5 w-full" id="adminControls">
-          <button onclick="openServicesModal()"
-            class="flex-1 min-w-[125px] text-xs sm:text-sm font-bold bg-[#D11149] hover:bg-[#b00e3d] text-white px-3 py-2.5 rounded-2xl transition-colors flex items-center justify-center gap-1.5 shadow-sm whitespace-nowrap cursor-pointer"
-            title="Gestionar servicios y horarios propios">
-            <span class="material-symbols-outlined text-[18px]">add</span> Servicios
-          </button>
-          <button onclick="copyMyLink()"
-            class="flex-1 min-w-[135px] text-xs sm:text-sm font-bold bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 px-3 py-2.5 rounded-2xl hover:text-primary transition-colors flex items-center justify-center gap-1.5 shadow-2xs whitespace-nowrap cursor-pointer"
-            title="Copiar enlace para clientes">
-            <span class="material-symbols-outlined text-[18px]">share</span> Compartir Enlace
-          </button>
-          <button id="previewClientBtn"
-            class="flex-1 min-w-[130px] text-xs sm:text-sm font-bold bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 px-3 py-2.5 rounded-2xl hover:text-primary transition-colors flex items-center justify-center gap-1.5 shadow-2xs whitespace-nowrap cursor-pointer"
-            title="Ver como cliente">
-            <span class="material-symbols-outlined text-[18px]">visibility</span> Vista Cliente
-          </button>
-          <button id="btnPapeleraCalendar" onclick="openPapeleraModal()"
-            class="hidden flex-1 min-w-[115px] text-xs sm:text-sm font-bold bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 px-3 py-2.5 rounded-2xl transition-colors flex items-center justify-center gap-1.5 shadow-2xs whitespace-nowrap cursor-pointer"
-            title="Ver turnos borrados o en la papelera">
-            <span class="material-symbols-outlined text-[18px]">delete_outline</span> Papelera
-          </button>
         </div>
       </div>
     </div>
