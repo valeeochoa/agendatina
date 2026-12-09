@@ -17,6 +17,7 @@
       border: none !important;
       padding: 0 !important;
       gap: 0 !important;
+      grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
     }
     body #calMonthlyBox.ios-cal-theme #calendarDays > div.ios-cal-day {
       background-color: transparent !important;
@@ -25,6 +26,10 @@
       border-radius: 0 !important;
       box-shadow: none !important;
       transform: none !important;
+      min-width: 0 !important;
+      max-width: 100% !important;
+      overflow: hidden !important;
+      box-sizing: border-box !important;
     }
     .dark body #calMonthlyBox.ios-cal-theme #calendarDays > div.ios-cal-day {
       border-top-color: rgba(51, 65, 85, 0.7) !important;
@@ -50,6 +55,8 @@
     .ios-day-num {
       width: 28px;
       height: 28px;
+      min-height: 28px;
+      flex-shrink: 0;
       border-radius: 9999px;
       display: inline-flex;
       align-items: center;
@@ -63,6 +70,7 @@
       .ios-day-num {
         width: 30px;
         height: 30px;
+        min-height: 30px;
         font-size: 14px;
       }
     }
@@ -109,6 +117,9 @@
     .ios-event-pill {
       display: block;
       width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
       font-size: 9px;
       line-height: 1.25;
       font-weight: 700;
@@ -897,7 +908,7 @@
   </footer>
   <script src="assets/js/icon-picker.js?v=1.0.0" defer></script>
   <script src="assets/js/script.js?v=1.6.7" defer></script>
-  <script src="assets/js/calendario.js?v=1.9.4" defer></script>
+  <script src="assets/js/calendario.js?v=1.9.5" defer></script>
 </body>
 
 </html>

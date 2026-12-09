@@ -1579,7 +1579,7 @@ function cal_renderCalendar() {
         const dayDiv = document.createElement('div');
 
         if (isIosTheme) {
-            dayDiv.className = `ios-cal-day calendar-day flex flex-col items-center justify-start pt-1.5 pb-1.5 px-0.5 sm:px-1 transition-colors relative ${effectiveIsAdmin ? 'min-h-[78px] sm:min-h-[94px]' : 'min-h-[48px] sm:min-h-[56px] justify-center'} ${isClickable ? 'cursor-pointer' : 'pointer-events-none cursor-not-allowed select-none'}`;
+            dayDiv.className = `ios-cal-day calendar-day min-w-0 overflow-hidden flex flex-col items-center ${effectiveIsAdmin ? 'justify-start min-h-[82px] sm:min-h-[96px]' : 'justify-center min-h-[48px] sm:min-h-[56px]'} pt-1.5 pb-1.5 px-1 transition-colors relative ${isClickable ? 'cursor-pointer' : 'pointer-events-none cursor-not-allowed select-none'}`;
             if (isToday) dayDiv.classList.add('is-today');
 
             let numOpacityClass = 'text-slate-800 dark:text-slate-100';
@@ -1608,7 +1608,7 @@ function cal_renderCalendar() {
                     pillsHtml += `<span class="ios-event-pill mt-1 bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300">Bloqueado</span>`;
                 } else if (dayApts.length > 0) {
                     const shown = dayApts.slice(0, maxPillsPerDay);
-                    pillsHtml += '<div class="w-full flex flex-col gap-[2px] mt-1">';
+                    pillsHtml += '<div class="w-full min-w-0 overflow-hidden flex flex-col gap-[3px] mt-1.5">';
                     shown.forEach(apt => {
                         const color = cal_getIosServiceColor(apt);
                         const labelRaw = apt.estado === 'bloqueado'
