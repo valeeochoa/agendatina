@@ -369,7 +369,7 @@ function renderIosAgendaWeekStrip(confirmadosAll, pendientesAll) {
 
 function renderIosAgendaTimeline(container, dateStr, dayTurnos) {
     if (!container) return;
-    const HOUR_HEIGHT = 76;
+    const HOUR_HEIGHT = 116;
     const fmtMins = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 
     if (!dayTurnos || dayTurnos.length === 0) {
@@ -470,7 +470,7 @@ function renderIosAgendaTimeline(container, dateStr, dayTurnos) {
         cluster.items.forEach(item => {
             const { t, startMins, endMins } = item;
             const topPx = ((startMins - minHour * 60) / 60) * HOUR_HEIGHT;
-            const heightPx = Math.max(66, ((endMins - startMins) / 60) * HOUR_HEIGHT - 3);
+            const heightPx = Math.max(88, ((endMins - startMins) / 60) * HOUR_HEIGHT - 4);
             const widthPct = 100 / totalCols;
             const leftPct = item._col * widthPct;
 
@@ -482,13 +482,13 @@ function renderIosAgendaTimeline(container, dateStr, dayTurnos) {
 
             const card = document.createElement('div');
             card.id = `turno-${t.id}`;
-            card.className = 'pointer-events-auto absolute rounded-2xl px-3 py-2 overflow-hidden cursor-pointer transition-all hover:shadow-md flex flex-col justify-between';
-            card.style.top = `${topPx + 1}px`;
+            card.className = 'pointer-events-auto absolute rounded-2xl px-3.5 py-2.5 overflow-hidden cursor-pointer transition-all hover:shadow-md flex flex-col justify-between gap-1';
+            card.style.top = `${topPx + 2}px`;
             card.style.height = `${heightPx}px`;
             card.style.left = `calc(${leftPct}% + 2px)`;
             card.style.width = `calc(${widthPct}% - 4px)`;
-            card.style.backgroundColor = `color-mix(in srgb, ${accent} 11%, #ffffff)`;
-            card.style.border = `1px solid color-mix(in srgb, ${accent} 26%, transparent)`;
+            card.style.backgroundColor = `color-mix(in srgb, ${accent} 10%, #ffffff)`;
+            card.style.border = `1px solid color-mix(in srgb, ${accent} 25%, transparent)`;
             card.style.borderLeft = `4px solid ${accent}`;
             card.onclick = (e) => {
                 if (!e.target.closest('button') && typeof window.openEditTurnoModal === 'function') {
@@ -497,34 +497,41 @@ function renderIosAgendaTimeline(container, dateStr, dayTurnos) {
             };
 
             card.innerHTML = `
-                <div class="flex items-start justify-between gap-2 min-w-0">
+                <!-- Fila 1: Horario en una sola línea + Profesional + Asistencia -->
+                <div class="flex items-center justify-between gap-2 min-w-0">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <span class="inline-flex items-center gap-1 text-xs font-extrabold whitespace-nowrap shrink-0 tabular-nums" style="color: ${accent};">
+                            <span class="material-symbols-outlined text-[14px]">schedule</span>
+                            ${fmtMins(startMins)} – ${fmtMins(endMins)}
+                        </span>
+                        ${prof ? `<span class="text-[11px] font-bold text-slate-600 bg-white/80 px-2 py-0.5 rounded-full border border-slate-200/70 truncate">${prof}</span>` : ''}
+                    </div>
+                    <button type="button" onclick="event.stopPropagation(); window.toggleAsistenciaTurno('${t.id}', ${isAttended ? 0 : 1})"
+                        class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border whitespace-nowrap shrink-0 transition-all cursor-pointer ${isAttended ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-white/90 text-slate-600 border-slate-200 hover:bg-emerald-50 hover:text-emerald-700'}"
+                        title="${isAttended ? 'Asistencia registrada' : 'Marcar asistencia'}">
+                        ${isAttended ? '✓ Asistió' : '¿Asistió?'}
+                    </button>
+                </div>
+
+                <!-- Fila 2: Nombre y Servicio con ancho completo + Acciones discretas a la derecha -->
+                <div class="flex items-end justify-between gap-2 min-w-0">
                     <div class="min-w-0 flex-1">
-                        <div class="flex items-center gap-1.5 text-[11px] font-extrabold leading-none" style="color: ${accent};">
-                            <span class="material-symbols-outlined text-[13px]">schedule</span>
-                            <span class="tabular-nums">${fmtMins(startMins)} – ${fmtMins(endMins)}</span>
-                            ${prof ? `<span class="text-slate-500 font-bold truncate">· ${prof}</span>` : ''}
-                        </div>
-                        <p class="text-xs sm:text-sm font-extrabold text-slate-900 truncate mt-1 leading-tight">${nombre}</p>
-                        ${servicio ? `<p class="text-[11px] font-semibold text-slate-600 truncate leading-tight">${servicio}</p>` : ''}
+                        <p class="text-sm font-extrabold text-slate-900 truncate leading-snug">${nombre}</p>
+                        ${servicio ? `<p class="text-xs font-semibold text-slate-600 truncate leading-snug">${servicio}</p>` : ''}
                     </div>
                     <div class="flex items-center gap-1 shrink-0">
-                        <button type="button" onclick="event.stopPropagation(); window.toggleAsistenciaTurno('${t.id}', ${isAttended ? 0 : 1})"
-                            class="px-2 py-1 rounded-lg text-[10px] font-extrabold border transition-all cursor-pointer ${isAttended ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-white/90 text-slate-600 border-slate-200 hover:bg-emerald-50 hover:text-emerald-700'}"
-                            title="${isAttended ? 'Asistencia registrada' : 'Marcar asistencia'}">
-                            ${isAttended ? '✓ Asistió' : '¿Asistió?'}
-                        </button>
                         <button type="button" onclick="event.stopPropagation(); window.recordatorioWhatsApp('${t.id}')"
-                            class="w-7 h-7 rounded-lg bg-white/90 hover:bg-blue-50 text-blue-600 border border-slate-200/80 flex items-center justify-center transition-colors cursor-pointer"
+                            class="w-7 h-7 rounded-lg bg-white/95 hover:bg-blue-50 text-blue-600 border border-slate-200/80 flex items-center justify-center transition-colors cursor-pointer"
                             title="Enviar recordatorio">
                             <span class="material-symbols-outlined text-[15px]">notifications_active</span>
                         </button>
                         <button type="button" onclick="event.stopPropagation(); window.contactarWhatsApp('${t.id}')"
-                            class="w-7 h-7 rounded-lg bg-white/90 hover:bg-emerald-50 text-emerald-600 border border-slate-200/80 flex items-center justify-center transition-colors cursor-pointer"
+                            class="w-7 h-7 rounded-lg bg-white/95 hover:bg-emerald-50 text-emerald-600 border border-slate-200/80 flex items-center justify-center transition-colors cursor-pointer"
                             title="Enviar WhatsApp">
                             <span class="material-symbols-outlined text-[15px]">chat</span>
                         </button>
                         <button type="button" onclick="event.stopPropagation(); window.cancelarTurnoAdmin('${t.id}')"
-                            class="w-7 h-7 rounded-lg bg-white/90 hover:bg-red-50 text-red-500 border border-slate-200/80 flex items-center justify-center transition-colors cursor-pointer"
+                            class="w-7 h-7 rounded-lg bg-white/95 hover:bg-red-50 text-red-500 border border-slate-200/80 flex items-center justify-center transition-colors cursor-pointer"
                             title="Cancelar turno">
                             <span class="material-symbols-outlined text-[15px]">close</span>
                         </button>
