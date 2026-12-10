@@ -4777,8 +4777,17 @@ window.isPublicAgendatinaOfficialPage = function () {
         '/admin/'
     ];
 
-    // Si la ruta es la raíz del dominio o index.html o carpeta admin
-    if (path === '/' || path.endsWith('/agendatina/') || path.endsWith('/agendatina/index.html')) {
+    // Si la ruta es la raíz del dominio, subcarpeta de despliegue (/pruebas/, /agendatina/) o landing oficial marcada por DOM
+    if (
+        path === '/' ||
+        path === '/pruebas' ||
+        path === '/pruebas/' ||
+        path.endsWith('/pruebas/') ||
+        path.endsWith('/agendatina/') ||
+        path.endsWith('/agendatina/index.html') ||
+        (document.body && document.body.dataset && document.body.dataset.agendatinaOfficial === '1') ||
+        Boolean(document.getElementById('carouselActionBtn'))
+    ) {
         return true;
     }
 
