@@ -482,7 +482,7 @@ function renderIosAgendaTimeline(container, dateStr, dayTurnos) {
 
             const card = document.createElement('div');
             card.id = `turno-${t.id}`;
-            card.className = 'pointer-events-auto absolute rounded-2xl px-3.5 py-2.5 overflow-hidden cursor-pointer transition-all hover:shadow-md flex flex-col justify-between gap-1';
+            card.className = 'pointer-events-auto absolute rounded-2xl px-2.5 sm:px-3.5 py-2 sm:py-2.5 overflow-hidden cursor-pointer transition-all hover:shadow-md flex flex-col justify-between gap-1';
             card.style.top = `${topPx + 2}px`;
             card.style.height = `${heightPx}px`;
             card.style.left = `calc(${leftPct}% + 2px)`;
@@ -889,6 +889,28 @@ window.renderAgendaTurnos = function(data, searchTerm = '', profTerm = '') {
     const countPendSpan = document.getElementById('countPendientes');
     if (countPendSpan) {
         countPendSpan.textContent = pendientesFuturos.length;
+    }
+
+    // Sincronizar menú rápido móvil y aviso compacto de pendientes
+    window._lastMobilePendingCount = pendientesFuturos.length;
+    const mobPendBadge = document.getElementById('mobNavPendCount');
+    if (mobPendBadge) {
+        mobPendBadge.textContent = String(pendientesFuturos.length);
+        mobPendBadge.classList.toggle('hidden', pendientesFuturos.length === 0);
+    }
+    const mobQuickBar = document.getElementById('mobilePendingQuickBar');
+    const mobQuickText = document.getElementById('mobilePendingQuickText');
+    if (mobQuickBar && mobQuickText) {
+        if (pendientesFuturos.length > 0 && window.mobileAgendaSection !== 'pendientes') {
+            const nPend = pendientesFuturos.length;
+            const hoyPend = pendientesFuturos.filter(t => t.fecha === todayStr).length;
+            mobQuickText.textContent = hoyPend > 0
+                ? `${nPend} pendiente${nPend === 1 ? '' : 's'} por confirmar (${hoyPend} para hoy)`
+                : `Tenés ${nPend} turno${nPend === 1 ? '' : 's'} pendiente${nPend === 1 ? '' : 's'} por confirmar`;
+            mobQuickBar.classList.remove('hidden');
+        } else {
+            mobQuickBar.classList.add('hidden');
+        }
     }
 
     // DIBUJAR PENDIENTES VIEJOS (VENCIDOS)

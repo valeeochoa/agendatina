@@ -231,11 +231,63 @@
             <!-- Se rellena dinámicamente -->
         </div>
 
+        <!-- ===== MENÚ RÁPIDO MÓVIL (SOLO CELULAR / TABLET < lg) ===== -->
+        <div id="mobileAgendaNav" class="lg:hidden mb-4 space-y-2.5">
+            <div class="relative bg-slate-100/95 border border-slate-200/85 p-1 rounded-2xl grid grid-cols-3 gap-1 shadow-2xs">
+                <button type="button" id="mobNavAgenda" onclick="window.setMobileAgendaSection('agenda')"
+                    class="py-2 px-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all bg-white text-slate-900 shadow-xs cursor-pointer">
+                    <span class="material-symbols-outlined text-[16px] text-primary">calendar_today</span>
+                    <span>Confirmados</span>
+                </button>
+                <button type="button" id="mobNavPendientes" onclick="window.setMobileAgendaSection('pendientes')"
+                    class="py-2 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all text-slate-600 cursor-pointer">
+                    <span class="material-symbols-outlined text-[16px] text-amber-500">hourglass_top</span>
+                    <span>Pendientes</span>
+                    <span id="mobNavPendCount" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-black inline-flex items-center justify-center tabular-nums">0</span>
+                </button>
+                <button type="button" id="mobNavMoreBtn" onclick="window.toggleMobileAgendaMenu()"
+                    class="py-2 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition-all text-slate-600 cursor-pointer">
+                    <span class="material-symbols-outlined text-[16px]">menu</span>
+                    <span id="mobNavMoreLabel">Más</span>
+                    <span class="material-symbols-outlined text-[15px]">expand_more</span>
+                </button>
+
+                <!-- Menú desplegable móvil para Vencidos, Historial, Papelera, Retorno -->
+                <div id="mobileAgendaDropdown" class="hidden absolute right-0 top-full mt-2 w-56 bg-white rounded-2xl shadow-xl border border-slate-200/90 p-1.5 z-40">
+                    <button type="button" onclick="window.setMobileAgendaSection('agenda')" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer">
+                        <span class="material-symbols-outlined text-[17px] text-primary">event_available</span> Próximos / Hoy
+                    </button>
+                    <button type="button" onclick="window.setMobileAgendaSection('vencidos')" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer">
+                        <span class="material-symbols-outlined text-[17px] text-slate-500">history_toggle_off</span> Vencidos
+                    </button>
+                    <button type="button" onclick="window.setMobileAgendaSection('historial')" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer">
+                        <span class="material-symbols-outlined text-[17px] text-slate-500">history</span> Historial
+                    </button>
+                    <button type="button" onclick="window.setMobileAgendaSection('papelera')" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer">
+                        <span class="material-symbols-outlined text-[17px] text-red-500">delete</span> Papelera
+                    </button>
+                    <button type="button" onclick="window.setMobileAgendaSection('retorno')" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer">
+                        <span class="material-symbols-outlined text-[17px] text-amber-600">loyalty</span> Retorno / Cupones
+                    </button>
+                </div>
+            </div>
+
+            <!-- Banner compacto de 1 línea avisando pendientes cuando estás mirando Confirmados en móvil -->
+            <button type="button" id="mobilePendingQuickBar" onclick="window.setMobileAgendaSection('pendientes')"
+                class="hidden w-full bg-amber-50 hover:bg-amber-100/80 border border-amber-200/90 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-left transition-colors shadow-2xs cursor-pointer">
+                <span class="flex items-center gap-2 text-xs font-extrabold text-amber-900 min-w-0">
+                    <span class="w-2 h-2 rounded-full bg-amber-500 badge-pulse shrink-0"></span>
+                    <span id="mobilePendingQuickText" class="truncate">Tenés turnos pendientes por confirmar</span>
+                </span>
+                <span class="text-[11px] font-black text-amber-700 bg-white px-2.5 py-1 rounded-full border border-amber-200 shrink-0">Ver</span>
+            </button>
+        </div>
+
         <!-- ===== LAYOUT PRINCIPAL ===== -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
 
-            <!-- COLUMNA IZQUIERDA: Por Confirmar (Recuadro independiente estilo iOS) -->
-            <div class="lg:col-span-4 xl:col-span-4">
+            <!-- COLUMNA IZQUIERDA: Por Confirmar (En móvil se muestra al elegir Pendientes; en desktop siempre visible) -->
+            <div id="agendaColPendientes" class="hidden lg:block lg:col-span-4 xl:col-span-4">
                 <div class="agenda-col-pendientes bg-white/95 rounded-[26px] border-2 border-amber-200/80 p-4 sm:p-5 shadow-[0_10px_30px_-14px_rgba(245,158,11,0.18)]">
                     <!-- Header de sección -->
                     <div class="flex items-center justify-between mb-3.5 pb-2.5 border-b border-amber-100">
@@ -277,7 +329,7 @@
             </div>
 
             <!-- COLUMNA DERECHA: Agenda estilo iOS (Tira Semanal + Horario / Próximos / Historial / Papelera / Retorno) -->
-            <div class="lg:col-span-8 xl:col-span-8 space-y-4">
+            <div id="agendaColMain" class="lg:col-span-8 xl:col-span-8 space-y-4">
                 <!-- Navegador Semanal Rectangular Estilo iOS -->
                 <div id="iosAgendaCalendarCard" class="bg-white/95 rounded-[26px] border border-slate-200/85 p-4 sm:p-5 shadow-[0_10px_32px_-14px_rgba(15,23,42,0.1)]">
                     <!-- Barra superior: Año + acciones rápidas -->
@@ -441,6 +493,73 @@
     </div>
 
     <script>
+        // Controlador móvil rápido (Confirmados / Pendientes / Menú Más)
+        window.mobileAgendaSection = 'agenda';
+        window.toggleMobileAgendaMenu = function() {
+            var dd = document.getElementById('mobileAgendaDropdown');
+            if (dd) dd.classList.toggle('hidden');
+        };
+        document.addEventListener('click', function(e) {
+            var dd = document.getElementById('mobileAgendaDropdown');
+            var btn = document.getElementById('mobNavMoreBtn');
+            if (dd && !dd.classList.contains('hidden') && !dd.contains(e.target) && (!btn || !btn.contains(e.target))) {
+                dd.classList.add('hidden');
+            }
+        });
+        window.setMobileAgendaSection = function(section) {
+            window.mobileAgendaSection = section;
+            var dd = document.getElementById('mobileAgendaDropdown');
+            if (dd) dd.classList.add('hidden');
+
+            var colPend = document.getElementById('agendaColPendientes');
+            var colMain = document.getElementById('agendaColMain');
+            var btnAgenda = document.getElementById('mobNavAgenda');
+            var btnPend = document.getElementById('mobNavPendientes');
+            var btnMore = document.getElementById('mobNavMoreBtn');
+            var moreLabel = document.getElementById('mobNavMoreLabel');
+            var quickBar = document.getElementById('mobilePendingQuickBar');
+
+            var actCls = 'py-2 px-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all bg-white text-slate-900 shadow-xs cursor-pointer';
+            var idleCls = 'py-2 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all text-slate-600 cursor-pointer';
+
+            if (section === 'pendientes') {
+                if (colPend) { colPend.classList.remove('hidden'); }
+                if (colMain) { colMain.classList.add('hidden', 'lg:block'); }
+                if (btnAgenda) btnAgenda.className = idleCls;
+                if (btnPend) btnPend.className = actCls;
+                if (btnMore) btnMore.className = idleCls;
+                if (moreLabel) moreLabel.textContent = 'Más';
+                if (quickBar) quickBar.classList.add('hidden');
+            } else {
+                if (colPend) { colPend.classList.add('hidden', 'lg:block'); }
+                if (colMain) { colMain.classList.remove('hidden'); }
+                var isMoreTab = (section !== 'agenda');
+                if (btnAgenda) btnAgenda.className = isMoreTab ? idleCls : actCls;
+                if (btnPend) btnPend.className = idleCls;
+                if (btnMore) btnMore.className = isMoreTab ? actCls : idleCls;
+                var labels = { vencidos: 'Vencidos', historial: 'Historial', papelera: 'Papelera', retorno: 'Retorno' };
+                if (moreLabel) moreLabel.textContent = isMoreTab ? (labels[section] || 'Más') : 'Más';
+                if (typeof switchAgendaTab === 'function') {
+                    switchAgendaTab(section === 'agenda' ? 'proximos' : section);
+                }
+                if (quickBar && window._lastMobilePendingCount > 0) {
+                    quickBar.classList.remove('hidden');
+                }
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', function() {
+            var sp = new URLSearchParams(window.location.search);
+            var urlTab = sp.get('tab');
+            if (urlTab === 'pendientes') {
+                window.setMobileAgendaSection('pendientes');
+            } else if (urlTab && ['vencidos', 'historial', 'papelera', 'retorno'].indexOf(urlTab) !== -1) {
+                window.setMobileAgendaSection(urlTab);
+            } else {
+                window.setMobileAgendaSection('agenda');
+            }
+        });
+
         // Función de tabs disponible INMEDIATAMENTE (sin defer)
         // Esto evita errores si el usuario hace click antes de que cargue agenda.js
         function switchAgendaTab(tab) {
@@ -665,6 +784,6 @@
         </div>
     </footer>
     <script src="assets/js/script.js?v=2.0.4" defer></script>
-    <script src="assets/js/agenda.js?v=2.1.2" defer></script>
+    <script src="assets/js/agenda.js?v=2.1.3" defer></script>
 </body>
 </html>
