@@ -1488,25 +1488,8 @@ try {
             'id_servicio' => $id_servicio ?: null
         ]);
 
-        // 4. Crear notificación en la campanita para el negocio
-        try {
-            try {
-                $pdo->query("SELECT id FROM notificaciones LIMIT 1");
-            } catch (\Throwable $e) {
-                $pdo->exec("CREATE TABLE notificaciones (id INT AUTO_INCREMENT PRIMARY KEY, id_negocio INT NULL, titulo VARCHAR(255), mensaje TEXT, fecha DATETIME DEFAULT CURRENT_TIMESTAMP, leida TINYINT DEFAULT 0)");
-            }
-
-            $fechaFmt = date('d/m/Y', strtotime($fecha));
-            $horaFmt = substr($hora, 0, 5);
-            $stmtNotif = $pdo->prepare("INSERT INTO notificaciones (id_negocio, titulo, mensaje, fecha) VALUES (:id_negocio, :titulo, :mensaje, NOW())");
-            $stmtNotif->execute([
-                'id_negocio' => $id_negocio,
-                'titulo' => '🎒 Nueva Inscripción a Clase',
-                'mensaje' => "El alumno/a {$nombreCliente} ({$email}) se inscribió a la clase de {$servicio} ({$profesional}) para el día {$fechaFmt} a las {$horaFmt} hs."
-            ]);
-        } catch (\Throwable $eNotif) {
-            error_log("Error guardando notificacion de negocio: " . $eNotif->getMessage());
-        }
+        // Nota: Las reservas de clases ya no saturan la campanita de notificaciones.
+        // En su lugar, el negocio configura en Ajustes recibir el listado consolidado de inscriptos por email X minutos antes de la clase.
 
         echo json_encode(['success' => true, 'message' => '¡Inscripción confirmada con éxito! Tu clase ha sido agendada.']);
         exit;

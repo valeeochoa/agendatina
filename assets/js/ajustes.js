@@ -658,6 +658,26 @@ window.applyCalendarConfigToForm = function(data) {
         if (chkInmed) chkInmed.checked = (data.email_notif_inmediata == 1 || data.email_notif_inmediata === '1' || data.email_notif_inmediata === true);
     }
 
+    const chkListadoClases = form.querySelector('#chkEmailListadoClases');
+    const selListadoClasesMin = form.querySelector('#configEmailListadoClasesMin');
+    const wrapListadoClasesMin = form.querySelector('#wrapEmailListadoClasesMin');
+    const syncListadoClasesUi = () => {
+        if (!chkListadoClases || !selListadoClasesMin) return;
+        selListadoClasesMin.disabled = !chkListadoClases.checked;
+        if (wrapListadoClasesMin) wrapListadoClasesMin.classList.toggle('opacity-50', !chkListadoClases.checked);
+    };
+    if (chkListadoClases && !chkListadoClases.dataset.boundListado) {
+        chkListadoClases.dataset.boundListado = '1';
+        chkListadoClases.addEventListener('change', syncListadoClasesUi);
+    }
+    if (data.email_listado_clases !== undefined && chkListadoClases) {
+        chkListadoClases.checked = (data.email_listado_clases == 1 || data.email_listado_clases === '1' || data.email_listado_clases === true);
+    }
+    if (data.email_listado_clases_min !== undefined && selListadoClasesMin) {
+        selListadoClasesMin.value = String(parseInt(data.email_listado_clases_min, 10) || 30);
+    }
+    syncListadoClasesUi();
+
     if (data.cupon_descuento_pct !== undefined) {
         const inpCuponPct = form.querySelector('#configCuponDescuentoPct');
         if (inpCuponPct) inpCuponPct.value = Math.max(1, Math.min(100, parseInt(data.cupon_descuento_pct) || 10));
@@ -1660,6 +1680,8 @@ function handleCalendarConfigSubmit(e) {
         email_resumen_diario: form.querySelector('#chkEmailResumenDiario')?.checked ? 1 : 0,
         email_recordatorio_anticipacion: parseInt(form.querySelector('#configEmailRecordatorioAnticipacion')?.value ?? 2),
         email_notif_inmediata: form.querySelector('#chkEmailNotifInmediata')?.checked ? 1 : 0,
+        email_listado_clases: form.querySelector('#chkEmailListadoClases')?.checked ? 1 : 0,
+        email_listado_clases_min: parseInt(form.querySelector('#configEmailListadoClasesMin')?.value ?? 30, 10) || 30,
         cupon_descuento_pct: Math.max(1, Math.min(100, parseInt(form.querySelector('#configCuponDescuentoPct')?.value) || 10)),
         cupon_duracion_horas: parseInt(form.querySelector('#configCuponDuracionHoras')?.value) || 24,
         dias_retorno_clientes: parseInt(form.querySelector('#configDiasRetornoClientes')?.value) || 30,

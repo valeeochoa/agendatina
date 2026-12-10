@@ -781,6 +781,29 @@
                             <p class="text-[11px] text-slate-500 mt-0.5">Se envía un email instantáneo al negocio y al profesional asignado cada vez que alguien agenda un turno.</p>
                         </div>
                     </div>
+
+                    <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl flex flex-col gap-2.5">
+                        <div class="flex items-start gap-3">
+                            <span class="material-symbols-outlined text-[#FC8712] text-[20px] shrink-0 mt-0.5">groups</span>
+                            <div class="flex-1">
+                                <label class="flex items-center justify-between cursor-pointer gap-2">
+                                    <span class="text-xs font-bold text-slate-800">4. Listado de inscriptos a Clases por Email</span>
+                                    <input type="checkbox" id="chkEmailListadoClases" name="email_listado_clases" value="1" checked class="w-4 h-4 text-[#D11149] rounded border-slate-300">
+                                </label>
+                                <p class="text-[11px] text-slate-500 mt-0.5">En lugar de enviarte notificaciones individuales cada vez que un alumno se anota a una clase, te enviamos un único email con el listado completo de inscriptos antes de que comience.</p>
+                            </div>
+                        </div>
+                        <div id="wrapEmailListadoClasesMin" class="flex items-center justify-between gap-2 pl-8 pt-1 border-t border-slate-200/70">
+                            <span class="text-[11px] font-bold text-slate-600">¿Cuánto tiempo antes enviarlo?</span>
+                            <select id="configEmailListadoClasesMin" name="email_listado_clases_min" class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-800 outline-none">
+                                <option value="15">15 minutos antes</option>
+                                <option value="30" selected>30 minutos antes</option>
+                                <option value="45">45 minutos antes</option>
+                                <option value="60">1 hora antes (60 min)</option>
+                                <option value="120">2 horas antes (120 min)</option>
+                            </select>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -1027,6 +1050,6 @@
     </div>
 
     <script src="assets/js/script.js?v=1.6.0" defer></script>
-    <script src="assets/js/ajustes.js?v=2.0.0" defer></script>
+    <script src="assets/js/ajustes.js?v=2.0.1" defer></script>
 </body>
 </html>
