@@ -34,9 +34,12 @@ $planTarget = isset($_POST['plan']) ? trim($_POST['plan']) : null;
 $montoPost = isset($_POST['monto']) ? (float)$_POST['monto'] : null;
 
 try {
-    // Asegurar que la columna 'comprobante' exista en la tabla negocios
+    // Asegurar que las columnas 'comprobante' y 'fecha_subida_comprobante' existan en la tabla negocios
     try { $pdo->query("SELECT comprobante FROM negocios LIMIT 1"); } 
     catch(Exception $e) { $pdo->exec("ALTER TABLE negocios ADD COLUMN comprobante VARCHAR(255) DEFAULT NULL"); }
+
+    try { $pdo->query("SELECT fecha_subida_comprobante FROM negocios LIMIT 1"); }
+    catch(Exception $e) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN fecha_subida_comprobante DATETIME DEFAULT NULL"); } catch(Exception $e2) {} }
 
     // Si se especificó un nuevo plan, actualizarlo también en el negocio y la sesión
     if (!empty($planTarget)) {
@@ -44,7 +47,7 @@ try {
         $stmtOldP->execute([$id_negocio]);
         $oldPlanDb = $stmtOldP->fetchColumn() ?: 'Básico';
 
-        $pdo->prepare("UPDATE negocios SET estado_pago = 'pendiente_revision', comprobante = ?, plan = ? WHERE id = ?")
+        $pdo->prepare("UPDATE negocios SET estado_pago = 'pendiente_revision', comprobante = ?, fecha_subida_comprobante = NOW(), plan = ? WHERE id = ?")
             ->execute([$urlComprobante, $planTarget, $id_negocio]);
         $_SESSION['plan'] = $planTarget;
 
@@ -65,7 +68,7 @@ try {
             $stmtHist->execute([$id_negocio, $oldPlanDb, $planTarget]);
         } catch(Throwable $eH) {}
     } else {
-        $pdo->prepare("UPDATE negocios SET estado_pago = 'pendiente_revision', comprobante = ? WHERE id = ?")
+        $pdo->prepare("UPDATE negocios SET estado_pago = 'pendiente_revision', comprobante = ?, fecha_subida_comprobante = NOW() WHERE id = ?")
             ->execute([$urlComprobante, $id_negocio]);
     }
 

@@ -67,6 +67,37 @@ catch(Exception $e) {
 try { $pdo->query("SELECT ultimo_pago FROM negocios LIMIT 1"); } 
 catch(Exception $e) { $pdo->exec("ALTER TABLE negocios ADD COLUMN ultimo_pago DATETIME DEFAULT NULL"); }
 
+try { $pdo->query("SELECT fecha_subida_comprobante FROM negocios LIMIT 1"); }
+catch(Exception $e) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN fecha_subida_comprobante DATETIME DEFAULT NULL"); } catch(Exception $e2) {} }
+
+/**
+ * Resuelve la fecha real del último pago: prioriza la fecha en que el cliente subió
+ * el comprobante (no la fecha en que el SuperAdmin lo aprobó).
+ */
+function resolveFechaUltimoComprobante(PDO $pdo, int $idNegocio, int $comprobanteId = 0): string {
+    try {
+        if ($comprobanteId > 0) {
+            $st = $pdo->prepare("SELECT fecha_pago FROM comprobantes_pago WHERE id = ? AND id_negocio = ? LIMIT 1");
+            $st->execute([$comprobanteId, $idNegocio]);
+            $f = $st->fetchColumn();
+            if (!empty($f)) return (string)$f;
+        }
+        $stLast = $pdo->prepare("SELECT fecha_pago FROM comprobantes_pago WHERE id_negocio = ? AND COALESCE(estado, '') <> 'rechazado' ORDER BY fecha_pago DESC, id DESC LIMIT 1");
+        $stLast->execute([$idNegocio]);
+        $fLast = $stLast->fetchColumn();
+        if (!empty($fLast)) return (string)$fLast;
+    } catch (Throwable $e) {}
+
+    try {
+        $stNeg = $pdo->prepare("SELECT fecha_subida_comprobante FROM negocios WHERE id = ? LIMIT 1");
+        $stNeg->execute([$idNegocio]);
+        $fSub = $stNeg->fetchColumn();
+        if (!empty($fSub)) return (string)$fSub;
+    } catch (Throwable $e) {}
+
+    return date('Y-m-d H:i:s');
+}
+
 try { $pdo->query("SELECT dias_prueba FROM negocios LIMIT 1"); } 
 catch(Exception $e) { $pdo->exec("ALTER TABLE negocios ADD COLUMN dias_prueba INT DEFAULT 30"); }
 try { $pdo->exec("ALTER TABLE negocios MODIFY COLUMN dias_prueba INT DEFAULT 30"); } catch(Exception $e) {}
@@ -350,7 +381,7 @@ if ($method === 'GET') {
         try {
             $stmt = $pdo->query("
             SELECT n.id, n.nombre_fantasia, n.ruta, n.plan, n.max_profesionales, n.estado_pago, n.fecha_alta, n.dias_prueba,
-                   n.ultimo_pago, n.comprobante, n.codigo_descuento, n.descuento_aplicado_pct, n.descuento_por_prof_pct, n.precio_pactado, u.nombre_completo, u.email, COALESCE(u.email_verificado, 0) AS email_verificado, u.id AS id_usuario_admin,
+                   n.ultimo_pago, n.fecha_subida_comprobante, n.comprobante, n.codigo_descuento, n.descuento_aplicado_pct, n.descuento_por_prof_pct, n.precio_pactado, u.nombre_completo, u.email, COALESCE(u.email_verificado, 0) AS email_verificado, u.id AS id_usuario_admin,
                    COALESCE(cw.tipo_calendario, 'clasico') AS tipo_calendario,
                    an.nota AS nota_interna
             FROM negocios n
@@ -501,7 +532,7 @@ if ($method === 'GET') {
                         'plan' => $negocio['plan'] ?? 'Básico',
                         'archivo_path' => $negocio['comprobante'],
                         'nombre_archivo' => $filename,
-                        'fecha_pago' => $negocio['ultimo_pago'] ?? date('Y-m-d H:i:s'),
+                        'fecha_pago' => $negocio['fecha_subida_comprobante'] ?? $negocio['ultimo_pago'] ?? date('Y-m-d H:i:s'),
                         'estado' => $negocio['estado_pago'] === 'pendiente_revision' ? 'pendiente' : 'aprobado',
                         'notas' => 'Comprobante subido por cliente'
                     ]);
@@ -509,10 +540,13 @@ if ($method === 'GET') {
             }
             $negocio['comprobantes'] = $compList;
 
-            // Estadísticas comerciales y financieras acumuladas del cliente
+            // Estadísticas comerciales y financieras acumuladas del cliente (excluyendo comprobantes rechazados)
             $totalAbonado = 0.0;
             $fechasPagos = [];
+            $pagosValidosCount = 0;
             foreach ($compList as $comp) {
+                if (($comp['estado'] ?? '') === 'rechazado') continue;
+                $pagosValidosCount++;
                 if (!empty($comp['monto']) && is_numeric($comp['monto'])) {
                     $totalAbonado += floatval($comp['monto']);
                 }
@@ -521,9 +555,9 @@ if ($method === 'GET') {
                 }
             }
             $negocio['total_pagado'] = $totalAbonado;
-            $negocio['pagos_count'] = count($compList);
+            $negocio['pagos_count'] = $pagosValidosCount;
             $negocio['fecha_primer_pago'] = !empty($fechasPagos) ? min($fechasPagos) : null;
-            $negocio['fecha_ultimo_pago'] = !empty($fechasPagos) ? max($fechasPagos) : ($negocio['ultimo_pago'] ?? null);
+            $negocio['fecha_ultimo_pago'] = !empty($fechasPagos) ? max($fechasPagos) : ($negocio['fecha_subida_comprobante'] ?? $negocio['ultimo_pago'] ?? null);
 
             // Antigüedad en días desde la fecha de alta
             $fAltaTs = !empty($negocio['fecha_alta']) ? strtotime($negocio['fecha_alta']) : time();
@@ -834,10 +868,11 @@ elseif ($method === 'POST') {
                 } elseif ($nuevo_estado === 'activo' || $nuevo_estado === 'pagado') {
                     try { $pdo->query("SELECT motivo_rechazo_pago FROM negocios LIMIT 1"); }
                     catch (Throwable $eColMr) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN motivo_rechazo_pago TEXT DEFAULT NULL"); } catch (Throwable $eColMr2) {} }
-                    $stmt = $pdo->prepare("UPDATE negocios SET estado_pago = ?, fecha_eliminado = NULL, ultimo_pago = NOW(), motivo_rechazo_pago = NULL WHERE id = ?");
-                    $stmt->execute([$nuevo_estado, $id_neg]);
+                    $compIdApr = isset($data['comprobante_id']) ? (int)$data['comprobante_id'] : 0;
+                    $fechaUltimoPagoReal = resolveFechaUltimoComprobante($pdo, (int)$id_neg, $compIdApr);
+                    $stmt = $pdo->prepare("UPDATE negocios SET estado_pago = ?, fecha_eliminado = NULL, ultimo_pago = ?, motivo_rechazo_pago = NULL WHERE id = ?");
+                    $stmt->execute([$nuevo_estado, $fechaUltimoPagoReal, $id_neg]);
                     try {
-                        $compIdApr = isset($data['comprobante_id']) ? (int)$data['comprobante_id'] : 0;
                         if ($compIdApr > 0) {
                             $pdo->prepare("UPDATE comprobantes_pago SET estado = 'aprobado' WHERE id = ? AND id_negocio = ?")->execute([$compIdApr, $id_neg]);
                         } else {
@@ -1223,8 +1258,10 @@ elseif ($method === 'PUT') {
             $params = ['id' => $id_negocio];
             
             if ($action === 'registrar_pago') {
+                $compIdReg = isset($data['comprobante_id']) ? (int)$data['comprobante_id'] : 0;
                 $updates[] = "estado_pago = 'activo'";
-                $updates[] = "ultimo_pago = NOW()";
+                $updates[] = "ultimo_pago = :ultimo_pago_real";
+                $params['ultimo_pago_real'] = resolveFechaUltimoComprobante($pdo, (int)$id_negocio, $compIdReg);
             } elseif ($action === 'rechazar_pago') {
                 $updates[] = "estado_pago = 'suspendido'";
                 $updates[] = "comprobante = NULL";
@@ -1265,7 +1302,9 @@ elseif ($method === 'PUT') {
                     $updates[] = "estado_pago = :estado_pago";
                     $params['estado_pago'] = $estado_pago;
                     if ($estado_pago === 'activo' || $estado_pago === 'pagado') {
-                        $updates[] = "ultimo_pago = NOW()";
+                        $compIdPut = isset($data['comprobante_id']) ? (int)$data['comprobante_id'] : 0;
+                        $updates[] = "ultimo_pago = :ultimo_pago_real";
+                        $params['ultimo_pago_real'] = resolveFechaUltimoComprobante($pdo, (int)$id_negocio, $compIdPut);
                     }
                 }
 
