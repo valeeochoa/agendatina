@@ -499,7 +499,7 @@ try {
         $esCuentaDemo = ($ruta === 'demo' || strtolower($email) === 'demo@agendatina.site' || strpos((string)$ruta, 'demo-') === 0);
         if (!$esCuentaDemo) {
             try {
-                $superAdminEmail = !empty($_ENV['SUPERADMIN_EMAIL']) ? trim((string)$_ENV['SUPERADMIN_EMAIL']) : 'vochoaolguin@gmail.com';
+                $superAdminEmail = !empty($_ENV['SUPERADMIN_EMAIL']) ? trim((string)$_ENV['SUPERADMIN_EMAIL']) : 'valochoaolguin@gmail.com';
                 $mailAdmin = new PHPMailer\PHPMailer\PHPMailer(true);
                 $mailAdmin->isSMTP();
                 $mailAdmin->Host       = 'localhost';
