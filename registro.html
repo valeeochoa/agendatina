@@ -17,6 +17,20 @@
         }
         .font-brand { font-family: 'Fredoka', cursive, sans-serif !important; }
     </style>
+    <style>
+        html.no-lava-mode .blur-3xl,
+        html.no-lava-mode .animate-pulse {
+            display: none !important;
+            animation: none !important;
+        }
+        html.no-lava-mode body {
+            background-image: none !important;
+            background-color: #fff6f2 !important;
+        }
+    </style>
+    <script>
+        (function(){try{var e=function(){document.documentElement.classList.add('no-lava-mode');try{sessionStorage.setItem('agendatina_no_lava','1');}catch(_){}};if(sessionStorage.getItem('agendatina_no_lava')==='1'||(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)||(navigator.connection&&navigator.connection.saveData)||(navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)||/brave/i.test(navigator.userAgent||'')||(navigator.userAgentData&&navigator.userAgentData.brands&&navigator.userAgentData.brands.some(function(b){return /brave/i.test(b.brand||'');}))){e();}if(navigator.brave&&typeof navigator.brave.isBrave==='function'){navigator.brave.isBrave().then(function(b){if(b)e();}).catch(function(){});}}catch(_){}})();
+    </script>
 </head>
 <body class="bg-gradient-to-br from-[#fff5f5] via-[#fffbf2] to-[#fff0f5] text-slate-800 min-h-screen flex flex-col relative overflow-x-hidden">
 

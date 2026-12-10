@@ -80,6 +80,40 @@ html[data-degrade="1"] {
     background-size: cover !important;
 }
 
+/* Modo Fondo Liso automático para Brave, dispositivos lentos o prefers-reduced-motion */
+html.no-lava-mode .lava-container,
+html.no-lava-mode .lava-container-comparativa,
+html.no-lava-mode .lava-blob,
+html.no-lava-mode .lava-backdrop-layer {
+    display: none !important;
+    animation: none !important;
+    filter: none !important;
+    backdrop-filter: none !important;
+}
+html.no-lava-mode .lava-bg-mesh {
+    background-image: none !important;
+    background-color: #fff6f2 !important;
+}
+html.no-lava-mode [class*="blur-["].pointer-events-none,
+html.no-lava-mode .blur-3xl.pointer-events-none {
+    display: none !important;
+}
+html.no-lava-mode body.calendar-degrade-active,
+html.no-lava-mode body[data-degrade="1"] {
+    background-image: none !important;
+    background-attachment: scroll !important;
+    background-color: #fdf6f8 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+    .lava-container,
+    .lava-container-comparativa,
+    .lava-blob,
+    .lava-backdrop-layer {
+        display: none !important;
+        animation: none !important;
+    }
+}
+
 /* Scrollbar global destacada (Color Secundario de Marca) */
 html::-webkit-scrollbar,
 body::-webkit-scrollbar,

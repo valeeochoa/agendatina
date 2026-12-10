@@ -1,5 +1,36 @@
 // backend/js/script.js
 
+// ===== DETECTOR AUTOMÁTICO DE BRAVE / DISPOSITIVOS LENTOS (DESACTIVA EFECTO LAVA -> FONDO LISO) =====
+(function initFlatBgDetector() {
+    const enableFlatMode = () => {
+        try {
+            document.documentElement.classList.add('no-lava-mode');
+            sessionStorage.setItem('agendatina_no_lava', '1');
+        } catch (e) {}
+    };
+
+    try {
+        if (sessionStorage.getItem('agendatina_no_lava') === '1') {
+            document.documentElement.classList.add('no-lava-mode');
+        }
+        const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const saveData = Boolean(navigator.connection && navigator.connection.saveData);
+        const lowMemory = Boolean(navigator.deviceMemory && navigator.deviceMemory <= 4);
+        const lowCores = Boolean(navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+        const uaBrave = /brave/i.test(navigator.userAgent || '') ||
+            Boolean(navigator.userAgentData && Array.isArray(navigator.userAgentData.brands) && navigator.userAgentData.brands.some(b => /brave/i.test(b.brand || '')));
+
+        if (reducedMotion || saveData || lowMemory || lowCores || uaBrave) {
+            enableFlatMode();
+        }
+        if (navigator.brave && typeof navigator.brave.isBrave === 'function') {
+            navigator.brave.isBrave().then(isBrave => {
+                if (isBrave) enableFlatMode();
+            }).catch(() => {});
+        }
+    } catch (e) {}
+})();
+
 // Interceptor global de fetch para inyectar token CSRF y deduplicar GETs frecuentes (perfil / guardar_web)
 (function () {
     const originalFetch = window.fetch;
@@ -2297,11 +2328,26 @@ function checkNotifications() {
                     if (n.metadata_json) meta = typeof n.metadata_json === 'string' ? JSON.parse(n.metadata_json) : n.metadata_json;
                 } catch (eMeta) { }
 
+                const tituloLower = String(n.titulo || '').toLowerCase();
+                const msgLower = String(n.mensaje || '').toLowerCase();
+                const isClaseOrAlumnoNotif =
+                    (meta && (meta.tipo === 'clase' || meta.tipo === 'reserva_clase' || meta.tipo === 'alumno' || meta.tipo === 'cupo')) ||
+                    tituloLower.includes('clase') ||
+                    tituloLower.includes('inscripci') ||
+                    tituloLower.includes('alumno') ||
+                    tituloLower.includes('alumna') ||
+                    tituloLower.includes('vinculad') ||
+                    tituloLower.includes('cupo') ||
+                    msgLower.includes('pase de alumn') ||
+                    msgLower.includes('en la clase');
+
                 if (meta && meta.tipo === 'solicitud_eliminar_servicio' && meta.id_servicio) {
                     nLink = `servicios.html?highlight_service=${meta.id_servicio}&solicitud_eliminar=1`;
                 } else if (n.titulo && n.titulo.includes('Solicitud de eliminación de servicio')) {
                     nLink = 'servicios.html?solicitud_eliminar=1';
-                } else if (n.titulo && (n.titulo.includes('Inscripción') || n.titulo.includes('Clase') || n.titulo.includes('Turno') || n.titulo.includes('Reserva'))) {
+                } else if (isClaseOrAlumnoNotif) {
+                    nLink = 'clientes.html';
+                } else if (n.titulo && (n.titulo.includes('Turno') || n.titulo.includes('Reserva'))) {
                     const matchDate = (n.mensaje || '').match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
                     if (matchDate) {
                         const isoDate = `${matchDate[3]}-${matchDate[2].padStart(2, '0')}-${matchDate[1].padStart(2, '0')}`;
@@ -2309,13 +2355,11 @@ function checkNotifications() {
                     } else {
                         nLink = isBasic ? calPage : 'agenda.html?tab=pendientes';
                     }
-                } else if (n.titulo && (n.titulo.includes('Alumno') || n.titulo.includes('Vinculad'))) {
-                    nLink = 'clientes.html';
                 }
 
-                let notifIcon = (n.titulo && n.titulo.includes('Inscripción')) ? 'backpack' : ((n.titulo && n.titulo.includes('Alumno')) ? 'person' : 'campaign');
-                let notifColor = (n.titulo && n.titulo.includes('Inscripción')) ? 'text-purple-600' : ((n.titulo && n.titulo.includes('Alumno')) ? 'text-orange-500' : 'text-blue-500');
-                let notifBg = (n.titulo && n.titulo.includes('Inscripción')) ? 'bg-purple-100' : ((n.titulo && n.titulo.includes('Alumno')) ? 'bg-orange-100' : 'bg-blue-100');
+                let notifIcon = isClaseOrAlumnoNotif ? ((tituloLower.includes('alumno') || tituloLower.includes('vinculad')) ? 'person' : 'school') : 'campaign';
+                let notifColor = isClaseOrAlumnoNotif ? ((tituloLower.includes('alumno') || tituloLower.includes('vinculad')) ? 'text-orange-500' : 'text-purple-600') : 'text-blue-500';
+                let notifBg = isClaseOrAlumnoNotif ? ((tituloLower.includes('alumno') || tituloLower.includes('vinculad')) ? 'bg-orange-100' : 'bg-purple-100') : 'bg-blue-100';
 
                 if (meta && meta.tipo === 'solicitud_eliminar_servicio') {
                     notifIcon = 'delete_sweep';

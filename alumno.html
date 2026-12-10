@@ -129,7 +129,20 @@
             50% { transform: translate3d(130px, -110px, 0) scale(1.2) rotate(-160deg); }
             100% { transform: translate3d(-90px, 120px, 0) scale(0.9) rotate(-320deg); }
         }
+        html.no-lava-mode .lava-container,
+        html.no-lava-mode .lava-blob,
+        html.no-lava-mode .lava-backdrop-layer {
+            display: none !important;
+            animation: none !important;
+        }
+        html.no-lava-mode body {
+            background-image: none !important;
+            background-color: #fff7f2 !important;
+        }
     </style>
+    <script>
+        (function(){try{var e=function(){document.documentElement.classList.add('no-lava-mode');try{sessionStorage.setItem('agendatina_no_lava','1');}catch(_){}};if(sessionStorage.getItem('agendatina_no_lava')==='1'||(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)||(navigator.connection&&navigator.connection.saveData)||(navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)||/brave/i.test(navigator.userAgent||'')||(navigator.userAgentData&&navigator.userAgentData.brands&&navigator.userAgentData.brands.some(function(b){return /brave/i.test(b.brand||'');}))){e();}if(navigator.brave&&typeof navigator.brave.isBrave==='function'){navigator.brave.isBrave().then(function(b){if(b)e();}).catch(function(){});}}catch(_){}})();
+    </script>
 </head>
 <body class="bg-gradient-to-br from-[#fff7ed] via-[#fff1eb] to-[#ffecf1] text-slate-900 antialiased min-h-screen flex flex-col relative overflow-x-hidden selection:bg-[#FC8712]/20">
 
@@ -142,7 +155,7 @@
     </div>
 
     <!-- Malla sutil para dispersión de luz -->
-    <div class="fixed inset-0 w-screen h-screen bg-white/20 backdrop-blur-[20px] pointer-events-none z-0"></div>
+    <div class="lava-backdrop-layer fixed inset-0 w-screen h-screen bg-white/20 backdrop-blur-[20px] pointer-events-none z-0"></div>
 
     <!-- Header Navbar Pegado al Top Edge -->
     <header id="mainHeaderNav" class="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-xl border-b border-slate-200/80 shadow-xs w-full">

@@ -251,7 +251,20 @@
             50% { transform: translate3d(-120px, 100px, 0) scale(0.85) rotate(140deg); }
             100% { transform: translate3d(100px, -90px, 0) scale(1.2) rotate(280deg); }
         }
+        html.no-lava-mode .lava-container-comparativa,
+        html.no-lava-mode .lava-blob,
+        html.no-lava-mode [class*="blur-["].pointer-events-none {
+            display: none !important;
+            animation: none !important;
+        }
+        html.no-lava-mode section:has(.lava-container-comparativa) {
+            background-color: #fff6f2 !important;
+            background-image: none !important;
+        }
     </style>
+    <script>
+        (function(){try{var e=function(){document.documentElement.classList.add('no-lava-mode');try{sessionStorage.setItem('agendatina_no_lava','1');}catch(_){}};if(sessionStorage.getItem('agendatina_no_lava')==='1'||(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)||(navigator.connection&&navigator.connection.saveData)||(navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)||/brave/i.test(navigator.userAgent||'')||(navigator.userAgentData&&navigator.userAgentData.brands&&navigator.userAgentData.brands.some(function(b){return /brave/i.test(b.brand||'');}))){e();}if(navigator.brave&&typeof navigator.brave.isBrave==='function'){navigator.brave.isBrave().then(function(b){if(b)e();}).catch(function(){});}}catch(_){}})();
+    </script>
 </head>
 
 <body data-agendatina-official="1" class="bg-[#fdfafb] text-slate-900 antialiased selection:bg-[#D11149]/10 overflow-x-hidden">
@@ -1356,7 +1369,7 @@
         </div>
     </div>
 
-    <script src="assets/js/script.js?v=2.0.3" defer></script>
+    <script src="assets/js/script.js?v=2.0.5" defer></script>
     <script>
         function toggleMobileNav() {
             const menu = document.getElementById('mobileNavMenu');
