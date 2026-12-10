@@ -880,97 +880,160 @@ window.openEditTurnoModal = function (id) {
     if (!modal) {
         modal = document.createElement('div');
         modal.id = 'editTurnoModal';
-        modal.className = 'fixed inset-0 bg-slate-900/60 backdrop-blur-md z-[250] hidden flex items-center justify-center p-4 pt-16 sm:pt-20 opacity-0 transition-opacity duration-300 overflow-y-auto';
+        modal.className = 'fixed inset-0 bg-slate-900/55 backdrop-blur-md z-[250] hidden flex items-center justify-center p-3 sm:p-5 opacity-0 transition-opacity duration-300 overflow-y-auto';
+        modal.addEventListener('click', function (ev) {
+            if (ev.target === modal) window.closeEditTurnoModal();
+        });
         modal.innerHTML = `
-            <div class="bg-white dark:bg-slate-800 rounded-[2rem] shadow-2xl border-2 max-w-2xl w-full overflow-hidden transform scale-95 transition-transform duration-300 flex flex-col max-h-[88vh] my-auto" id="editTurnoModalContent" style="border-color: color-mix(in srgb, var(--color-secundario, #FC8712) 40%, #e2e8f0);">
-                <div class="h-1.5 w-full shrink-0" style="background: linear-gradient(90deg, var(--color-primario, #D11149) 0%, var(--color-secundario, #FC8712) 100%);"></div>
-                <div class="p-6 sm:p-8 flex flex-col flex-1 min-h-0">
-                    <div class="flex justify-between items-center mb-4 pb-3 border-b shrink-0" style="border-color: color-mix(in srgb, var(--color-secundario, #FC8712) 22%, #e2e8f0);">
-                        <h2 class="text-xl font-extrabold text-slate-800 dark:text-slate-100 flex items-center gap-2.5" id="editModalTitleText">
-                            <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background-color: color-mix(in srgb, var(--color-primario, #D11149) 12%, #ffffff); color: var(--color-primario, #D11149);">
-                                <span class="material-symbols-outlined">edit_calendar</span>
-                            </span>
-                            <span>Modificar Turno</span>
-                        </h2>
-                        <button type="button" onclick="window.closeEditTurnoModal()" class="text-slate-400 hover:text-red-500 transition-colors p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700"><span class="material-symbols-outlined text-2xl">close</span></button>
-                    </div>
-                    
-                    <div id="pastTurnoAlert" class="p-3 mb-4 text-slate-600 dark:text-slate-300 rounded-xl border flex items-start gap-2 text-xs hidden shrink-0" style="background-color: color-mix(in srgb, var(--color-secundario, #FC8712) 8%, #f8fafc); border-color: color-mix(in srgb, var(--color-secundario, #FC8712) 28%, #e2e8f0);">
-                        <span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5" style="color: var(--color-secundario, #FC8712);">info</span>
-                        <div>
-                            <p class="font-bold text-slate-700 dark:text-slate-200">Turno en el Historial</p>
-                            <p class="text-slate-500 dark:text-slate-400">Este turno ya transcurrió. Puedes gestionar la asistencia, notas o enviarlo a la papelera.</p>
-                        </div>
-                    </div>
-
-                    <div id="pendingTurnoBanner" class="p-3 sm:p-3.5 mb-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800/70 hidden shrink-0 space-y-2.5">
-                        <div class="flex items-start gap-2 text-xs text-amber-900 dark:text-amber-200">
-                            <span class="material-symbols-outlined text-[18px] text-amber-600 shrink-0 mt-0.5">hourglass_top</span>
-                            <div>
-                                <p class="font-extrabold">Solicitud pendiente de confirmación</p>
-                                <p class="text-[11px] opacity-90">Confirmá este turno para dejarlo agendado definitivamente o rechazalo para liberar el horario.</p>
+            <div class="bg-white dark:bg-slate-900 rounded-[28px] shadow-[0_24px_60px_-15px_rgba(15,23,42,0.3)] border border-slate-200/80 dark:border-slate-700/80 max-w-xl w-full overflow-hidden transform scale-95 transition-transform duration-300 flex flex-col max-h-[90vh] my-auto" id="editTurnoModalContent">
+                <!-- Cabecera moderna con avatar, resumen y estado -->
+                <div class="px-5 sm:px-6 pt-5 pb-4 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex items-center gap-3.5 min-w-0">
+                            <div id="editModalClientAvatar" class="w-12 h-12 rounded-2xl flex items-center justify-center font-extrabold text-base shrink-0 shadow-xs" style="background-color: color-mix(in srgb, var(--color-primario, #D11149) 12%, #ffffff); color: var(--color-primario, #D11149);">
+                                --
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight truncate leading-tight" id="editModalTitleText">
+                                        Gestionar Turno
+                                    </h2>
+                                    <span id="editModalStatusPill" class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Confirmado</span>
+                                </div>
+                                <p id="editModalSubtitleText" class="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-0.5 truncate capitalize">Detalles de la reserva</p>
                             </div>
                         </div>
-                        <div class="flex items-center gap-2">
-                            <button type="button" id="btnModalConfirmarPendiente" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs py-2.5 px-3 rounded-xl transition-colors flex items-center justify-center gap-1.5 shadow-sm cursor-pointer">
-                                <span class="material-symbols-outlined text-[16px]">check_circle</span> Confirmar Turno
-                            </button>
-                            <button type="button" id="btnModalCancelarPendiente" class="bg-rose-100 hover:bg-rose-200 dark:bg-rose-950/60 dark:hover:bg-rose-900/80 text-rose-700 dark:text-rose-300 font-extrabold text-xs py-2.5 px-3 rounded-xl transition-colors flex items-center justify-center gap-1 cursor-pointer">
-                                <span class="material-symbols-outlined text-[16px]">delete</span> Cancelar
-                            </button>
-                        </div>
+                        <button type="button" onclick="window.closeEditTurnoModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-500 hover:text-slate-800 dark:text-slate-300 flex items-center justify-center transition-colors shrink-0 cursor-pointer" title="Cerrar">
+                            <span class="material-symbols-outlined text-[20px]">close</span>
+                        </button>
                     </div>
 
-                    <form id="editTurnoForm" class="space-y-4 overflow-y-auto pr-1 flex-1 custom-scrollbar max-h-[68vh]">
-                        <input type="hidden" id="editTurnoId" name="id">
-                        
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Barra de acciones rápidas -->
+                    <div id="editModalQuickActions" class="flex items-center gap-2 mt-3.5 flex-wrap">
+                        <button type="button" id="btnEditModalWhatsApp" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 text-xs font-bold transition-colors cursor-pointer">
+                            <span class="material-symbols-outlined text-[15px]">chat</span> WhatsApp
+                        </button>
+                        <button type="button" id="btnEditModalRecordar" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/80 text-xs font-bold transition-colors cursor-pointer">
+                            <span class="material-symbols-outlined text-[15px]">notifications_active</span> Recordar
+                        </button>
+                        <button type="button" id="btnEditModalEliminar" class="ml-auto inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-red-50 hover:bg-red-100 text-red-600 border border-red-200/80 text-xs font-bold transition-colors cursor-pointer">
+                            <span class="material-symbols-outlined text-[15px]">delete</span> Eliminar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Cuerpo scrolleable con secciones agrupadas -->
+                <form id="editTurnoForm" class="flex flex-col flex-1 min-h-0">
+                    <input type="hidden" id="editTurnoId" name="id">
+
+                    <div class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 custom-scrollbar bg-slate-50/60 dark:bg-slate-950/30">
+                        <div id="pastTurnoAlert" class="p-3.5 rounded-2xl bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200/90 dark:border-slate-700 flex items-start gap-2.5 text-xs hidden">
+                            <span class="material-symbols-outlined text-[18px] text-slate-500 shrink-0 mt-0.5">history</span>
                             <div>
-                                <label class="block text-xs font-bold uppercase tracking-wider mb-1" style="color: var(--color-primario, #D11149);">Nombre</label>
-                                <input type="text" id="editTurnoNombre" name="nombre" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-primary outline-none text-sm text-slate-700">
+                                <p class="font-extrabold text-slate-700 dark:text-slate-200">Turno en el Historial</p>
+                                <p class="text-slate-500 dark:text-slate-400 mt-0.5">Este turno ya transcurrió. Podés actualizar la asistencia, editar notas o enviarlo a la papelera.</p>
+                            </div>
+                        </div>
+
+                        <div id="pendingTurnoBanner" class="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 hidden space-y-2.5">
+                            <div class="flex items-start gap-2 text-xs text-amber-900 dark:text-amber-200">
+                                <span class="material-symbols-outlined text-[18px] text-amber-600 shrink-0 mt-0.5">hourglass_top</span>
+                                <div>
+                                    <p class="font-extrabold">Solicitud pendiente de confirmación</p>
+                                    <p class="text-[11px] opacity-90">Confirmá este turno para sumarlo a tu agenda o rechazalo para liberar el horario.</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" id="btnModalConfirmarPendiente" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs py-2.5 px-3 rounded-xl transition-colors flex items-center justify-center gap-1.5 shadow-xs cursor-pointer">
+                                    <span class="material-symbols-outlined text-[16px]">check_circle</span> Confirmar Turno
+                                </button>
+                                <button type="button" id="btnModalCancelarPendiente" class="bg-rose-100 hover:bg-rose-200 dark:bg-rose-950/60 dark:hover:bg-rose-900/80 text-rose-700 dark:text-rose-300 font-extrabold text-xs py-2.5 px-3 rounded-xl transition-colors flex items-center justify-center gap-1 cursor-pointer">
+                                    <span class="material-symbols-outlined text-[16px]">delete</span> Rechazar
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Sección 1: Datos del Cliente -->
+                        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-2xs space-y-3">
+                            <div class="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+                                <span class="material-symbols-outlined text-[15px]">person</span>
+                                <span>Datos del cliente</span>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1 ml-0.5">Nombre</label>
+                                    <input type="text" id="editTurnoNombre" name="nombre" required class="w-full bg-slate-50/70 dark:bg-slate-800/70 focus:bg-white dark:focus:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none text-sm font-semibold text-slate-800 dark:text-slate-100 transition-all">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1 ml-0.5">Apellido</label>
+                                    <input type="text" id="editTurnoApellido" name="apellido" class="w-full bg-slate-50/70 dark:bg-slate-800/70 focus:bg-white dark:focus:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none text-sm font-semibold text-slate-800 dark:text-slate-100 transition-all">
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1 ml-0.5">WhatsApp / Celular</label>
+                                    <input type="text" id="editTurnoCelular" name="celular" required class="w-full bg-slate-50/70 dark:bg-slate-800/70 focus:bg-white dark:focus:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none text-sm font-semibold text-slate-800 dark:text-slate-100 transition-all">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Sección 2: Fecha, Hora y Servicio -->
+                        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-2xs space-y-3">
+                            <div class="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+                                <span class="material-symbols-outlined text-[15px]">calendar_month</span>
+                                <span>Reserva y servicio</span>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1 ml-0.5">Fecha</label>
+                                    <input type="date" id="editTurnoFecha" name="fecha" required class="w-full bg-slate-50/70 dark:bg-slate-800/70 focus:bg-white dark:focus:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none text-sm font-semibold text-slate-800 dark:text-slate-100 transition-all">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1 ml-0.5">Hora</label>
+                                    <input type="time" id="editTurnoHora" name="hora" required class="w-full bg-slate-50/70 dark:bg-slate-800/70 focus:bg-white dark:focus:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none text-sm font-semibold text-slate-800 dark:text-slate-100 transition-all">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1 ml-0.5">Servicio</label>
+                                    <select id="editTurnoServicio" name="servicio" required class="w-full bg-slate-50/70 dark:bg-slate-800/70 focus:bg-white dark:focus:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none text-sm font-semibold text-slate-800 dark:text-slate-100 transition-all">
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1 ml-0.5">Profesional</label>
+                                    <select id="editTurnoProfesional" name="profesional" required class="w-full bg-slate-50/70 dark:bg-slate-800/70 focus:bg-white dark:focus:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none text-sm font-semibold text-slate-800 dark:text-slate-100 transition-all">
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Sección 3: Asistencia y Notas -->
+                        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-2xs space-y-3">
+                            <div class="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+                                <span class="material-symbols-outlined text-[15px]">fact_check</span>
+                                <span>Seguimiento interno</span>
                             </div>
                             <div>
-                                <label class="block text-xs font-bold uppercase tracking-wider mb-1" style="color: var(--color-primario, #D11149);">Apellido</label>
-                                <input type="text" id="editTurnoApellido" name="apellido" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-primary outline-none text-sm text-slate-700">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-bold uppercase tracking-wider mb-1" style="color: var(--color-primario, #D11149);">Celular</label>
-                                <input type="text" id="editTurnoCelular" name="celular" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-primary outline-none text-sm text-slate-700">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-bold uppercase tracking-wider mb-1" style="color: var(--color-primario, #D11149);">Asistencia al Turno</label>
-                                <select id="editTurnoAsistio" name="asistio" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-primary outline-none text-sm font-bold text-slate-700">
+                                <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1 ml-0.5">Asistencia al turno</label>
+                                <select id="editTurnoAsistio" name="asistio" class="w-full bg-slate-50/70 dark:bg-slate-800/70 focus:bg-white dark:focus:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none text-sm font-bold text-slate-800 dark:text-slate-100 transition-all">
                                     <option value="1">✓ Sí Asistió</option>
                                     <option value="0">✕ No Asistió</option>
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-xs font-bold uppercase tracking-wider mb-1" style="color: var(--color-primario, #D11149);">Fecha</label>
-                                <input type="date" id="editTurnoFecha" name="fecha" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-primary outline-none text-sm text-slate-700">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-bold uppercase tracking-wider mb-1" style="color: var(--color-primario, #D11149);">Hora</label>
-                                <input type="time" id="editTurnoHora" name="hora" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-primary outline-none text-sm text-slate-700">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-bold uppercase tracking-wider mb-1" style="color: var(--color-primario, #D11149);">Servicio</label>
-                                <select id="editTurnoServicio" name="servicio" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-primary outline-none text-sm text-slate-700">
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-xs font-bold uppercase tracking-wider mb-1" style="color: var(--color-primario, #D11149);">Profesional</label>
-                                <select id="editTurnoProfesional" name="profesional" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-primary outline-none text-sm text-slate-700">
-                                </select>
-                            </div>
-                            <div class="sm:col-span-2">
-                                <label class="block text-xs font-bold uppercase tracking-wider mb-1" style="color: var(--color-primario, #D11149);">Notas internas (Ej: Mal trato, me cae bien, etc.)</label>
-                                <textarea id="editTurnoNotas" name="notas" rows="2" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-primary outline-none text-sm text-slate-700 resize-none" placeholder="Agregar notas sobre este cliente..."></textarea>
+                                <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1 ml-0.5">Notas internas (solo visibles para tu equipo)</label>
+                                <textarea id="editTurnoNotas" name="notas" rows="2" class="w-full bg-slate-50/70 dark:bg-slate-800/70 focus:bg-white dark:focus:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none text-sm text-slate-700 dark:text-slate-200 resize-none transition-all" placeholder="Ej: preferencias del cliente, observaciones, recordatorios..."></textarea>
                             </div>
                         </div>
-                        
-                        <button type="submit" class="w-full bg-primary hover:bg-primary/95 text-white font-bold py-3.5 rounded-xl mt-2 transition-all flex items-center justify-center gap-2 shadow-lg shrink-0" style="background-color: var(--color-botones, var(--color-primario, #D11149));">Guardar Cambios</button>
-                    </form>
-                </div>
+                    </div>
+
+                    <!-- Footer fijo limpio -->
+                    <div class="px-5 sm:px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-end gap-2.5 shrink-0">
+                        <button type="button" onclick="window.closeEditTurnoModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold text-xs sm:text-sm transition-colors cursor-pointer">
+                            Cancelar
+                        </button>
+                        <button type="submit" class="flex-1 sm:flex-none px-6 py-2.5 rounded-xl text-white font-extrabold text-xs sm:text-sm transition-all flex items-center justify-center gap-1.5 shadow-md hover:opacity-95 active:scale-[0.99] cursor-pointer" style="background-color: var(--color-botones, var(--color-primario, #D11149));">
+                            <span class="material-symbols-outlined text-[18px]">check</span>
+                            <span>Guardar Cambios</span>
+                        </button>
+                    </div>
+                </form>
             </div>
         `;
         document.body.appendChild(modal);
@@ -1094,15 +1157,68 @@ window.openEditTurnoModal = function (id) {
     }
 
     const modalTitleText = document.getElementById('editModalTitleText');
+    const fullClientName = `${nombre} ${apellido}`.trim() || (isPast ? 'Detalles del Turno' : 'Gestionar Turno');
     if (modalTitleText) {
-        modalTitleText.innerHTML = isPast
-            ? '<span class="material-symbols-outlined text-primary">description</span> Detalles del Turno'
-            : '<span class="material-symbols-outlined text-primary">edit_calendar</span> Modificar Turno';
+        modalTitleText.textContent = fullClientName;
+    }
+
+    const avatarEl = document.getElementById('editModalClientAvatar');
+    if (avatarEl) {
+        const initials = ((nombre[0] || '') + (apellido[0] || nombre[1] || '')).toUpperCase() || 'TU';
+        avatarEl.textContent = initials;
+    }
+
+    const statusPill = document.getElementById('editModalStatusPill');
+    if (statusPill) {
+        if (turno.estado === 'pendiente') {
+            statusPill.textContent = 'Pendiente';
+            statusPill.className = 'text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
+        } else if (isPast) {
+            statusPill.textContent = 'Historial';
+            statusPill.className = 'text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700';
+        } else {
+            statusPill.textContent = 'Confirmado';
+            statusPill.className = 'text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+        }
+    }
+
+    const subtitleEl = document.getElementById('editModalSubtitleText');
+    if (subtitleEl) {
+        try {
+            const [yy, mm, dd] = String(turno.fecha || '').split('-').map(Number);
+            const dateLabel = (!isNaN(yy) && !isNaN(mm) && !isNaN(dd))
+                ? new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'short' }).format(new Date(yy, mm - 1, dd))
+                : turno.fecha;
+            const svcPart = turno.servicio ? ` · ${turno.servicio}` : '';
+            subtitleEl.textContent = `${dateLabel} · ${String(turno.hora || '').substring(0, 5)} hs${svcPart}`;
+        } catch (e) {
+            subtitleEl.textContent = `${turno.fecha} · ${String(turno.hora || '').substring(0, 5)} hs`;
+        }
+    }
+
+    // Conectar botones rápidos de la cabecera del modal
+    const btnWa = document.getElementById('btnEditModalWhatsApp');
+    const btnRec = document.getElementById('btnEditModalRecordar');
+    const btnDel = document.getElementById('btnEditModalEliminar');
+    const hasCel = Boolean((turno.cliente_celular || turno.celular || '').trim());
+    if (btnWa) {
+        btnWa.classList.toggle('hidden', !hasCel);
+        btnWa.onclick = () => { if (typeof window.contactarWhatsApp === 'function') window.contactarWhatsApp(id); };
+    }
+    if (btnRec) {
+        btnRec.classList.toggle('hidden', !hasCel || isPast || turno.estado === 'pendiente');
+        btnRec.onclick = () => { if (typeof window.recordatorioWhatsApp === 'function') window.recordatorioWhatsApp(id); };
+    }
+    if (btnDel) {
+        btnDel.onclick = () => {
+            window.closeEditTurnoModal();
+            if (typeof window.cancelarTurnoAdmin === 'function') window.cancelarTurnoAdmin(id);
+        };
     }
 
     const submitBtn = document.getElementById('editTurnoForm')?.querySelector('button[type="submit"]');
     if (submitBtn) {
-        submitBtn.textContent = isPast ? 'Guardar Cambios / Asistencia' : 'Guardar Cambios';
+        submitBtn.innerHTML = `<span class="material-symbols-outlined text-[18px]">check</span><span>${isPast ? 'Guardar Asistencia / Notas' : 'Guardar Cambios'}</span>`;
     }
 
     const inputsToLock = [
