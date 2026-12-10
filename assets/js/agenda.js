@@ -697,9 +697,9 @@ window.renderAgendaTurnos = function(data, searchTerm = '', profTerm = '') {
     let confirmados = turnosClasicos.filter(t => t.estado === 'confirmado');
     let eliminados = turnosClasicos.filter(t => t.estado === 'eliminado' || t.estado === 'cancelado');
 
-    // Actualizar KPIs de cabecera en vivo
-    const todayStr = (new Date()).toISOString().split('T')[0];
-    const turnosHoy = turnosClasicos.filter(t => t.fecha === todayStr && t.estado !== 'eliminado' && t.estado !== 'cancelado').length;
+    // Actualizar KPIs de cabecera en vivo (fecha local; Turnos de Hoy = solo confirmados de hoy)
+    const todayStr = iosAgendaLocalDateStr(new Date());
+    const turnosHoy = turnosClasicos.filter(t => t.fecha === todayStr && t.estado === 'confirmado').length;
     const asistidosCount = turnosClasicos.filter(t => typeof window.isTurnoAsistido === 'function' ? window.isTurnoAsistido(t) : (parseInt(t.asistio) === 1)).length;
     
     if (document.getElementById('kpiTurnosHoy')) document.getElementById('kpiTurnosHoy').textContent = turnosHoy;
@@ -759,6 +759,44 @@ window.renderAgendaTurnos = function(data, searchTerm = '', profTerm = '') {
         }
     });
 
+    // Ordenar pendientes futuros:
+    // 1) Prioridad a los de HOY
+    // 2) Fecha ascendente (más próximo primero)
+    // 3) Horario ascendente (próximo horario primero)
+    // 4) Si coinciden fecha y horario, por orden de llegada al sistema (created_at / fecha_creacion y luego id ascendente)
+    const getArrivalTs = (t) => {
+        const raw = t.fecha_creacion || t.created_at || t.creado_en || '';
+        if (raw) {
+            const parsed = Date.parse(String(raw).replace(' ', 'T'));
+            if (!isNaN(parsed)) return parsed;
+        }
+        return Number(t.id) || 0;
+    };
+
+    pendientesFuturos.sort((a, b) => {
+        const aIsToday = a.fecha === todayStr ? 0 : 1;
+        const bIsToday = b.fecha === todayStr ? 0 : 1;
+        if (aIsToday !== bIsToday) return aIsToday - bIsToday;
+
+        const fechaCmp = String(a.fecha || '').localeCompare(String(b.fecha || ''));
+        if (fechaCmp !== 0) return fechaCmp;
+
+        const horaCmp = String(a.hora || '').substring(0, 5).localeCompare(String(b.hora || '').substring(0, 5));
+        if (horaCmp !== 0) return horaCmp;
+
+        const arrivalDiff = getArrivalTs(a) - getArrivalTs(b);
+        if (arrivalDiff !== 0) return arrivalDiff;
+        return (Number(a.id) || 0) - (Number(b.id) || 0);
+    });
+
+    // Detectar colisiones (mismo día y mismo horario) para mostrar el orden de llegada (1°, 2°, ...)
+    const pendSlotTotals = {};
+    pendientesFuturos.forEach(t => {
+        const key = `${t.fecha}_${String(t.hora || '').substring(0, 5)}`;
+        pendSlotTotals[key] = (pendSlotTotals[key] || 0) + 1;
+    });
+    const pendSlotSeq = {};
+
     // DIBUJAR PENDIENTES
     if (listPend) {
         listPend.innerHTML = '';
@@ -767,6 +805,15 @@ window.renderAgendaTurnos = function(data, searchTerm = '', profTerm = '') {
         pendientesFuturos.forEach(t => {
             const fParts = t.fecha.split('-');
             const fDisplay = fParts.length === 3 ? `${fParts[2]}/${fParts[1]}/${fParts[0]}` : t.fecha;
+            const esHoyPend = t.fecha === todayStr;
+            const horaShort = String(t.hora || '').substring(0, 5);
+            const slotKey = `${t.fecha}_${horaShort}`;
+            pendSlotSeq[slotKey] = (pendSlotSeq[slotKey] || 0) + 1;
+            const hasSameSlotCollision = pendSlotTotals[slotKey] > 1;
+            const arrivalOrder = pendSlotSeq[slotKey];
+            const arrivalBadge = hasSameSlotCollision
+                ? `<span class="text-[10px] font-black px-2 py-0.5 rounded-full ${arrivalOrder === 1 ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-slate-100 text-slate-600 border border-slate-200'}" title="Orden en que llegó la solicitud al sistema">${arrivalOrder}° en llegar</span>`
+                : '';
             const focusClass = focusId == t.id ? 'ring-4 ring-primary ring-offset-2 scale-[1.02] transition-transform duration-500' : '';
             
             let countdownBadge = '';
@@ -785,11 +832,15 @@ window.renderAgendaTurnos = function(data, searchTerm = '', profTerm = '') {
             }
 
             listPend.innerHTML += `
-                <div id="turno-${t.id}" onclick="if(!event.target.closest('button')) window.openEditTurnoModal('${t.id}')" class="shadow-sm rounded-2xl p-5 hover:shadow-lg cursor-pointer transition-all relative overflow-hidden ${focusClass}" style="background-color: #ffffff; border: 1px solid #e2e8f0;">
-                    <div class="absolute top-0 left-0 w-1.5 h-full bg-amber-400"></div>
-                    <div class="flex justify-between items-start mb-3">
-                        <span class="text-xs font-bold px-3 py-1 rounded-lg uppercase tracking-wider" style="background-color: #fef3c7; color: #92400e;">${fDisplay} • ${t.hora} hs</span>
-                        ${t.profesional && t.profesional !== 'Cualquiera (Sin preferencia)' ? `<span class="px-3 py-1 rounded-lg text-xs font-bold flex items-center gap-1" style="background-color: #f1f5f9; color: #475569;"><span class="material-symbols-outlined text-[14px]">person</span> ${t.profesional}</span>` : ''}
+                <div id="turno-${t.id}" onclick="if(!event.target.closest('button')) window.openEditTurnoModal('${t.id}')" class="shadow-sm rounded-2xl p-5 hover:shadow-lg cursor-pointer transition-all relative overflow-hidden ${focusClass}" style="background-color: #ffffff; border: 1px solid ${esHoyPend ? '#fbbf24' : '#e2e8f0'};">
+                    <div class="absolute top-0 left-0 w-1.5 h-full ${esHoyPend ? 'bg-primary' : 'bg-amber-400'}"></div>
+                    <div class="flex justify-between items-start gap-2 flex-wrap mb-3">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            ${esHoyPend ? `<span class="text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-primary text-white tracking-wider">HOY</span>` : ''}
+                            <span class="text-xs font-bold px-2.5 py-1 rounded-lg uppercase tracking-wider" style="background-color: #fef3c7; color: #92400e;">${esHoyPend ? horaShort + ' hs' : fDisplay + ' • ' + horaShort + ' hs'}</span>
+                            ${arrivalBadge}
+                        </div>
+                        ${t.profesional && t.profesional !== 'Cualquiera (Sin preferencia)' ? `<span class="px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1" style="background-color: #f1f5f9; color: #475569;"><span class="material-symbols-outlined text-[14px]">person</span> ${t.profesional}</span>` : ''}
                     </div>
                     <p class="text-lg font-bold mb-1" style="color: #1e293b;">${escapeHtml(t.cliente_nombre || (t.nombre + ' ' + (t.apellido || '')))}</p>
                     <div class="flex items-center gap-3 mb-3">
