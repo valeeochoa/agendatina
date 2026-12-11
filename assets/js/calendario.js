@@ -3172,6 +3172,125 @@ function populateServiceSelect() {
     updateProfServicesDisplay();
 }
 
+function syncCustomServiceTrigger() {
+    const serviceSelect = document.getElementById('serviceSelect');
+    const labelEl = document.getElementById('customServiceTriggerLabel');
+    const menuEl = document.getElementById('customServiceMenu');
+    if (!serviceSelect || !labelEl) return;
+
+    const val = (serviceSelect.value || '').trim();
+    if (val) {
+        labelEl.textContent = val;
+        labelEl.className = 'block w-full whitespace-normal break-words leading-snug text-slate-800 dark:text-slate-100 font-bold';
+    } else {
+        labelEl.textContent = '¿Qué servicio deseás?';
+        labelEl.className = 'block w-full whitespace-normal break-words leading-snug text-slate-400 font-semibold';
+    }
+
+    if (menuEl) {
+        menuEl.querySelectorAll('[data-service-value]').forEach(btn => {
+            const isMatch = btn.getAttribute('data-service-value') === val;
+            btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+            btn.classList.toggle('bg-primary/5', isMatch);
+            btn.classList.toggle('dark:bg-primary/15', isMatch);
+            const checkIcon = btn.querySelector('.custom-svc-check');
+            if (checkIcon) checkIcon.classList.toggle('hidden', !isMatch);
+        });
+    }
+}
+
+function renderCustomServiceDropdown(uniqueServicesList) {
+    const serviceSelect = document.getElementById('serviceSelect');
+    const triggerEl = document.getElementById('customServiceTrigger');
+    const menuEl = document.getElementById('customServiceMenu');
+    const arrowEl = document.getElementById('customServiceTriggerArrow');
+    if (!serviceSelect || !triggerEl || !menuEl) return;
+
+    const closeMenu = () => {
+        menuEl.classList.add('hidden');
+        triggerEl.setAttribute('aria-expanded', 'false');
+        if (arrowEl) arrowEl.classList.remove('rotate-180');
+    };
+
+    if (triggerEl.dataset.bound !== '1') {
+        triggerEl.dataset.bound = '1';
+        triggerEl.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const isOpen = !menuEl.classList.contains('hidden');
+            if (isOpen) {
+                closeMenu();
+            } else {
+                menuEl.classList.remove('hidden');
+                triggerEl.setAttribute('aria-expanded', 'true');
+                if (arrowEl) arrowEl.classList.add('rotate-180');
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            const dropdownWrap = document.getElementById('customServiceDropdown');
+            if (dropdownWrap && !dropdownWrap.contains(e.target)) {
+                closeMenu();
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeMenu();
+        });
+    }
+
+    menuEl.innerHTML = '';
+    if (!Array.isArray(uniqueServicesList) || uniqueServicesList.length === 0) {
+        menuEl.innerHTML = '<div class="px-4 py-3 text-xs font-semibold text-slate-400 text-center">No hay servicios disponibles</div>';
+        return;
+    }
+
+    const currentVal = (serviceSelect.value || '').trim();
+    uniqueServicesList.forEach(svc => {
+        const svcName = String(svc.nombre || '').trim();
+        const isSelected = currentVal === svcName;
+        const rawColor = String(svc.color || '').trim();
+        const dotColor = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(rawColor) ? rawColor : 'var(--color-primario, #D11149)';
+        const dur = parseInt(svc.duracion || svc.duracion_minutos || 0, 10) || 0;
+        const p = parseFloat(svc.precio || 0);
+        const priceLabel = p > 0 ? `$${p.toLocaleString('es-AR')}` : 'Gratis';
+
+        let metaParts = [];
+        if (dur > 0) metaParts.push(`${dur} min`);
+        metaParts.push(priceLabel);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('role', 'option');
+        btn.setAttribute('data-service-value', svcName);
+        btn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+        btn.className = `w-full px-3.5 py-3 flex items-start justify-between gap-2.5 text-left transition-colors cursor-pointer ${isSelected ? 'bg-primary/5 dark:bg-primary/15' : 'hover:bg-slate-50 dark:hover:bg-slate-800/70'}`;
+
+        const safeName = typeof escapeHtml === 'function' ? escapeHtml(svcName) : svcName;
+        btn.innerHTML = `
+            <span class="w-2.5 h-2.5 rounded-full mt-1.5 shrink-0" style="background-color: ${dotColor};"></span>
+            <span class="min-w-0 flex-1 block">
+                <span class="block text-sm font-bold text-slate-800 dark:text-slate-100 whitespace-normal break-words leading-snug">${safeName}</span>
+                <span class="mt-0.5 flex items-center gap-2 flex-wrap text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    ${metaParts.map(m => `<span>${m}</span>`).join('<span class="text-slate-300 dark:text-slate-600">•</span>')}
+                </span>
+            </span>
+            <span class="custom-svc-check material-symbols-outlined text-primary text-[18px] shrink-0 mt-0.5 ${isSelected ? '' : 'hidden'}">check</span>
+        `;
+
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            serviceSelect.value = svcName;
+            closeMenu();
+            syncCustomServiceTrigger();
+            serviceSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+
+        menuEl.appendChild(btn);
+    });
+}
+
 function updateServiceDropdown() {
     const serviceSelect = document.getElementById('serviceSelect');
     if (!serviceSelect) return;
@@ -3187,11 +3306,14 @@ function updateServiceDropdown() {
     }
     
     const uniqueNames = new Set();
+    const uniqueServicesList = [];
     availableServices.forEach(service => {
         if (!uniqueNames.has(service.nombre)) {
             uniqueNames.add(service.nombre);
+            uniqueServicesList.push(service);
             const isSelected = currentSelectedService === service.nombre ? 'selected' : '';
-            serviceSelect.innerHTML += `<option value="${service.nombre}" ${isSelected}>${service.nombre}</option>`;
+            const safeOpt = typeof escapeHtml === 'function' ? escapeHtml(service.nombre) : service.nombre;
+            serviceSelect.innerHTML += `<option value="${safeOpt}" ${isSelected}>${safeOpt}</option>`;
         }
     });
     
@@ -3199,6 +3321,8 @@ function updateServiceDropdown() {
         serviceSelect.value = '';
     }
 
+    renderCustomServiceDropdown(uniqueServicesList);
+    syncCustomServiceTrigger();
     updateSelectedServicePriceDisplay();
 }
 
@@ -3267,20 +3391,20 @@ function updateProfServicesDisplay() {
     if (!mainTitle || !mainSubtitle) return;
     
     const prof = globalSelectedProfessional;
+    const selectedSvc = (document.getElementById('serviceSelect')?.value || '').trim();
+
     if (prof && prof !== 'columnas' && prof !== 'Cualquiera (Sin preferencia)' && prof !== 'Cualquiera') {
-        const profServs = services.filter(s => s.profesional === prof).map(s => s.nombre);
-        const uniqueProfServs = [...new Set(profServs)].join(' • ');
-        
-        mainTitle.innerHTML = `<span class="text-primary flex items-center gap-2"><span class="material-symbols-outlined text-[32px]">person</span> ${prof}</span>`;
-        
-        if (uniqueProfServs) {
-            mainSubtitle.innerHTML = `<strong class="text-slate-600 dark:text-slate-400 uppercase tracking-wider text-xs">Servicios:</strong> ${uniqueProfServs}`;
-        } else {
-            mainSubtitle.textContent = "Selecciona el día que mejor te quede.";
-        }
+        const safeProf = typeof escapeHtml === 'function' ? escapeHtml(prof) : prof;
+        mainTitle.innerHTML = `<span class="text-primary flex items-center justify-center gap-2"><span class="material-symbols-outlined text-[32px]">person</span> ${safeProf}</span>`;
     } else {
         mainTitle.textContent = "Reserva tu cita";
-        mainSubtitle.textContent = "Selecciona el día que mejor te quede.";
+    }
+
+    if (selectedSvc) {
+        const safeSvc = typeof escapeHtml === 'function' ? escapeHtml(selectedSvc) : selectedSvc;
+        mainSubtitle.innerHTML = `<span class="inline-flex items-center justify-center flex-wrap gap-1.5 px-3 py-1 mt-1 rounded-full bg-slate-100/90 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 max-w-full"><span class="text-[10px] font-black uppercase tracking-wider text-slate-400">Servicio:</span><span class="text-slate-900 dark:text-white break-words">${safeSvc}</span></span>`;
+    } else {
+        mainSubtitle.textContent = "Seleccioná el día que mejor te quede.";
     }
 }
 
@@ -6761,6 +6885,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const globalFilter = document.getElementById('calendarViewFilter');
                     if (globalFilter) globalFilter.value = '';
                 }
+                syncCustomServiceTrigger();
                 updateProfServicesDisplay();
                 
                 updateSelectedServicePriceDisplay();

@@ -395,14 +395,23 @@
               <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 ml-0.5">2. Detalle de tu reserva</p>
 
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div class="sm:col-span-2">
+                <div class="sm:col-span-2 relative">
                   <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500 ml-1">Servicio</label>
-                  <select id="serviceSelect" name="servicio" required
-                    class="w-full mt-1.5 px-4 py-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm font-semibold text-slate-800 dark:text-slate-100 outline-none transition-all">
+                  <select id="serviceSelect" name="servicio" required class="sr-only" tabindex="-1">
                     <option value="" disabled selected>
                       ¿Qué servicio deseás?
                     </option>
                   </select>
+                  <div id="customServiceDropdown" class="relative mt-1.5">
+                    <button type="button" id="customServiceTrigger" aria-haspopup="listbox" aria-expanded="false"
+                      class="w-full min-h-[48px] pl-4 pr-10 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 hover:bg-white dark:hover:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm font-semibold text-slate-800 dark:text-slate-100 outline-none transition-all text-left flex items-center relative cursor-pointer">
+                      <span id="customServiceTriggerLabel" class="block w-full whitespace-normal break-words leading-snug text-slate-400">¿Qué servicio deseás?</span>
+                      <span id="customServiceTriggerArrow" class="material-symbols-outlined text-[20px] text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 transition-transform duration-200 pointer-events-none">expand_more</span>
+                    </button>
+                    <div id="customServiceMenu" role="listbox"
+                      class="hidden absolute left-0 right-0 top-full mt-2 z-50 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-700 shadow-2xl max-h-72 overflow-y-auto custom-scrollbar divide-y divide-slate-100 dark:divide-slate-800">
+                    </div>
+                  </div>
                 </div>
                 <div>
                   <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500 ml-1">Precio</label>
@@ -906,7 +915,7 @@
   </footer>
   <script src="assets/js/icon-picker.js?v=1.0.0" defer></script>
   <script src="assets/js/script.js?v=2.0.4" defer></script>
-  <script src="assets/js/calendario.js?v=1.9.5" defer></script>
+  <script src="assets/js/calendario.js?v=1.9.7" defer></script>
 </body>
 
 </html>
