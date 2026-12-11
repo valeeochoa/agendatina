@@ -200,7 +200,31 @@
             </div>
             <style>
                 #servicesGrid.services-carousel-track::-webkit-scrollbar { display: none; }
-                #servicesGrid.services-carousel-track { -ms-overflow-style: none; scrollbar-width: none; }
+                #servicesGrid.services-carousel-track {
+                    -ms-overflow-style: none;
+                    scrollbar-width: none;
+                    display: flex !important;
+                    flex-wrap: nowrap !important;
+                    overflow-x: auto !important;
+                    gap: 1.25rem !important;
+                }
+                #servicesGrid.services-carousel-track > .service-card {
+                    flex: 0 0 265px !important;
+                    width: 265px !important;
+                    max-width: 85vw !important;
+                }
+                @media (min-width: 640px) {
+                    #servicesGrid.services-carousel-track > .service-card {
+                        flex: 0 0 295px !important;
+                        width: 295px !important;
+                    }
+                }
+                @media (min-width: 1024px) {
+                    #servicesGrid.services-carousel-track > .service-card {
+                        flex: 0 0 calc((100% - 2.5rem) / 3) !important;
+                        width: calc((100% - 2.5rem) / 3) !important;
+                    }
+                }
             </style>
         </section>
 
@@ -447,6 +471,6 @@
     </div>
 
     <script src="assets/js/script.js?v=1.6.7" defer></script>
-    <script src="assets/js/web.js?v=1.6.3" defer></script>
+    <script src="assets/js/web.js?v=1.6.4" defer></script>
 </body>
 </html>

@@ -322,28 +322,52 @@ document.addEventListener('DOMContentLoaded', () => {
                         document.head.appendChild(styleAlign);
                     }
                     styleAlign.innerHTML = `
-                        #servicesGrid, #publicProfesionalesList, #publicCursosList {
+                        #servicesGrid:not(.services-carousel-track), #publicProfesionalesList, #publicCursosList {
                             display: flex !important;
                             flex-wrap: wrap !important;
                             justify-content: ${flexJustify} !important;
                             gap: 2rem !important;
                         }
-                        #servicesGrid > div, 
+                        #servicesGrid:not(.services-carousel-track) > div, 
                         #publicProfesionalesList > div, 
                         #publicCursosList > div,
-                        .service-card, 
+                        #servicesGrid:not(.services-carousel-track) .service-card, 
                         .card-servicio {
                             flex: 0 1 360px !important;
                             max-width: 100% !important;
                             width: 100% !important;
                         }
                         @media (min-width: 768px) {
-                            #servicesGrid > div, 
+                            #servicesGrid:not(.services-carousel-track) > div, 
                             #publicProfesionalesList > div, 
                             #publicCursosList > div,
-                            .service-card, 
+                            #servicesGrid:not(.services-carousel-track) .service-card, 
                             .card-servicio {
                                 width: 360px !important;
+                            }
+                        }
+                        #servicesGrid.services-carousel-track {
+                            display: flex !important;
+                            flex-wrap: nowrap !important;
+                            justify-content: flex-start !important;
+                            overflow-x: auto !important;
+                            gap: 1.25rem !important;
+                        }
+                        #servicesGrid.services-carousel-track > .service-card {
+                            flex: 0 0 265px !important;
+                            width: 265px !important;
+                            max-width: 85vw !important;
+                        }
+                        @media (min-width: 640px) {
+                            #servicesGrid.services-carousel-track > .service-card {
+                                flex: 0 0 295px !important;
+                                width: 295px !important;
+                            }
+                        }
+                        @media (min-width: 1024px) {
+                            #servicesGrid.services-carousel-track > .service-card {
+                                flex: 0 0 calc((100% - 2.5rem) / 3) !important;
+                                width: calc((100% - 2.5rem) / 3) !important;
                             }
                         }
                         .service-card .p-6, .card-servicio .p-6 {
@@ -718,7 +742,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const cards = grid.querySelectorAll('.service-card');
 
                 if (useCarousel && isCarouselEligible) {
-                    grid.className = 'services-carousel-track flex gap-5 overflow-x-auto scroll-smooth snap-x snap-mandatory pb-3 px-1';
+                    grid.className = 'services-carousel-track flex flex-nowrap gap-5 overflow-x-auto scroll-smooth snap-x snap-mandatory pb-3 px-1';
                     cards.forEach(c => {
                         c.classList.add('shrink-0', 'w-[260px]', 'sm:w-[290px]', 'lg:w-[calc((100%-2.5rem)/3)]', 'snap-start');
                     });
