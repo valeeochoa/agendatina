@@ -464,25 +464,25 @@ try {
     // Guardar notificación para el SuperAdmin
     try {
         $stmtNotifAdmin = $pdo->prepare("INSERT INTO notificaciones_admin (segmento, mensaje, id_negocio, nombre_negocio, id_usuario, nombre_usuario, email_usuario, rol_usuario) VALUES ('Nuevo Registro', ?, ?, ?, ?, ?, ?, 'dueño')");
-        $stmtNotifAdmin->execute(["Nuevo emprendedor registrado: {$nombre_completo} ({$email}) - Negocio: {$nombre_fantasia} (Plan: {$plan})", $idNegocio, $nombre_fantasia, $userId, $nombre_completo, $email]);
+        $stmtNotifAdmin->execute(["Nuevo emprendedor registrado: {$nombre_completo} ({$email}) - Negocio: {$nombre_fantasia} (Plan: {$plan})", $idNegocio, $nombre_fantasia, $idUsuario, $nombre_completo, $email]);
     } catch (Exception $eNotifAdmin) {}
 
     $pdo->commit();
 
     // 9. Enviar mails de confirmación (Al usuario con su bienvenida y al SuperAdmin de forma independiente)
+    // 9a. Mail de bienvenida al usuario
     if (class_exists('PHPMailer\PHPMailer\PHPMailer')) {
-        // 9a. Mail de bienvenida al usuario
         try {
             $mail = new PHPMailer\PHPMailer\PHPMailer(true);
             $mail->isSMTP();
-            $mail->Host       = 'localhost';
+            $mail->Host       = !empty($_ENV['SMTP_HOST']) ? trim((string)$_ENV['SMTP_HOST']) : 'localhost';
             $mail->SMTPAuth   = true;
-            $mail->Username   = 'no-reply@agendatina.site';
-            $mail->Password   = 'Tlqb*Er0kQ';
+            $mail->Username   = !empty($_ENV['SMTP_USER']) ? trim((string)$_ENV['SMTP_USER']) : 'no-reply@agendatina.site';
+            $mail->Password   = !empty($_ENV['SMTP_PASS']) ? (string)$_ENV['SMTP_PASS'] : 'Tlqb*Er0kQ';
             $mail->SMTPSecure = PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
-            $mail->Port       = 587;
+            $mail->Port       = !empty($_ENV['SMTP_PORT']) ? (int)$_ENV['SMTP_PORT'] : 587;
             $mail->CharSet    = 'UTF-8';
-            $mail->Timeout    = 5;
+            $mail->Timeout    = 15;
             $mail->SMTPOptions = array('ssl' => array('verify_peer' => false, 'verify_peer_name' => false, 'allow_self_signed' => true));
 
             $mail->setFrom('no-reply@agendatina.site', 'Agendatina');
@@ -494,69 +494,100 @@ try {
         } catch (\Throwable $mEx) {
             error_log("Error al enviar correo de bienvenida al usuario: " . $mEx->getMessage());
         }
+    }
 
-        // 9b. Aviso inmediato por email al SuperAdmin cada vez que se crea una cuenta real
-        $esCuentaDemo = ($ruta === 'demo' || strtolower($email) === 'demo@agendatina.site' || strpos((string)$ruta, 'demo-') === 0);
-        if (!$esCuentaDemo) {
+    // 9b. Aviso inmediato por email al SuperAdmin cada vez que se crea una cuenta real
+    $esCuentaDemo = ($ruta === 'demo' || strtolower($email) === 'demo@agendatina.site' || strpos((string)$ruta, 'demo-') === 0);
+    if (!$esCuentaDemo) {
+        date_default_timezone_set('America/Argentina/Buenos_Aires');
+        $superAdminEmail = !empty($_ENV['SUPERADMIN_EMAIL']) ? trim((string)$_ENV['SUPERADMIN_EMAIL']) : 'valochoaolguin@gmail.com';
+        $precioFormat = number_format($precioPactadoAlta, 0, ',', '.');
+        $safeNombre = htmlspecialchars($nombre_completo, ENT_QUOTES, 'UTF-8');
+        $safeEmail = htmlspecialchars($email, ENT_QUOTES, 'UTF-8');
+        $safeBiz = htmlspecialchars($nombre_fantasia, ENT_QUOTES, 'UTF-8');
+        $safeRuta = htmlspecialchars($ruta, ENT_QUOTES, 'UTF-8');
+        $safePlan = htmlspecialchars($plan, ENT_QUOTES, 'UTF-8');
+        $fechaRegistroFmt = date('d/m/Y H:i');
+        $descHtml = !empty($codigoDescuento)
+            ? "<p style='margin:6px 0;'><strong>Cupón aplicado:</strong> " . htmlspecialchars($codigoDescuento, ENT_QUOTES, 'UTF-8') . " ({$descuentoAplicadoPct}% OFF)</p>"
+            : "";
+        $descTxt = !empty($codigoDescuento) ? "\nCupon aplicado: {$codigoDescuento} ({$descuentoAplicadoPct}% OFF)" : "";
+
+        $subjectAdmin = "Nueva cuenta creada en Agendatina: {$nombre_fantasia} ({$plan})";
+        $bodyAdmin = "
+            <div style='font-family:Arial,Helvetica,sans-serif;max-width:580px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;'>
+                <div style='background:linear-gradient(90deg,#D11149,#FC8712);padding:20px 24px;color:#ffffff;'>
+                    <p style='margin:0;font-size:12px;text-transform:uppercase;letter-spacing:1px;opacity:.9;'>Nuevo Registro en Agendatina</p>
+                    <h2 style='margin:6px 0 0;font-size:20px;'>{$safeBiz}</h2>
+                </div>
+                <div style='padding:22px 24px;color:#1e293b;font-size:14px;line-height:1.5;'>
+                    <p style='margin:0 0 12px;'>Se acaba de registrar una nueva cuenta el <strong>{$fechaRegistroFmt} hs</strong>:</p>
+                    <div style='background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px;'>
+                        <p style='margin:6px 0;'><strong>Titular:</strong> {$safeNombre}</p>
+                        <p style='margin:6px 0;'><strong>Email:</strong> {$safeEmail}</p>
+                        <p style='margin:6px 0;'><strong>Emprendimiento:</strong> {$safeBiz}</p>
+                        <p style='margin:6px 0;'><strong>Enlace público:</strong> <a href='https://agendatina.site/{$safeRuta}' style='color:#D11149;font-weight:bold;'>agendatina.site/{$safeRuta}</a></p>
+                        <p style='margin:6px 0;'><strong>Plan elegido:</strong> {$safePlan} ({$max_profesionales} prof.)</p>
+                        <p style='margin:6px 0;'><strong>Precio pactado:</strong> \${$precioFormat} / mes · Prueba gratuita: {$diasPrueba} días</p>
+                        {$descHtml}
+                    </div>
+                    <div style='margin-top:20px;text-align:center;'>
+                        <a href='https://agendatina.site/admin/empresas.html' style='background-color:#D11149;color:#ffffff;padding:11px 22px;text-decoration:none;border-radius:10px;font-weight:bold;display:inline-block;font-size:13px;'>Ver en Panel SuperAdmin</a>
+                    </div>
+                </div>
+            </div>
+        ";
+        $altBodyAdmin = "Nuevo registro en Agendatina ({$fechaRegistroFmt} hs)\n"
+            . "Titular: {$nombre_completo}\n"
+            . "Email: {$email}\n"
+            . "Emprendimiento: {$nombre_fantasia}\n"
+            . "Enlace: https://agendatina.site/{$ruta}\n"
+            . "Plan: {$plan} ({$max_profesionales} prof.)\n"
+            . "Precio pactado: \${$precioFormat} / mes - Prueba gratuita: {$diasPrueba} dias{$descTxt}\n"
+            . "Panel SuperAdmin: https://agendatina.site/admin/empresas.html";
+
+        $enviadoAdmin = false;
+        if (class_exists('PHPMailer\PHPMailer\PHPMailer')) {
             try {
-                $superAdminEmail = !empty($_ENV['SUPERADMIN_EMAIL']) ? trim((string)$_ENV['SUPERADMIN_EMAIL']) : 'valochoaolguin@gmail.com';
                 $mailAdmin = new PHPMailer\PHPMailer\PHPMailer(true);
                 $mailAdmin->isSMTP();
-                $mailAdmin->Host       = 'localhost';
+                $mailAdmin->Host       = !empty($_ENV['SMTP_HOST']) ? trim((string)$_ENV['SMTP_HOST']) : 'localhost';
                 $mailAdmin->SMTPAuth   = true;
-                $mailAdmin->Username   = 'no-reply@agendatina.site';
-                $mailAdmin->Password   = 'Tlqb*Er0kQ';
+                $mailAdmin->Username   = !empty($_ENV['SMTP_USER']) ? trim((string)$_ENV['SMTP_USER']) : 'no-reply@agendatina.site';
+                $mailAdmin->Password   = !empty($_ENV['SMTP_PASS']) ? (string)$_ENV['SMTP_PASS'] : 'Tlqb*Er0kQ';
                 $mailAdmin->SMTPSecure = PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
-                $mailAdmin->Port       = 587;
+                $mailAdmin->Port       = !empty($_ENV['SMTP_PORT']) ? (int)$_ENV['SMTP_PORT'] : 587;
                 $mailAdmin->CharSet    = 'UTF-8';
-                $mailAdmin->Timeout    = 5;
+                $mailAdmin->Timeout    = 15;
                 $mailAdmin->SMTPOptions = array('ssl' => array('verify_peer' => false, 'verify_peer_name' => false, 'allow_self_signed' => true));
 
-                $mailAdmin->setFrom('no-reply@agendatina.site', 'Agendatina · Nuevos Registros');
+                $mailAdmin->setFrom('no-reply@agendatina.site', 'Agendatina');
                 $mailAdmin->addAddress($superAdminEmail);
-                if (strcasecmp($superAdminEmail, 'reportes@agendatina.site') !== 0) {
-                    $mailAdmin->addBCC('reportes@agendatina.site');
-                }
+                $mailAdmin->addReplyTo($email, $nombre_completo);
                 $mailAdmin->isHTML(true);
-                $mailAdmin->Subject = "🎉 Nueva Cuenta Creada: {$nombre_fantasia} ({$plan})";
-
-                $precioFormat = number_format($precioPactadoAlta, 0, ',', '.');
-                $safeNombre = htmlspecialchars($nombre_completo, ENT_QUOTES, 'UTF-8');
-                $safeEmail = htmlspecialchars($email, ENT_QUOTES, 'UTF-8');
-                $safeBiz = htmlspecialchars($nombre_fantasia, ENT_QUOTES, 'UTF-8');
-                $safeRuta = htmlspecialchars($ruta, ENT_QUOTES, 'UTF-8');
-                $safePlan = htmlspecialchars($plan, ENT_QUOTES, 'UTF-8');
-                $fechaRegistroFmt = date('d/m/Y H:i');
-                $descHtml = !empty($codigoDescuento)
-                    ? "<p style='margin:6px 0;'><strong>Cupón aplicado:</strong> " . htmlspecialchars($codigoDescuento, ENT_QUOTES, 'UTF-8') . " ({$descuentoAplicadoPct}% OFF)</p>"
-                    : "";
-
-                $mailAdmin->Body = "
-                    <div style='font-family:Arial,Helvetica,sans-serif;max-width:580px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;'>
-                        <div style='background:linear-gradient(90deg,#D11149,#FC8712);padding:20px 24px;color:#ffffff;'>
-                            <p style='margin:0;font-size:12px;text-transform:uppercase;letter-spacing:1px;opacity:.9;'>Nuevo Registro en Agendatina</p>
-                            <h2 style='margin:6px 0 0;font-size:20px;'>{$safeBiz}</h2>
-                        </div>
-                        <div style='padding:22px 24px;color:#1e293b;font-size:14px;line-height:1.5;'>
-                            <p style='margin:0 0 12px;'>Se acaba de registrar una nueva cuenta el <strong>{$fechaRegistroFmt} hs</strong>:</p>
-                            <div style='background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px;'>
-                                <p style='margin:6px 0;'><strong>Titular:</strong> {$safeNombre}</p>
-                                <p style='margin:6px 0;'><strong>Email:</strong> {$safeEmail}</p>
-                                <p style='margin:6px 0;'><strong>Emprendimiento:</strong> {$safeBiz}</p>
-                                <p style='margin:6px 0;'><strong>Enlace público:</strong> <a href='https://agendatina.site/{$safeRuta}' style='color:#D11149;font-weight:bold;'>agendatina.site/{$safeRuta}</a></p>
-                                <p style='margin:6px 0;'><strong>Plan elegido:</strong> {$safePlan} ({$max_profesionales} prof.)</p>
-                                <p style='margin:6px 0;'><strong>Precio pactado:</strong> \${$precioFormat} / mes · Prueba gratuita: {$diasPrueba} días</p>
-                                {$descHtml}
-                            </div>
-                            <div style='margin-top:20px;text-align:center;'>
-                                <a href='https://agendatina.site/admin/empresas.html' style='background-color:#D11149;color:#ffffff;padding:11px 22px;text-decoration:none;border-radius:10px;font-weight:bold;display:inline-block;font-size:13px;'>Ver en Panel SuperAdmin</a>
-                            </div>
-                        </div>
-                    </div>
-                ";
+                $mailAdmin->Subject = $subjectAdmin;
+                $mailAdmin->Body    = $bodyAdmin;
+                $mailAdmin->AltBody = $altBodyAdmin;
                 $mailAdmin->send();
+                $enviadoAdmin = true;
             } catch (\Throwable $mAdminEx) {
-                error_log("Error al enviar correo de aviso de registro al SuperAdmin: " . $mAdminEx->getMessage());
+                error_log("Error PHPMailer al enviar aviso de registro al SuperAdmin ({$superAdminEmail}): " . $mAdminEx->getMessage());
+            }
+        }
+
+        if (!$enviadoAdmin) {
+            try {
+                $headersAdmin = "MIME-Version: 1.0\r\n"
+                    . "Content-type: text/html; charset=UTF-8\r\n"
+                    . "From: Agendatina <no-reply@agendatina.site>\r\n"
+                    . "Reply-To: {$email}\r\n"
+                    . "X-Mailer: PHP/" . phpversion();
+                $encodedSubject = '=?UTF-8?B?' . base64_encode($subjectAdmin) . '?=';
+                if (!@mail($superAdminEmail, $encodedSubject, $bodyAdmin, $headersAdmin)) {
+                    error_log("Error fallback mail() al enviar aviso de registro al SuperAdmin ({$superAdminEmail})");
+                }
+            } catch (\Throwable $mFallbackEx) {
+                error_log("Excepcion fallback mail() aviso SuperAdmin: " . $mFallbackEx->getMessage());
             }
         }
     }
