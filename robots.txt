@@ -12,5 +12,5 @@ Disallow: /uploads/
 Disallow: /demo.php
 Disallow: /dashboard.html
 
-Sitemap: https://agendatina.site/sitemap.xml
+Sitemap: https://www.agendatina.site/sitemap.xml
 

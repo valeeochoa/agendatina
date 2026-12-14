@@ -3,12 +3,24 @@ Options -Indexes
 Options -MultiViews
 ServerSignature Off
 
-# 2. Forzar HTTPS (Redirigir todo tráfico HTTP a seguro)
+# 2. Forzar HTTPS y unificar dominio canónico (www.agendatina.site en producción)
 <IfModule mod_rewrite.c>
     RewriteEngine On
+
+    # Redirigir /agendatina/ a la raíz en producción (evita 404 histórico en Search Console)
+    RewriteCond %{HTTP_HOST} ^(www\.)?agendatina\.site$ [NC]
+    RewriteRule ^agendatina/?$ https://www.agendatina.site/ [L,R=301]
+
+    # Unificar agendatina.site (sin www) -> https://www.agendatina.site (solo GET/HEAD, sin afectar pruebas ni localhost)
+    RewriteCond %{HTTP_HOST} ^agendatina\.site$ [NC]
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$ [NC]
+    RewriteRule ^(.*)$ https://www.agendatina.site/$1 [L,R=301]
+
+    # Forzar HTTPS en cualquier host de producción/pruebas (sin afectar localhost)
     RewriteCond %{HTTPS} !=on [NC]
     RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]
     RewriteCond %{HTTP:X-Forwarded-SSL} !=on [NC]
+    RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:[0-9]+)?$ [NC]
     RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 </IfModule>
 
@@ -24,6 +36,10 @@ ServerSignature Off
     Header set X-XSS-Protection "1; mode=block"
     # Protege la privacidad evitando enviar URLs completas a terceros
     Header set Referrer-Policy "strict-origin-when-cross-origin"
+    # Evita indexación del subdominio o carpeta de pruebas sin afectar producción
+    SetEnvIfNoCase Host "^pruebas\.agendatina\.site$" IS_PRUEBAS_ENV
+    SetEnvIfNoCase Request_URI "^/pruebas(/|$)" IS_PRUEBAS_ENV
+    Header always set X-Robots-Tag "noindex, nofollow, noarchive" env=IS_PRUEBAS_ENV
     # Evita indexación del panel administrador por buscadores
     SetEnvIf Request_URI "^/admin" IS_ADMIN_ROUTE
     Header always set X-Robots-Tag "noindex, nofollow, noarchive, nosnippet" env=IS_ADMIN_ROUTE
