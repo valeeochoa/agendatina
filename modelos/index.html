@@ -5,430 +5,376 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
     <title>Valentina Ochoa | Modelos de páginas web</title>
-    <!-- Favicon con Corazón oficial -->
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23ffffff' stroke='%23f3e5dc' stroke-width='2'/%3E%3Cpath d='M32 50.5l-2.6-2.37C20.18 40 14 34.4 14 27.5 14 21.98 18.38 17.6 23.9 17.6c3.12 0 6.11 1.45 8.1 3.75 1.99-2.3 4.98-3.75 8.1-3.75 5.52 0 9.9 4.38 9.9 9.9 0 6.9-6.18 12.5-15.4 20.63L32 50.5z' fill='%23d11149'/%3E%3C/svg%3E">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23171717'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='Georgia,serif' font-size='27' font-weight='600' letter-spacing='-1' fill='%23faf7f2'%3EVO%3C/text%3E%3C/svg%3E">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&display=swap" rel="stylesheet">
     <script>
         tailwind.config = {
             theme: {
                 extend: {
-                    colors: {
-                        brand: {
-                            pink: '#d11149',
-                            pinkHover: '#b50e3e',
-                            pinkLight: '#fde8ef',
-                            orange: '#fc8712',
-                            orangeHover: '#e0760d',
-                            orangeLight: '#fff2e6'
-                        }
-                    },
                     fontFamily: {
-                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
-                        brand: ['"Fredoka"', 'sans-serif']
+                        sans: ['"DM Sans"', 'system-ui', 'sans-serif'],
+                        serif: ['"Fraunces"', 'Georgia', 'serif']
+                    },
+                    colors: {
+                        paper: '#f8f6f2',
+                        ink: '#171717',
+                        burgundy: '#9f1239'
                     }
                 }
             }
         }
     </script>
     <style>
-        body { font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; }
-        
-        /* Animación suave de fondo Agendatina más alegre y viva */
-        .glow-blob {
-            position: absolute;
-            border-radius: 50%;
-            filter: blur(80px);
-            pointer-events: none;
-            will-change: transform;
-            animation: pulseGlow 12s infinite alternate ease-in-out;
+        body {
+            font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+            background-color: #f8f6f2;
+            color: #171717;
         }
-        @keyframes pulseGlow {
-            0% { transform: translate(0, 0) scale(1) rotate(0deg); }
-            50% { transform: translate(60px, -35px) scale(1.15) rotate(15deg); }
-            100% { transform: translate(-45px, 50px) scale(0.92) rotate(-15deg); }
-        }
-        @media (prefers-reduced-motion: reduce) {
-            .glow-blob { animation: none; }
-        }
+        .tabular-nums { font-variant-numeric: tabular-nums; }
     </style>
 </head>
-<body class="bg-gradient-to-b from-[#fff6f0] via-[#fffbf9] to-[#fff5ee] text-slate-800 antialiased min-h-screen flex flex-col justify-between selection:bg-brand-pink selection:text-white relative overflow-x-hidden w-full max-w-full">
+<body class="bg-paper text-ink antialiased min-h-screen flex flex-col justify-between selection:bg-neutral-900 selection:text-paper overflow-x-hidden">
 
-    <!-- Blobs decorativos de fondo con colores Agendatina más alegres y vivos -->
-    <div class="glow-blob w-[550px] h-[550px] bg-gradient-to-br from-[#ff2a6d] to-[#d11149] opacity-40 top-[-100px] left-[-120px]"></div>
-    <div class="glow-blob w-[520px] h-[520px] bg-gradient-to-tr from-[#fc8712] to-[#ffaa00] opacity-35 top-[120px] right-[-140px] animation-delay-2000"></div>
-    <div class="glow-blob w-[480px] h-[480px] bg-gradient-to-tr from-[#ff4d8d] to-[#fc8712] opacity-30 bottom-[160px] left-[10%]"></div>
-
-    <!-- Navegación con logo de corazón y estilo Agendatina -->
-    <header class="border-b border-[#f3e5dc] bg-white/90 backdrop-blur-md sticky top-0 z-30 shadow-2xs">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-            <a href="https://valeeochoa.github.io" target="_blank" rel="noopener" class="group flex items-center gap-2.5">
-                <span class="w-8 h-8 rounded-xl bg-white border border-[#f3e5dc] text-brand-pink flex items-center justify-center shadow-xs group-hover:scale-105 group-hover:border-brand-pink/30 transition-all">
-                    <svg class="w-4 h-4 fill-[#d11149]" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+    <!-- Header -->
+    <header class="border-b border-stone-200/90 bg-paper/90 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <a href="https://valeeochoa.github.io" target="_blank" rel="noopener" class="group flex items-center gap-3">
+                <span class="w-8 h-8 rounded-md bg-neutral-900 text-[#faf7f2] flex items-center justify-center font-serif font-semibold text-xs tracking-tight group-hover:bg-burgundy transition-colors">
+                    VO
                 </span>
-                <span class="font-extrabold text-base tracking-tight text-slate-900 group-hover:text-brand-pink transition-colors">
+                <span class="font-semibold text-sm sm:text-base tracking-tight text-neutral-900">
                     Valentina Ochoa
                 </span>
             </a>
-            <div class="flex items-center gap-2.5">
-                <a href="modelo-d-mantenimiento.html" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-slate-800 bg-white border border-[#f3e5dc] hover:border-brand-pink/40 hover:text-brand-pink px-3.5 py-1.5 rounded-full transition-all shadow-2xs">
-                    <span class="material-symbols-outlined text-[15px]">build</span>
-                    <span>Planes Mantenimiento</span>
+
+            <nav class="flex items-center gap-4 sm:gap-6">
+                <a href="#mantenimiento" class="hidden sm:inline-block text-xs font-medium text-stone-600 hover:text-neutral-900 transition-colors">
+                    Mantenimiento
                 </a>
-                <a href="https://valeeochoa.github.io" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-slate-800 bg-brand-orangeLight border border-brand-orange/30 hover:bg-brand-orange hover:text-white px-4 py-1.5 rounded-full transition-all shadow-2xs">
+                <a href="modelo-d-mantenimiento.html" class="hidden md:inline-block text-xs font-medium text-stone-600 hover:text-neutral-900 transition-colors">
+                    Plantilla
+                </a>
+                <a href="https://valeeochoa.github.io" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-xs font-semibold text-paper bg-neutral-900 hover:bg-burgundy px-3.5 py-2 rounded-md transition-colors">
                     <span>Portfolio</span>
-                    <span class="material-symbols-outlined text-[15px]">arrow_outward</span>
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M4.5 11.5L11.5 4.5M5.5 4.5h6v6"/>
+                    </svg>
                 </a>
-            </div>
+            </nav>
         </div>
     </header>
 
     <!-- Contenido principal -->
-    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16 flex-1 w-full relative z-10">
-        
-        <!-- Hero con estilo dinámico y colores vivos -->
-        <div class="max-w-3xl mb-12 sm:mb-16">
-            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-pinkLight border border-brand-pink/25 text-brand-pink text-xs font-bold mb-5 shadow-2xs">
-                <span class="w-2 h-2 rounded-full bg-brand-pink animate-pulse"></span>
-                <span>Prototipos Web y Demostraciones en Vivo</span>
-            </div>
-            
-            <h1 class="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold text-slate-900 tracking-tight leading-tight mb-4 sm:mb-5">
-                Hola, estos son algunos de los <span class="bg-gradient-to-r from-brand-pink via-[#e63969] to-brand-orange bg-clip-text text-transparent">modelos web</span> con los que trabajo.
-            </h1>
-            
-            <p class="text-slate-600 text-base sm:text-lg leading-relaxed max-w-2xl font-normal">
-                Cada desarrollo tiene un propósito estratégico puntual: captación de contactos, presencia corporativa formal con múltiples pestañas o venta rápida por WhatsApp. Hacé clic en cualquiera para navegar la versión completa.
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16 flex-1 w-full">
+
+        <!-- Hero -->
+        <section class="max-w-3xl mb-12 sm:mb-16">
+            <p class="text-[11px] uppercase tracking-[0.18em] font-semibold text-stone-500 mb-4">
+                Catálogo de prototipos · Diseño y desarrollo web
             </p>
 
-            <!-- Badges rápidos -->
-            <div class="flex flex-wrap gap-2 mt-6">
-                <span class="inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 shadow-2xs">
-                    <span class="material-symbols-outlined text-[16px] text-brand-pink">check_circle</span>
-                    Diseños adaptables a móviles
+            <h1 class="font-serif text-3xl sm:text-5xl md:text-[3.35rem] font-medium text-neutral-900 tracking-tight leading-[1.1] mb-5">
+                Hola, estos son algunos de los <span class="italic font-normal text-stone-600">modelos web</span> con los que trabajo.
+            </h1>
+
+            <p class="text-stone-600 text-base sm:text-[17px] leading-relaxed max-w-2xl">
+                Cada desarrollo responde a un objetivo concreto: captar consultas directas, sostener presencia institucional multipágina o vender desde un catálogo por WhatsApp. Hacé clic en cualquiera para recorrer la demo completa.
+            </p>
+
+            <div class="border-t border-stone-200/90 pt-5 mt-8 flex flex-wrap items-center gap-x-7 gap-y-2.5 text-xs font-medium text-stone-600">
+                <span class="inline-flex items-center gap-2">
+                    <span class="w-1 h-1 rounded-full bg-burgundy"></span>
+                    Adaptables a móvil
                 </span>
-                <span class="inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 shadow-2xs">
-                    <span class="material-symbols-outlined text-[16px] text-brand-orange">palette</span>
-                    Colores y tipografía a medida
+                <span class="inline-flex items-center gap-2">
+                    <span class="w-1 h-1 rounded-full bg-neutral-900"></span>
+                    Identidad visual a medida
                 </span>
-                <span class="inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 shadow-2xs">
-                    <span class="material-symbols-outlined text-[16px] text-emerald-600">bolt</span>
+                <span class="inline-flex items-center gap-2">
+                    <span class="w-1 h-1 rounded-full bg-stone-400"></span>
                     Sin intermediarios ni comisiones
                 </span>
             </div>
-        </div>
+        </section>
 
         <!-- 3 Modelos Principales -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-7 mb-20">
-            
-            <!-- Modelo 1: Landing Page (Rosa + Verde · Fondo Lava) -->
-            <a href="modelo-a-landing.html" target="_blank" rel="noopener" class="group bg-white rounded-3xl border-2 border-slate-200/90 hover:border-brand-pink p-5 sm:p-6 hover:shadow-2xl hover:shadow-brand-pink/15 transition-all duration-300 flex flex-col justify-between hover:-translate-y-1">
+        <section aria-label="Modelos web disponibles" class="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 mb-20">
+
+            <!-- Modelo A: Landing Page -->
+            <a href="modelo-a-landing.html" target="_blank" rel="noopener" class="group bg-white rounded-xl border border-stone-200/90 hover:border-neutral-900 transition-colors duration-200 overflow-hidden flex flex-col justify-between">
                 <div>
-                    <!-- Miniatura interactiva con fondo lava -->
-                    <div class="aspect-[16/10] rounded-2xl overflow-hidden bg-gradient-to-br from-[#fde8ef] to-[#e7f7ef] border border-slate-100 mb-5 relative flex items-center justify-center p-3">
-                        <img src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800&h=500&fit=crop" alt="Demo Modelo 1" class="w-full h-full object-cover rounded-xl group-hover:scale-105 transition-transform duration-500 opacity-90">
-                        <div class="absolute top-3 left-3 flex items-center gap-1.5">
-                            <span class="px-2.5 py-1 rounded-lg bg-white/95 backdrop-blur-sm text-[#e9579a] text-[11px] font-bold border border-[#e9579a]/30 shadow-xs">
-                                Modelo 1
-                            </span>
-                        </div>
-                        <div class="absolute bottom-3 right-3 flex items-center gap-1.5 bg-white/95 backdrop-blur-sm px-2.5 py-1 rounded-full border border-slate-200 text-[10px] font-bold text-slate-700 shadow-xs">
-                            <span class="w-2.5 h-2.5 rounded-full bg-[#e9579a]"></span>
-                            <span class="w-2.5 h-2.5 rounded-full bg-[#2fa36b]"></span>
-                            <span class="text-[10px]">Fondo Lava</span>
-                        </div>
+                    <div class="aspect-[16/10] bg-stone-100 border-b border-stone-200/80 overflow-hidden relative">
+                        <img src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800&h=500&fit=crop" alt="Vista previa Modelo A Landing Page" class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500">
+                        <span class="absolute top-3 left-3 px-2.5 py-1 rounded bg-white/95 text-neutral-900 text-[11px] font-semibold tracking-wide border border-stone-200/80">
+                            Modelo A
+                        </span>
                     </div>
 
-                    <h2 class="text-xl font-bold text-slate-900 mb-2 group-hover:text-brand-pink transition-colors">
-                        Landing page de alta conversión
-                    </h2>
-                    <p class="text-slate-600 text-xs sm:text-sm leading-relaxed mb-4">
-                        One-page enfocada en captar consultas o leads directos. Incluye llamadas a WhatsApp, 4 beneficios, testimonios con estrellas, preguntas frecuentes en acordeón y formulario de ejemplo.
-                    </p>
+                    <div class="p-6 pb-5">
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <span class="text-[11px] uppercase tracking-[0.14em] font-semibold text-stone-500">One-page · Bruma Studio</span>
+                            <div class="flex items-center gap-1" title="Paleta del modelo">
+                                <span class="w-2.5 h-2.5 rounded-full bg-[#faf7f2] border border-stone-300"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-[#1a332b]"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-[#b84a62]"></span>
+                            </div>
+                        </div>
 
-                    <div class="flex flex-wrap gap-1.5 mb-5">
-                        <span class="px-2.5 py-1 rounded-lg bg-[#fde8ef] text-[#e9579a] text-[11px] font-bold">Rosa & Verde</span>
-                        <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-medium">WhatsApp directo</span>
-                        <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-medium">Acordeón FAQ</span>
+                        <h2 class="font-serif text-xl sm:text-2xl font-medium text-neutral-900 mb-2.5 group-hover:text-burgundy transition-colors">
+                            Landing page de conversión
+                        </h2>
+                        <p class="text-stone-600 text-xs sm:text-sm leading-relaxed mb-4">
+                            Página única de estética editorial enfocada en captar consultas directas. Incluye propuesta de tratamientos, reseñas, preguntas frecuentes desplegables y acceso a WhatsApp.
+                        </p>
+
+                        <p class="text-[11px] font-medium text-stone-500">
+                            WhatsApp directo · Preguntas frecuentes · Formulario
+                        </p>
                     </div>
                 </div>
 
-                <div class="pt-4 border-t border-slate-100 flex items-center justify-between text-xs sm:text-sm font-bold text-slate-900 group-hover:text-brand-pink transition-colors">
-                    <span>Navegar modelo en vivo</span>
-                    <span class="material-symbols-outlined text-[18px] group-hover:translate-x-1.5 transition-transform">arrow_forward</span>
+                <div class="px-6 py-4 border-t border-stone-100 flex items-center justify-between text-xs font-semibold text-neutral-900 group-hover:text-burgundy transition-colors">
+                    <span>Ver demo</span>
+                    <svg class="w-4 h-4 group-hover:translate-x-1 transition-transform" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3.5 8h9M9 4.5L12.5 8 9 11.5"/>
+                    </svg>
                 </div>
             </a>
 
-            <!-- Modelo 2: Institucional (Celeste + Marrón · 5 Pestañas Reales) -->
-            <a href="institucional/index.html" target="_blank" rel="noopener" class="group bg-white rounded-3xl border-2 border-slate-200/90 hover:border-[#6b4a2f] p-5 sm:p-6 hover:shadow-2xl hover:shadow-[#6b4a2f]/15 transition-all duration-300 flex flex-col justify-between hover:-translate-y-1">
+            <!-- Modelo B: Institucional -->
+            <a href="institucional/index.html" target="_blank" rel="noopener" class="group bg-white rounded-xl border border-stone-200/90 hover:border-neutral-900 transition-colors duration-200 overflow-hidden flex flex-col justify-between">
                 <div>
-                    <!-- Miniatura interactiva con fondo ondas -->
-                    <div class="aspect-[16/10] rounded-2xl overflow-hidden bg-gradient-to-br from-[#e0f3fa] to-[#f4eee8] border border-slate-100 mb-5 relative flex items-center justify-center p-3">
-                        <img src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=800&h=500&fit=crop" alt="Demo Modelo 2" class="w-full h-full object-cover rounded-xl group-hover:scale-105 transition-transform duration-500 opacity-90">
-                        <div class="absolute top-3 left-3 flex items-center gap-1.5">
-                            <span class="px-2.5 py-1 rounded-lg bg-white/95 backdrop-blur-sm text-[#6b4a2f] text-[11px] font-bold border border-[#6b4a2f]/30 shadow-xs">
-                                Modelo 2
-                            </span>
-                        </div>
-                        <div class="absolute bottom-3 right-3 flex items-center gap-1.5 bg-white/95 backdrop-blur-sm px-2.5 py-1 rounded-full border border-slate-200 text-[10px] font-bold text-slate-700 shadow-xs">
-                            <span class="w-2.5 h-2.5 rounded-full bg-[#7ec8e3]"></span>
-                            <span class="w-2.5 h-2.5 rounded-full bg-[#6b4a2f]"></span>
-                            <span class="text-[10px]">Fondo Ondas</span>
-                        </div>
+                    <div class="aspect-[16/10] bg-stone-100 border-b border-stone-200/80 overflow-hidden relative">
+                        <img src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=800&h=500&fit=crop" alt="Vista previa Modelo B Sitio Institucional" class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500">
+                        <span class="absolute top-3 left-3 px-2.5 py-1 rounded bg-white/95 text-neutral-900 text-[11px] font-semibold tracking-wide border border-stone-200/80">
+                            Modelo B
+                        </span>
                     </div>
 
-                    <div class="inline-block px-2.5 py-0.5 rounded-md bg-[#e8f6fb] text-[#52a9c9] text-[10px] font-extrabold uppercase tracking-wider mb-1">
-                        5 Pestañas Reales
-                    </div>
-                    <h2 class="text-xl font-bold text-slate-900 mb-2 group-hover:text-[#6b4a2f] transition-colors">
-                        Sitio web institucional
-                    </h2>
-                    <p class="text-slate-600 text-xs sm:text-sm leading-relaxed mb-4">
-                        Estructura multipágina con navegación entre archivos reales: Inicio, Quiénes somos, Servicios, Proyectos y Contacto con mapa. Pensada para empresas y consultoras.
-                    </p>
+                    <div class="p-6 pb-5">
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <span class="text-[11px] uppercase tracking-[0.14em] font-semibold text-stone-500">5 páginas · Varela &amp; Asociados</span>
+                            <div class="flex items-center gap-1" title="Paleta del modelo">
+                                <span class="w-2.5 h-2.5 rounded-full bg-[#f6f4f0] border border-stone-300"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-[#171717]"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-[#7c5838]"></span>
+                            </div>
+                        </div>
 
-                    <div class="flex flex-wrap gap-1.5 mb-5">
-                        <span class="px-2.5 py-1 rounded-lg bg-[#f4eee8] text-[#6b4a2f] text-[11px] font-bold">Celeste & Marrón</span>
-                        <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-medium">Multipágina</span>
-                        <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-medium">Casos de éxito</span>
+                        <h2 class="font-serif text-xl sm:text-2xl font-medium text-neutral-900 mb-2.5 group-hover:text-[#7c5838] transition-colors">
+                            Sitio web institucional
+                        </h2>
+                        <p class="text-stone-600 text-xs sm:text-sm leading-relaxed mb-4">
+                            Estructura multipágina con navegación real entre Inicio, Quiénes somos, Servicios, Proyectos y Contacto con mapa. Pensada para estudios, empresas y consultoras.
+                        </p>
+
+                        <p class="text-[11px] font-medium text-stone-500">
+                            Multipágina · Casos de éxito · Contacto con mapa
+                        </p>
                     </div>
                 </div>
 
-                <div class="pt-4 border-t border-slate-100 flex items-center justify-between text-xs sm:text-sm font-bold text-slate-900 group-hover:text-[#6b4a2f] transition-colors">
-                    <span>Navegar modelo en vivo</span>
-                    <span class="material-symbols-outlined text-[18px] group-hover:translate-x-1.5 transition-transform">arrow_forward</span>
+                <div class="px-6 py-4 border-t border-stone-100 flex items-center justify-between text-xs font-semibold text-neutral-900 group-hover:text-[#7c5838] transition-colors">
+                    <span>Ver demo</span>
+                    <svg class="w-4 h-4 group-hover:translate-x-1 transition-transform" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3.5 8h9M9 4.5L12.5 8 9 11.5"/>
+                    </svg>
                 </div>
             </a>
 
-            <!-- Modelo 3: Catálogo Digital (Azul + Amarillo Pastel · Fondo Formas) -->
-            <a href="modelo-c-catalogo.html" target="_blank" rel="noopener" class="group bg-white rounded-3xl border-2 border-slate-200/90 hover:border-[#2e5aac] p-5 sm:p-6 hover:shadow-2xl hover:shadow-[#2e5aac]/15 transition-all duration-300 flex flex-col justify-between hover:-translate-y-1">
+            <!-- Modelo C: Catálogo con WhatsApp -->
+            <a href="modelo-c-catalogo.html" target="_blank" rel="noopener" class="group bg-white rounded-xl border border-stone-200/90 hover:border-neutral-900 transition-colors duration-200 overflow-hidden flex flex-col justify-between">
                 <div>
-                    <!-- Miniatura interactiva con fondo formas -->
-                    <div class="aspect-[16/10] rounded-2xl overflow-hidden bg-gradient-to-br from-[#ebf2fb] to-[#fffde6] border border-slate-100 mb-5 relative flex items-center justify-center p-3">
-                        <img src="https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=800&h=500&fit=crop" alt="Demo Modelo 3" class="w-full h-full object-cover rounded-xl group-hover:scale-105 transition-transform duration-500 opacity-90">
-                        <div class="absolute top-3 left-3 flex items-center gap-1.5">
-                            <span class="px-2.5 py-1 rounded-lg bg-white/95 backdrop-blur-sm text-[#2e5aac] text-[11px] font-bold border border-[#2e5aac]/30 shadow-xs">
-                                Modelo 3
-                            </span>
-                        </div>
-                        <div class="absolute bottom-3 right-3 flex items-center gap-1.5 bg-white/95 backdrop-blur-sm px-2.5 py-1 rounded-full border border-slate-200 text-[10px] font-bold text-slate-700 shadow-xs">
-                            <span class="w-2.5 h-2.5 rounded-full bg-[#2e5aac]"></span>
-                            <span class="w-2.5 h-2.5 rounded-full bg-[#fce38a]"></span>
-                            <span class="text-[10px]">Fondo Formas</span>
-                        </div>
+                    <div class="aspect-[16/10] bg-stone-100 border-b border-stone-200/80 overflow-hidden relative">
+                        <img src="https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=800&h=500&fit=crop" alt="Vista previa Modelo C Catálogo con WhatsApp" class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500">
+                        <span class="absolute top-3 left-3 px-2.5 py-1 rounded bg-white/95 text-neutral-900 text-[11px] font-semibold tracking-wide border border-stone-200/80">
+                            Modelo C
+                        </span>
                     </div>
 
-                    <h2 class="text-xl font-bold text-slate-900 mb-2 group-hover:text-[#2e5aac] transition-colors">
-                        Catálogo con WhatsApp
-                    </h2>
-                    <p class="text-slate-600 text-xs sm:text-sm leading-relaxed mb-4">
-                        Tienda digital con buscador integrado en el navbar y filtros por categoría. Al tocar consultar en cualquier artículo, se abre WhatsApp con el producto y precio ya pre-armado.
-                    </p>
+                    <div class="p-6 pb-5">
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <span class="text-[11px] uppercase tracking-[0.14em] font-semibold text-stone-500">Catálogo · Casa Brava</span>
+                            <div class="flex items-center gap-1" title="Paleta del modelo">
+                                <span class="w-2.5 h-2.5 rounded-full bg-[#f7f6f2] border border-stone-300"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-[#23468c]"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-[#e8c458]"></span>
+                            </div>
+                        </div>
 
-                    <div class="flex flex-wrap gap-1.5 mb-5">
-                        <span class="px-2.5 py-1 rounded-lg bg-[#ebf2fb] text-[#2e5aac] text-[11px] font-bold">Azul & Amarillo</span>
-                        <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-medium">Buscador en vivo</span>
-                        <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-medium">Venta directa</span>
+                        <h2 class="font-serif text-xl sm:text-2xl font-medium text-neutral-900 mb-2.5 group-hover:text-[#23468c] transition-colors">
+                            Catálogo con WhatsApp
+                        </h2>
+                        <p class="text-stone-600 text-xs sm:text-sm leading-relaxed mb-4">
+                            Tienda digital con buscador integrado y filtros por categoría. Al consultar por cualquier artículo, se abre WhatsApp con el nombre y precio ya precargados.
+                        </p>
+
+                        <p class="text-[11px] font-medium text-stone-500">
+                            Buscador en vivo · Filtros · Venta directa
+                        </p>
                     </div>
                 </div>
 
-                <div class="pt-4 border-t border-slate-100 flex items-center justify-between text-xs sm:text-sm font-bold text-slate-900 group-hover:text-[#2e5aac] transition-colors">
-                    <span>Navegar modelo en vivo</span>
-                    <span class="material-symbols-outlined text-[18px] group-hover:translate-x-1.5 transition-transform">arrow_forward</span>
+                <div class="px-6 py-4 border-t border-stone-100 flex items-center justify-between text-xs font-semibold text-neutral-900 group-hover:text-[#23468c] transition-colors">
+                    <span>Ver demo</span>
+                    <svg class="w-4 h-4 group-hover:translate-x-1 transition-transform" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3.5 8h9M9 4.5L12.5 8 9 11.5"/>
+                    </svg>
                 </div>
             </a>
 
-        </div>
+        </section>
 
-        <!-- SECCIÓN DE MANTENIMIENTO: PLANES PROFESIONALES Y ALCANCE (MARCA BLANCA) -->
-        <section id="mantenimiento" class="mt-8 pt-14 border-t border-[#f0ded3]">
-            <div class="max-w-3xl mb-10">
-                <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
-                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-orangeLight text-brand-orange text-xs font-bold border border-brand-orange/30 shadow-2xs">
-                        <span class="material-symbols-outlined text-[17px]">build</span>
-                        <span>Soporte & Mantenimiento Web</span>
-                    </div>
-                    <a href="modelo-d-mantenimiento.html" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-xs font-bold text-brand-pink hover:text-brand-pinkHover hover:underline">
-                        <span>Ver plantilla independiente</span>
-                        <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
-                    </a>
+        <!-- SECCIÓN DE MANTENIMIENTO -->
+        <section id="mantenimiento" class="pt-14 border-t border-stone-200/90">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+                <div class="max-w-2xl">
+                    <p class="text-[11px] uppercase tracking-[0.18em] font-semibold text-stone-500 mb-2.5">
+                        Soporte &amp; Mantenimiento Web
+                    </p>
+                    <h2 class="font-serif text-2xl sm:text-4xl font-medium text-neutral-900 tracking-tight mb-3">
+                        Planes de Mantenimiento y Soporte
+                    </h2>
+                    <p class="text-stone-600 text-sm sm:text-base leading-relaxed">
+                        Servicios de mantenimiento preventivo y actualización técnica para mantener la información del sitio al día y responder ante incidencias en la estructura existente.
+                    </p>
                 </div>
-                <h2 class="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mb-3">
-                    Planes de Mantenimiento y Soporte
-                </h2>
-                <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
-                    Servicios de mantenimiento preventivo y actualización técnica para mantener la información del sitio al día y responder ante incidencias en la estructura existente.
-                </p>
+                <a href="modelo-d-mantenimiento.html" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-900 hover:text-burgundy underline underline-offset-4 shrink-0">
+                    <span>Ver plantilla independiente</span>
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3.5 8h9M9 4.5L12.5 8 9 11.5"/>
+                    </svg>
+                </a>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-7 items-stretch">
-                
-                <!-- PLAN BÁSICO — USD 20/mes -->
-                <div class="bg-white rounded-3xl border-2 border-slate-200/90 hover:border-emerald-500 p-6 sm:p-7 flex flex-col justify-between shadow-sm hover:shadow-xl transition-all duration-300 relative group">
-                    <div class="absolute -top-3.5 left-6 bg-slate-800 text-white text-[10px] font-extrabold uppercase px-3 py-1 rounded-full tracking-wider shadow-xs">
-                        Preventivo
-                    </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 items-stretch">
 
+                <!-- PLAN BÁSICO — USD 20/mes -->
+                <div class="bg-white rounded-xl border border-stone-200/90 p-6 sm:p-7 flex flex-col justify-between">
                     <div>
-                        <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-xl mb-4 mt-2 border border-emerald-100 group-hover:scale-105 transition-transform">
-                            <span class="material-symbols-outlined text-2xl">verified_user</span>
+                        <div class="flex items-center justify-between gap-2 mb-4">
+                            <span class="text-[10px] font-bold uppercase tracking-[0.16em] text-stone-500">Preventivo</span>
+                            <span class="text-[11px] font-medium text-stone-400">01</span>
                         </div>
-                        
-                        <h3 class="text-xl font-extrabold text-slate-900 mb-1">Plan Básico</h3>
-                        <div class="flex items-baseline gap-1 mb-2">
-                            <span class="text-2xl sm:text-3xl font-black text-slate-900">USD 20</span>
-                            <span class="text-xs font-bold text-slate-400">/ mes</span>
+
+                        <h3 class="font-serif text-xl font-medium text-neutral-900 mb-2">Plan Básico</h3>
+                        <div class="flex items-baseline gap-1.5 mb-3">
+                            <span class="text-3xl font-bold tracking-tight text-neutral-900 tabular-nums">USD 20</span>
+                            <span class="text-xs text-stone-500">/ mes</span>
                         </div>
-                        <p class="text-xs text-slate-500 mb-6 leading-relaxed">
+                        <p class="text-xs text-stone-500 mb-6 leading-relaxed">
                             Supervisión técnica básica orientada a sitios institucionales con bajo volumen de modificaciones mensuales.
                         </p>
-                        
-                        <div class="space-y-3.5 mb-6">
-                            <div class="flex items-start gap-3">
-                                <div class="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
-                                    <span class="material-symbols-outlined text-[15px]">check</span>
-                                </div>
-                                <span class="text-xs font-semibold text-slate-700">Revisión mensual de enlaces y formularios de contacto.</span>
-                            </div>
 
-                            <div class="flex items-start gap-3">
-                                <div class="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
-                                    <span class="material-symbols-outlined text-[15px]">check</span>
-                                </div>
-                                <span class="text-xs font-semibold text-slate-700">Cambios menores en textos, teléfonos, direcciones u horarios de atención.</span>
-                            </div>
-
-                            <div class="flex items-start gap-3">
-                                <div class="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
-                                    <span class="material-symbols-outlined text-[15px]">check</span>
-                                </div>
-                                <span class="text-xs font-semibold text-slate-700">Soporte ante incidencias técnicas simples.</span>
-                            </div>
-                        </div>
+                        <ul class="space-y-3 mb-7 text-xs text-stone-700 border-t border-stone-100 pt-5">
+                            <li class="flex items-start gap-2.5">
+                                <span class="text-neutral-900 font-bold leading-5" aria-hidden="true">—</span>
+                                <span>Revisión mensual de enlaces y formularios de contacto.</span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <span class="text-neutral-900 font-bold leading-5" aria-hidden="true">—</span>
+                                <span>Cambios menores en textos, teléfonos, direcciones u horarios de atención.</span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <span class="text-neutral-900 font-bold leading-5" aria-hidden="true">—</span>
+                                <span>Soporte ante incidencias técnicas simples.</span>
+                            </li>
+                        </ul>
                     </div>
 
-                    <div class="pt-4 border-t border-slate-100">
-                        <span class="text-[11px] font-bold text-slate-600 block text-center bg-slate-50 py-2 px-3 rounded-xl border border-slate-200">
+                    <div class="pt-4 border-t border-stone-100">
+                        <span class="text-[11px] font-medium text-stone-600 block text-center bg-paper py-2 px-3 rounded-md border border-stone-200/70">
                             Revisión mensual esencial
                         </span>
                     </div>
                 </div>
 
                 <!-- PLAN ESTÁNDAR — USD 35/mes -->
-                <div class="bg-white rounded-3xl border-2 border-brand-orange hover:border-brand-orangeHover p-6 sm:p-7 flex flex-col justify-between shadow-md hover:shadow-xl transition-all duration-300 relative group">
-                    <div class="absolute -top-3.5 right-6 bg-brand-orange text-white text-[10px] font-extrabold uppercase px-3 py-1 rounded-full tracking-wider shadow-xs">
-                        Más Elegido
-                    </div>
-
+                <div class="bg-white rounded-xl border border-stone-300 border-t-2 border-t-neutral-900 p-6 sm:p-7 flex flex-col justify-between">
                     <div>
-                        <div class="w-12 h-12 rounded-2xl bg-brand-orangeLight text-brand-orange flex items-center justify-center font-bold text-xl mb-4 mt-2 border border-brand-orange/20 group-hover:scale-105 transition-transform">
-                            <span class="material-symbols-outlined text-2xl">edit_note</span>
+                        <div class="flex items-center justify-between gap-2 mb-4">
+                            <span class="text-[10px] font-bold uppercase tracking-[0.16em] text-burgundy">Más elegido</span>
+                            <span class="text-[11px] font-medium text-stone-400">02</span>
                         </div>
-                        
-                        <h3 class="text-xl font-extrabold text-slate-900 mb-1">Plan Estándar</h3>
-                        <div class="flex items-baseline gap-1 mb-2">
-                            <span class="text-2xl sm:text-3xl font-black text-slate-900">USD 35</span>
-                            <span class="text-xs font-bold text-slate-400">/ mes</span>
+
+                        <h3 class="font-serif text-xl font-medium text-neutral-900 mb-2">Plan Estándar</h3>
+                        <div class="flex items-baseline gap-1.5 mb-3">
+                            <span class="text-3xl font-bold tracking-tight text-neutral-900 tabular-nums">USD 35</span>
+                            <span class="text-xs text-stone-500">/ mes</span>
                         </div>
-                        <p class="text-xs text-slate-500 mb-6 leading-relaxed">
+                        <p class="text-xs text-stone-500 mb-6 leading-relaxed">
                             Recomendado para páginas comerciales que renuevan periódicamente contenidos, promociones o imágenes de proyectos.
                         </p>
-                        
-                        <div class="space-y-3.5 mb-6">
-                            <div class="flex items-start gap-3">
-                                <div class="w-6 h-6 rounded-lg bg-brand-orangeLight text-brand-orange flex items-center justify-center shrink-0 mt-0.5">
-                                    <span class="material-symbols-outlined text-[15px]">check</span>
-                                </div>
-                                <span class="text-xs font-bold text-slate-800">Incluye todo lo del Plan Básico.</span>
-                            </div>
 
-                            <div class="flex items-start gap-3">
-                                <div class="w-6 h-6 rounded-lg bg-brand-orangeLight text-brand-orange flex items-center justify-center shrink-0 mt-0.5">
-                                    <span class="material-symbols-outlined text-[15px]">check</span>
-                                </div>
-                                <span class="text-xs font-semibold text-slate-700">Actualización de textos, imágenes, precios y banners promocionales.</span>
-                            </div>
-
-                            <div class="flex items-start gap-3">
-                                <div class="w-6 h-6 rounded-lg bg-brand-orangeLight text-brand-orange flex items-center justify-center shrink-0 mt-0.5">
-                                    <span class="material-symbols-outlined text-[15px]">check</span>
-                                </div>
-                                <span class="text-xs font-semibold text-slate-700">Modificaciones de contenido dentro de las secciones ya existentes.</span>
-                            </div>
-
-                            <div class="flex items-start gap-3">
-                                <div class="w-6 h-6 rounded-lg bg-brand-orangeLight text-brand-orange flex items-center justify-center shrink-0 mt-0.5">
-                                    <span class="material-symbols-outlined text-[15px]">check</span>
-                                </div>
-                                <span class="text-xs font-semibold text-slate-700">Soporte técnico correctivo regular.</span>
-                            </div>
-                        </div>
+                        <ul class="space-y-3 mb-7 text-xs text-stone-700 border-t border-stone-100 pt-5">
+                            <li class="flex items-start gap-2.5">
+                                <span class="text-neutral-900 font-bold leading-5" aria-hidden="true">—</span>
+                                <span class="font-semibold text-neutral-900">Incluye todo lo del Plan Básico.</span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <span class="text-neutral-900 font-bold leading-5" aria-hidden="true">—</span>
+                                <span>Actualización de textos, imágenes, precios y banners promocionales.</span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <span class="text-neutral-900 font-bold leading-5" aria-hidden="true">—</span>
+                                <span>Modificaciones de contenido dentro de las secciones ya existentes.</span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <span class="text-neutral-900 font-bold leading-5" aria-hidden="true">—</span>
+                                <span>Soporte técnico correctivo regular.</span>
+                            </li>
+                        </ul>
                     </div>
 
-                    <div class="pt-4 border-t border-slate-100">
-                        <span class="text-[11px] font-bold text-brand-orange block text-center bg-brand-orangeLight py-2 px-3 rounded-xl border border-brand-orange/20">
+                    <div class="pt-4 border-t border-stone-100">
+                        <span class="text-[11px] font-semibold text-neutral-900 block text-center bg-paper py-2 px-3 rounded-md border border-stone-200">
                             Contenido y soporte correctivo
                         </span>
                     </div>
                 </div>
 
                 <!-- PLAN AMPLIO — USD 60/mes -->
-                <div class="bg-white rounded-3xl border-2 border-brand-pink/40 hover:border-brand-pink p-6 sm:p-7 flex flex-col justify-between shadow-sm hover:shadow-xl transition-all duration-300 relative group">
-                    <div class="absolute -top-3.5 left-6 bg-brand-pink text-white text-[10px] font-extrabold uppercase px-3 py-1 rounded-full tracking-wider shadow-xs">
-                        Completo
-                    </div>
-
+                <div class="bg-white rounded-xl border border-stone-200/90 p-6 sm:p-7 flex flex-col justify-between">
                     <div>
-                        <div class="w-12 h-12 rounded-2xl bg-brand-pinkLight text-brand-pink flex items-center justify-center font-bold text-xl mb-4 mt-2 border border-brand-pink/20 group-hover:scale-105 transition-transform">
-                            <span class="material-symbols-outlined text-2xl">sync_saved_locally</span>
+                        <div class="flex items-center justify-between gap-2 mb-4">
+                            <span class="text-[10px] font-bold uppercase tracking-[0.16em] text-stone-500">Completo</span>
+                            <span class="text-[11px] font-medium text-stone-400">03</span>
                         </div>
-                        
-                        <h3 class="text-xl font-extrabold text-slate-900 mb-1">Plan Amplio</h3>
-                        <div class="flex items-baseline gap-1 mb-2">
-                            <span class="text-2xl sm:text-3xl font-black text-slate-900">USD 60</span>
-                            <span class="text-xs font-bold text-slate-400">/ mes</span>
+
+                        <h3 class="font-serif text-xl font-medium text-neutral-900 mb-2">Plan Amplio</h3>
+                        <div class="flex items-baseline gap-1.5 mb-3">
+                            <span class="text-3xl font-bold tracking-tight text-neutral-900 tabular-nums">USD 60</span>
+                            <span class="text-xs text-stone-500">/ mes</span>
                         </div>
-                        <p class="text-xs text-slate-500 mb-6 leading-relaxed">
+                        <p class="text-xs text-stone-500 mb-6 leading-relaxed">
                             Pensado para catálogos y negocios con alto dinamismo de artículos, recambios de stock y requerimientos frecuentes.
                         </p>
-                        
-                        <div class="space-y-3.5 mb-6">
-                            <div class="flex items-start gap-3">
-                                <div class="w-6 h-6 rounded-lg bg-brand-pinkLight text-brand-pink flex items-center justify-center shrink-0 mt-0.5">
-                                    <span class="material-symbols-outlined text-[15px]">check</span>
-                                </div>
-                                <span class="text-xs font-bold text-slate-800">Incluye todo lo del Plan Estándar.</span>
-                            </div>
 
-                            <div class="flex items-start gap-3">
-                                <div class="w-6 h-6 rounded-lg bg-brand-pinkLight text-brand-pink flex items-center justify-center shrink-0 mt-0.5">
-                                    <span class="material-symbols-outlined text-[15px]">check</span>
-                                </div>
-                                <span class="text-xs font-semibold text-slate-700">Actualizaciones de contenido con mayor frecuencia durante el mes.</span>
-                            </div>
-
-                            <div class="flex items-start gap-3">
-                                <div class="w-6 h-6 rounded-lg bg-brand-pinkLight text-brand-pink flex items-center justify-center shrink-0 mt-0.5">
-                                    <span class="material-symbols-outlined text-[15px]">check</span>
-                                </div>
-                                <span class="text-xs font-semibold text-slate-700">Carga o recambio de productos e imágenes en catálogos digitales.</span>
-                            </div>
-
-                            <div class="flex items-start gap-3">
-                                <div class="w-6 h-6 rounded-lg bg-brand-pinkLight text-brand-pink flex items-center justify-center shrink-0 mt-0.5">
-                                    <span class="material-symbols-outlined text-[15px]">check</span>
-                                </div>
-                                <span class="text-xs font-semibold text-slate-700">Ajustes visuales menores y prioridad en los tiempos de atención.</span>
-                            </div>
-                        </div>
+                        <ul class="space-y-3 mb-7 text-xs text-stone-700 border-t border-stone-100 pt-5">
+                            <li class="flex items-start gap-2.5">
+                                <span class="text-neutral-900 font-bold leading-5" aria-hidden="true">—</span>
+                                <span class="font-semibold text-neutral-900">Incluye todo lo del Plan Estándar.</span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <span class="text-neutral-900 font-bold leading-5" aria-hidden="true">—</span>
+                                <span>Actualizaciones de contenido con mayor frecuencia durante el mes.</span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <span class="text-neutral-900 font-bold leading-5" aria-hidden="true">—</span>
+                                <span>Carga o recambio de productos e imágenes en catálogos digitales.</span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <span class="text-neutral-900 font-bold leading-5" aria-hidden="true">—</span>
+                                <span>Ajustes visuales menores y prioridad en los tiempos de atención.</span>
+                            </li>
+                        </ul>
                     </div>
 
-                    <div class="pt-4 border-t border-slate-100">
-                        <span class="text-[11px] font-bold text-brand-pink block text-center bg-brand-pinkLight py-2 px-3 rounded-xl border border-brand-pink/20">
+                    <div class="pt-4 border-t border-stone-100">
+                        <span class="text-[11px] font-medium text-stone-600 block text-center bg-paper py-2 px-3 rounded-md border border-stone-200/70">
                             Mayor frecuencia y catálogos activos
                         </span>
                     </div>
@@ -436,36 +382,31 @@
 
             </div>
 
-            <!-- BLOQUE DE ACLARACIONES Y ALCANCE (OBLIGATORIO Y VISIBLE) -->
-            <div class="mt-10 bg-white border border-[#f3e5dc] rounded-3xl p-6 sm:p-8 max-w-4xl mx-auto shadow-sm">
-                <div class="flex items-start gap-3.5 mb-4">
-                    <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0 border border-amber-200">
-                        <span class="material-symbols-outlined text-[20px]">info</span>
-                    </div>
-                    <div>
-                        <h4 class="text-base font-extrabold text-slate-900">Aclaraciones y Alcance de los Planes</h4>
-                        <p class="text-xs text-slate-500 mt-0.5">Condiciones claras de prestación para servicios bajo modalidad Marca Blanca.</p>
-                    </div>
+            <!-- ACLARACIONES Y ALCANCE -->
+            <div class="mt-10 bg-white border border-stone-200/90 rounded-xl p-6 sm:p-8 max-w-4xl mx-auto">
+                <div class="mb-4">
+                    <h4 class="font-serif text-lg font-medium text-neutral-900">Aclaraciones y Alcance de los Planes</h4>
+                    <p class="text-xs text-stone-500 mt-0.5">Condiciones claras de prestación para servicios bajo modalidad Marca Blanca.</p>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs text-slate-600 leading-relaxed border-t border-slate-100 pt-4">
-                    <div class="space-y-2.5">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs text-stone-600 leading-relaxed border-t border-stone-100 pt-5">
+                    <div class="space-y-3">
                         <p>
-                            <strong class="text-slate-800">Alcance cubierto:</strong> Los planes contemplan mantenimiento preventivo, soporte correctivo y actualizaciones de información sobre la estructura existente del sitio web.
+                            <strong class="text-neutral-900 font-semibold">Alcance cubierto:</strong> Los planes contemplan mantenimiento preventivo, soporte correctivo y actualizaciones de información sobre la estructura existente del sitio web.
                         </p>
                         <p>
-                            <strong class="text-slate-800">Hosting y dominio:</strong> La contratación y renovación anual del hosting y dominio corren por cuenta del cliente o de la agencia contratante, salvo acuerdo adicional explícito.
+                            <strong class="text-neutral-900 font-semibold">Hosting y dominio:</strong> La contratación y renovación anual del hosting y dominio corren por cuenta del cliente o de la agencia contratante, salvo acuerdo adicional explícito.
                         </p>
                     </div>
                     <div>
-                        <p class="mb-1.5"><strong class="text-slate-800">No están incluidos en los abonos mensuales:</strong></p>
-                        <ul class="list-disc list-inside space-y-1 text-slate-500">
+                        <p class="mb-2"><strong class="text-neutral-900 font-semibold">No están incluidos en los abonos mensuales:</strong></p>
+                        <ul class="list-disc list-inside space-y-1 text-stone-500">
                             <li>Armado de páginas o landing pages nuevas.</li>
                             <li>Creación de secciones completas no existentes.</li>
                             <li>Nuevas funcionalidades o rediseños integrales.</li>
                             <li>Campañas de SEO avanzado o integraciones complejas.</li>
                         </ul>
-                        <p class="text-[11px] text-slate-400 mt-2">
+                        <p class="text-[11px] text-stone-400 mt-2.5">
                             <em>Cualquiera de estos requerimientos adicionales se presupuesta por separado previa coordinación.</em>
                         </p>
                     </div>
@@ -475,16 +416,14 @@
 
     </main>
 
-    <!-- Footer minimalista en sintonía con la marca -->
-    <footer class="border-t border-[#f3e5dc] bg-white py-8 mt-12 relative z-10">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-            <div class="flex items-center gap-2">
-                <span class="w-5 h-5 rounded-md bg-white border border-[#f3e5dc] text-brand-pink flex items-center justify-center shadow-2xs">
-                    <svg class="w-3 h-3 fill-[#d11149]" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-                </span>
-                <span class="font-semibold text-slate-800">Valentina Ochoa</span>
-                <span>·</span>
-                <a href="https://valeeochoa.github.io" target="_blank" rel="noopener" class="text-brand-pink hover:text-brand-orange underline underline-offset-4 transition-colors font-medium">Portfolio personal</a>
+    <!-- Footer -->
+    <footer class="border-t border-stone-200/90 bg-white/70 py-7 mt-12">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500">
+            <div class="flex items-center gap-2.5">
+                <span class="w-5 h-5 rounded bg-neutral-900 text-[#faf7f2] font-serif font-semibold text-[9px] flex items-center justify-center">VO</span>
+                <span class="font-semibold text-neutral-900">Valentina Ochoa</span>
+                <span aria-hidden="true">·</span>
+                <a href="https://valeeochoa.github.io" target="_blank" rel="noopener" class="text-neutral-900 hover:text-burgundy underline underline-offset-4 transition-colors font-medium">Portfolio personal</a>
             </div>
             <p>Acceso privado para demostraciones de clientes y agencias.</p>
         </div>
