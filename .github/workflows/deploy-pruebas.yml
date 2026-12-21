@@ -17,6 +17,27 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Eliminar archivos modificados en FTP antes de subir (evita bytes residuales al achicarse)
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          if ! git rev-parse --verify HEAD~1 >/dev/null 2>&1; then exit 0; fi
+          git diff --name-only --diff-filter=M HEAD~1 HEAD | while IFS= read -r f; do
+            [ -z "$f" ] && continue
+            case "$f" in
+              .git*|.github/*|.agents/*|node_modules/*|.env|.env.*|implementation_plan.md|walkthrough.md|temp_zip/*|actualizacion*.zip|backend/conexion.php|backend/admin_auth.php)
+                continue
+                ;;
+            esac
+            echo "Pre-eliminando /public_html/pruebas/$f"
+            curl --silent --ssl-reqd --insecure --ftp-pasv --max-time 20 \
+              --user "$FTP_USERNAME:$FTP_PASSWORD" \
+              -Q "DELE /public_html/pruebas/$f" \
+              "ftp://$FTP_SERVER:21/" -o /dev/null || true
+          done
+
       - name: Sincronizar solo cambios a /public_html/pruebas/ por FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
