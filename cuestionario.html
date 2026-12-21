@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Configuración Inicial | Agendatina</title>
+    <link rel="icon" href="public/logo.png" type="image/png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+    <link rel="preload" href="assets/css/global.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="assets/css/global.css"></noscript>
+    <script src="assets/js/csrf.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                        brand: ['Fredoka', 'sans-serif']
+                    },
+                    colors: {
+                        primary: '#D11149',
+                        secondary: '#FC8712'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+            background: radial-gradient(circle at 10% 10%, #fff1f5 0%, #fff7ed 45%, #f8fafc 100%);
+        }
+        .font-brand { font-family: 'Fredoka', sans-serif !important; }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col justify-between">
+
+    <!-- Navbar -->
+    <header class="bg-white/90 backdrop-blur-md border-b border-slate-200 sticky top-0 z-40">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <a href="dashboard.html" class="flex items-center gap-2.5 hover:opacity-90 transition-opacity">
+                <img src="public/logo.png" alt="Agendatina" class="h-8 w-auto">
+                <span class="font-brand font-semibold text-2xl tracking-tight text-[#d11149]">Agenda<span class="text-[#fc8712]">tina</span></span>
+            </a>
+            <a href="dashboard.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors">
+                <span class="material-symbols-outlined text-[16px]">arrow_back</span>
+                <span>Volver al panel</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- Contenido principal -->
+    <main class="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+
+        <!-- Estado de carga -->
+        <div id="qLoadingState" class="bg-white border border-slate-200 rounded-3xl p-10 text-center shadow-sm">
+            <div class="w-10 h-10 border-4 border-primary/20 border-t-primary rounded-full animate-spin mx-auto mb-3"></div>
+            <p class="text-sm font-bold text-slate-600">Cargando tu configuración...</p>
+        </div>
+
+        <!-- Estado: ya completado -->
+        <div id="qAlreadyDoneState" class="hidden bg-white border border-slate-200 rounded-3xl p-8 sm:p-10 text-center shadow-sm">
+            <div class="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center mx-auto mb-4">
+                <span class="material-symbols-outlined text-4xl">verified</span>
+            </div>
+            <h1 class="text-2xl font-extrabold text-slate-900 mb-2">¡Tu configuración inicial ya está completa!</h1>
+            <p class="text-sm text-slate-500 max-w-md mx-auto mb-7">Ya completaste este cuestionario. Si necesitás cambiar horarios, servicios o profesionales, podés hacerlo cuando quieras desde cada módulo.</p>
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <a href="dashboard.html" class="px-5 py-2.5 rounded-xl bg-primary hover:bg-[#b50e3e] text-white text-xs sm:text-sm font-extrabold transition-colors">Ir a mi Panel</a>
+                <a href="ajustes.html" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition-colors">Editar horarios</a>
+                <a href="servicios.html" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition-colors">Editar servicios</a>
+            </div>
+        </div>
+
+        <!-- Estado: éxito tras enviar -->
+        <div id="qSuccessState" class="hidden bg-white border border-slate-200 rounded-3xl p-8 sm:p-10 text-center shadow-sm">
+            <div class="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center mx-auto mb-4">
+                <span class="material-symbols-outlined text-4xl">rocket_launch</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-2">¡Listo, tu página ya está funcionando!</h1>
+            <p id="qSuccessSummary" class="text-sm text-slate-600 max-w-md mx-auto mb-7">Guardamos tus horarios, servicios y preferencias. Tus clientes ya pueden empezar a reservar turnos.</p>
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <a href="dashboard.html" class="px-6 py-3 rounded-xl bg-primary hover:bg-[#b50e3e] text-white text-sm font-extrabold shadow-sm shadow-primary/20 transition-colors inline-flex items-center gap-1.5">
+                    <span>Ir a mi Panel</span>
+                    <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+                </a>
+                <a id="qSuccessPublicLink" href="#" target="_blank" class="hidden px-6 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold transition-colors inline-flex items-center gap-1.5">
+                    <span>Ver mi página pública</span>
+                    <span class="material-symbols-outlined text-[18px]">open_in_new</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Tarjeta principal del Cuestionario -->
+        <div id="qWizardCard" class="hidden bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-lg shadow-slate-900/5">
+            <!-- Encabezado -->
+            <div class="px-6 sm:px-8 py-5 border-b border-slate-100 bg-gradient-to-r from-[#d11149]/[0.05] to-[#fc8712]/[0.07]">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                    <span class="inline-flex items-center gap-1.5 text-xs font-extrabold text-primary">
+                        <span class="material-symbols-outlined text-[18px]">fact_check</span>
+                        <span>Configuración Inicial</span>
+                    </span>
+                    <span id="qStepBadge" class="text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white text-primary border border-primary/20">Paso 1 de 3</span>
+                </div>
+                <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900">Dejá tu página lista en 2 minutos</h1>
+                <p class="text-xs sm:text-sm text-slate-500 mt-1">Con estas respuestas activamos tu calendario y cargamos tus primeros servicios automáticamente.</p>
+            </div>
+
+            <div class="p-6 sm:p-8">
+                <!-- Barra de progreso -->
+                <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mb-5">
+                    <div id="qProgressBar" class="h-full bg-gradient-to-r from-[#d11149] to-[#fc8712] rounded-full transition-all duration-300" style="width: 33%;"></div>
+                </div>
+
+                <!-- Indicadores de pasos -->
+                <div class="flex items-center gap-2 sm:gap-3 mb-7 overflow-x-auto pb-1 text-xs font-bold" id="qStepIndicators">
+                    <div data-qind="1" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary text-white whitespace-nowrap">
+                        <span>1</span> <span>Tu negocio</span>
+                    </div>
+                    <div data-qind="2" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 text-slate-500 whitespace-nowrap">
+                        <span>2</span> <span>Horarios</span>
+                    </div>
+                    <div data-qind="3" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 text-slate-500 whitespace-nowrap">
+                        <span>3</span> <span>Servicios</span>
+                    </div>
+                    <div data-qind="4" id="qStep4Indicator" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 text-slate-500 whitespace-nowrap">
+                        <span>4</span> <span>Profesionales</span>
+                    </div>
+                </div>
+
+                <!-- PASO 1: Tu negocio -->
+                <div id="qStep1" class="space-y-6">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-3">¿Qué tipo de negocio tenés? *</label>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5" id="qRubroChips">
+                            <button type="button" data-rubro="Estética y Belleza" class="q-rubro-chip px-3 py-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:border-primary/50 hover:bg-primary/5 transition-all text-left flex items-center gap-2 cursor-pointer"><span class="material-symbols-outlined text-[18px] text-primary">spa</span>Estética</button>
+                            <button type="button" data-rubro="Peluquería / Barbería" class="q-rubro-chip px-3 py-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:border-primary/50 hover:bg-primary/5 transition-all text-left flex items-center gap-2 cursor-pointer"><span class="material-symbols-outlined text-[18px] text-primary">content_cut</span>Peluquería</button>
+                            <button type="button" data-rubro="Uñas / Pestañas" class="q-rubro-chip px-3 py-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:border-primary/50 hover:bg-primary/5 transition-all text-left flex items-center gap-2 cursor-pointer"><span class="material-symbols-outlined text-[18px] text-primary">auto_awesome</span>Uñas / Cejas</button>
+                            <button type="button" data-rubro="Gimnasio / Pilates / Clases" class="q-rubro-chip px-3 py-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:border-primary/50 hover:bg-primary/5 transition-all text-left flex items-center gap-2 cursor-pointer"><span class="material-symbols-outlined text-[18px] text-primary">fitness_center</span>Gimnasio</button>
+                            <button type="button" data-rubro="Salud / Consultorio" class="q-rubro-chip px-3 py-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:border-primary/50 hover:bg-primary/5 transition-all text-left flex items-center gap-2 cursor-pointer"><span class="material-symbols-outlined text-[18px] text-primary">medical_services</span>Consultorio</button>
+                            <button type="button" data-rubro="Masajes / Spa" class="q-rubro-chip px-3 py-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:border-primary/50 hover:bg-primary/5 transition-all text-left flex items-center gap-2 cursor-pointer"><span class="material-symbols-outlined text-[18px] text-primary">self_improvement</span>Masajes / Spa</button>
+                            <button type="button" data-rubro="Psicología / Terapia" class="q-rubro-chip px-3 py-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:border-primary/50 hover:bg-primary/5 transition-all text-left flex items-center gap-2 cursor-pointer"><span class="material-symbols-outlined text-[18px] text-primary">psychology</span>Psicología</button>
+                            <button type="button" data-rubro="Otro" class="q-rubro-chip px-3 py-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:border-primary/50 hover:bg-primary/5 transition-all text-left flex items-center gap-2 cursor-pointer"><span class="material-symbols-outlined text-[18px] text-primary">storefront</span>Otro</button>
+                        </div>
+                        <input type="text" id="qRubroOtro" placeholder="Contanos de qué es tu negocio..." class="hidden mt-3 w-full sm:max-w-md bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:bg-white focus:border-primary">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-3">¿Cómo organizás tu atención? *</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3" id="qModalidadGroup">
+                            <label class="q-mod-card cursor-pointer border-2 border-primary bg-primary/5 rounded-2xl p-4 flex items-start gap-2.5 transition-all">
+                                <input type="radio" name="qModalidad" value="turnos" checked class="mt-0.5 text-primary focus:ring-primary">
+                                <div>
+                                    <span class="block text-sm font-bold text-slate-800">Turnos individuales</span>
+                                    <span class="block text-[11px] text-slate-500 mt-0.5">Un cliente por horario.</span>
+                                </div>
+                            </label>
+                            <label class="q-mod-card cursor-pointer border-2 border-slate-200 bg-white rounded-2xl p-4 flex items-start gap-2.5 transition-all hover:border-slate-300">
+                                <input type="radio" name="qModalidad" value="clases" class="mt-0.5 text-primary focus:ring-primary">
+                                <div>
+                                    <span class="block text-sm font-bold text-slate-800">Clases con cupos</span>
+                                    <span class="block text-[11px] text-slate-500 mt-0.5">Varios alumnos por clase.</span>
+                                </div>
+                            </label>
+                            <label class="q-mod-card cursor-pointer border-2 border-slate-200 bg-white rounded-2xl p-4 flex items-start gap-2.5 transition-all hover:border-slate-300">
+                                <input type="radio" name="qModalidad" value="ambos" class="mt-0.5 text-primary focus:ring-primary">
+                                <div>
+                                    <span class="block text-sm font-bold text-slate-800">Turnos y clases</span>
+                                    <span class="block text-[11px] text-slate-500 mt-0.5">Usás ambas modalidades.</span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="sm:max-w-sm">
+                        <label for="qWhatsapp" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">WhatsApp del negocio <span class="text-slate-400 font-medium normal-case">(opcional)</span></label>
+                        <input type="tel" id="qWhatsapp" placeholder="Ej: 5491123456789" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:bg-white focus:border-primary">
+                    </div>
+                </div>
+
+                <!-- PASO 2: Horarios y Calendario -->
+                <div id="qStep2" class="hidden space-y-6">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-3">¿Qué días atendés? *</label>
+                        <div class="flex flex-wrap gap-2" id="qDaysContainer">
+                            <button type="button" data-day="1" class="q-day-btn px-4 py-2.5 rounded-xl border text-xs font-bold bg-primary text-white border-primary cursor-pointer transition-all">Lun</button>
+                            <button type="button" data-day="2" class="q-day-btn px-4 py-2.5 rounded-xl border text-xs font-bold bg-primary text-white border-primary cursor-pointer transition-all">Mar</button>
+                            <button type="button" data-day="3" class="q-day-btn px-4 py-2.5 rounded-xl border text-xs font-bold bg-primary text-white border-primary cursor-pointer transition-all">Mié</button>
+                            <button type="button" data-day="4" class="q-day-btn px-4 py-2.5 rounded-xl border text-xs font-bold bg-primary text-white border-primary cursor-pointer transition-all">Jue</button>
+                            <button type="button" data-day="5" class="q-day-btn px-4 py-2.5 rounded-xl border text-xs font-bold bg-primary text-white border-primary cursor-pointer transition-all">Vie</button>
+                            <button type="button" data-day="6" class="q-day-btn px-4 py-2.5 rounded-xl border text-xs font-bold bg-primary text-white border-primary cursor-pointer transition-all">Sáb</button>
+                            <button type="button" data-day="0" class="q-day-btn px-4 py-2.5 rounded-xl border text-xs font-bold bg-white text-slate-600 border-slate-200 cursor-pointer transition-all">Dom</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                        <div>
+                            <label for="qHoraApertura" class="block text-[11px] font-bold text-slate-600 uppercase mb-1.5">Apertura *</label>
+                            <input type="time" id="qHoraApertura" value="09:00" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold outline-none focus:bg-white focus:border-primary">
+                        </div>
+                        <div>
+                            <label for="qHoraCierre" class="block text-[11px] font-bold text-slate-600 uppercase mb-1.5">Cierre *</label>
+                            <input type="time" id="qHoraCierre" value="18:00" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold outline-none focus:bg-white focus:border-primary">
+                        </div>
+                        <div>
+                            <label for="qDescansoInicio" class="block text-[11px] font-bold text-slate-600 uppercase mb-1.5">Descanso desde</label>
+                            <input type="time" id="qDescansoInicio" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold outline-none focus:bg-white focus:border-primary">
+                        </div>
+                        <div>
+                            <label for="qDescansoFin" class="block text-[11px] font-bold text-slate-600 uppercase mb-1.5">Descanso hasta</label>
+                            <input type="time" id="qDescansoFin" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold outline-none focus:bg-white focus:border-primary">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-3">Vista preferida del calendario</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <label class="q-cal-card cursor-pointer border-2 border-primary bg-primary/5 rounded-2xl p-4 flex items-center gap-3 transition-all">
+                                <input type="radio" name="qTipoCalendario" value="clasico" checked class="text-primary focus:ring-primary">
+                                <div>
+                                    <span class="block text-sm font-bold text-slate-800">Calendario Mensual</span>
+                                    <span class="block text-[11px] text-slate-500">Ideal para ver todo el mes de un vistazo.</span>
+                                </div>
+                            </label>
+                            <label class="q-cal-card cursor-pointer border-2 border-slate-200 bg-white rounded-2xl p-4 flex items-center gap-3 transition-all hover:border-slate-300">
+                                <input type="radio" name="qTipoCalendario" value="semanal" class="text-primary focus:ring-primary">
+                                <div>
+                                    <span class="block text-sm font-bold text-slate-800">Calendario Semanal</span>
+                                    <span class="block text-[11px] text-slate-500">Vista rápida semana a semana.</span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PASO 3: Servicios -->
+                <div id="qStep3" class="hidden space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <p class="text-sm font-bold text-slate-800">Cargá tus primeros servicios</p>
+                            <p class="text-xs text-slate-500">La duración elegida se mostrará siempre en tu calendario, agenda y web pública.</p>
+                        </div>
+                        <button type="button" onclick="window.addQuestionnaireServiceRow()" class="px-3.5 py-2 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors">
+                            <span class="material-symbols-outlined text-[16px]">add</span> Agregar servicio
+                        </button>
+                    </div>
+                    <div id="qServicesContainer" class="space-y-3"></div>
+                </div>
+
+                <!-- PASO 4: Profesionales (solo si plan > 1) -->
+                <div id="qStep4" class="hidden space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <p class="text-sm font-bold text-slate-800 flex items-center gap-2 flex-wrap">
+                                <span>Agregá a tu equipo de profesionales</span>
+                                <span id="qProfSlotsBadge" class="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200"></span>
+                            </p>
+                            <p class="text-xs text-slate-500 mt-0.5">Opcional: podés darlos de alta ahora o más adelante desde el módulo Equipo.</p>
+                        </div>
+                        <button type="button" onclick="window.addQuestionnaireProfRow()" class="px-3.5 py-2 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors">
+                            <span class="material-symbols-outlined text-[16px]">person_add</span> Agregar profesional
+                        </button>
+                    </div>
+                    <div id="qProfsContainer" class="space-y-3"></div>
+                </div>
+
+                <!-- Error inline -->
+                <div id="qErrorMsg" class="hidden mt-5 px-4 py-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2">
+                    <span class="material-symbols-outlined text-[18px] shrink-0">error</span>
+                    <span id="qErrorText"></span>
+                </div>
+
+                <!-- Navegación -->
+                <div class="mt-7 pt-5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                    <button type="button" id="qBtnPrev" onclick="window.questionnairePrevStep()" class="hidden px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors">
+                        <span class="material-symbols-outlined text-[16px]">arrow_back</span> Anterior
+                    </button>
+                    <div class="flex items-center gap-2 ml-auto">
+                        <button type="button" id="qBtnNext" onclick="window.questionnaireNextStep()" class="px-5 py-2.5 rounded-xl bg-primary hover:bg-[#b50e3e] text-white text-xs sm:text-sm font-extrabold flex items-center gap-1.5 shadow-sm shadow-primary/20 cursor-pointer transition-all">
+                            <span>Siguiente</span>
+                            <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+                        </button>
+                        <button type="button" id="qBtnSubmit" onclick="window.submitSetupQuestionnaire()" class="hidden px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold flex items-center gap-1.5 shadow-sm shadow-emerald-600/20 cursor-pointer transition-all">
+                            <span class="material-symbols-outlined text-[18px]">check_circle</span>
+                            <span id="qBtnSubmitText">Guardar y activar mi página</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer simple -->
+    <footer class="py-6 text-center text-xs text-slate-400">
+        <a href="terminos.html" class="hover:text-slate-600 underline underline-offset-4">Términos y Condiciones</a>
+        <span class="mx-2">·</span>
+        <span>© 2026 Agendatina</span>
+    </footer>
+
+    <script>
+        (function () {
+            const qState = {
+                step: 1,
+                totalSteps: 3,
+                rubro: '',
+                modalidad: 'turnos',
+                days: new Set(['1', '2', '3', '4', '5', '6']),
+                canAddProfs: false,
+                maxProfSlots: 0,
+                isPremium: false,
+                business: {}
+            };
+
+            function showQError(msg) {
+                const box = document.getElementById('qErrorMsg');
+                const txt = document.getElementById('qErrorText');
+                if (!box || !txt) return;
+                if (!msg) {
+                    box.classList.add('hidden');
+                    txt.textContent = '';
+                } else {
+                    txt.textContent = msg;
+                    box.classList.remove('hidden');
+                }
+            }
+
+            function updateQModalidadUI() {
+                const mod = qState.modalidad;
+                document.querySelectorAll('.q-mod-card').forEach(card => {
+                    const radio = card.querySelector('input[type="radio"]');
+                    const active = radio && radio.value === mod;
+                    if (radio) radio.checked = active;
+                    card.classList.toggle('border-primary', active);
+                    card.classList.toggle('bg-primary/5', active);
+                    card.classList.toggle('border-slate-200', !active);
+                    card.classList.toggle('bg-white', !active);
+                });
+                document.querySelectorAll('.q-svc-cupo-wrap').forEach(w => {
+                    w.classList.toggle('hidden', mod === 'turnos');
+                });
+                document.querySelectorAll('.q-svc-tipo-wrap').forEach(w => {
+                    w.classList.toggle('hidden', mod !== 'ambos');
+                });
+            }
+
+            function updateQCalUI() {
+                const checked = document.querySelector('input[name="qTipoCalendario"]:checked');
+                const val = checked ? checked.value : 'clasico';
+                document.querySelectorAll('.q-cal-card').forEach(card => {
+                    const radio = card.querySelector('input[type="radio"]');
+                    const active = radio && radio.value === val;
+                    card.classList.toggle('border-primary', active);
+                    card.classList.toggle('bg-primary/5', active);
+                    card.classList.toggle('border-slate-200', !active);
+                    card.classList.toggle('bg-white', !active);
+                });
+            }
+
+            function renderQStep() {
+                showQError('');
+                const { step, totalSteps } = qState;
+                for (let i = 1; i <= 4; i++) {
+                    const el = document.getElementById('qStep' + i);
+                    if (el) el.classList.toggle('hidden', i !== step);
+                }
+
+                const badge = document.getElementById('qStepBadge');
+                if (badge) badge.textContent = `Paso ${step} de ${totalSteps}`;
+                const bar = document.getElementById('qProgressBar');
+                if (bar) bar.style.width = `${Math.round((step / totalSteps) * 100)}%`;
+
+                document.querySelectorAll('#qStepIndicators [data-qind]').forEach(ind => {
+                    const num = parseInt(ind.getAttribute('data-qind'), 10);
+                    if (num === 4 && !qState.canAddProfs) {
+                        ind.classList.add('hidden');
+                        ind.classList.remove('flex');
+                        return;
+                    }
+                    if (num === 4 && qState.canAddProfs) {
+                        ind.classList.remove('hidden');
+                        ind.classList.add('flex');
+                    }
+                    if (num === step) {
+                        ind.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary text-white whitespace-nowrap';
+                    } else if (num < step) {
+                        ind.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-700 whitespace-nowrap';
+                    } else {
+                        ind.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 text-slate-500 whitespace-nowrap';
+                    }
+                });
+
+                document.getElementById('qBtnPrev')?.classList.toggle('hidden', step === 1);
+                document.getElementById('qBtnNext')?.classList.toggle('hidden', step >= totalSteps);
+                document.getElementById('qBtnSubmit')?.classList.toggle('hidden', step < totalSteps);
+            }
+
+            window.addQuestionnaireServiceRow = function () {
+                const container = document.getElementById('qServicesContainer');
+                if (!container) return;
+                const row = document.createElement('div');
+                row.className = 'q-svc-row grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end bg-slate-50 border border-slate-200 rounded-2xl p-3.5';
+                const hideTipo = qState.modalidad !== 'ambos' ? 'hidden' : '';
+                const hideCupo = qState.modalidad === 'turnos' ? 'hidden' : '';
+                row.innerHTML = `
+                    <div class="sm:col-span-5">
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Nombre del servicio *</label>
+                        <input type="text" class="q-svc-nombre w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-semibold outline-none focus:border-primary" placeholder="Ej: Corte de cabello, Limpieza facial...">
+                    </div>
+                    <div class="sm:col-span-3">
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Duración *</label>
+                        <select class="q-svc-duracion w-full bg-white border border-slate-200 rounded-xl px-2.5 py-2.5 text-xs font-semibold outline-none focus:border-primary">
+                            <option value="15">15 min</option>
+                            <option value="30">30 min</option>
+                            <option value="45">45 min</option>
+                            <option value="60" selected>1 hora (60 min)</option>
+                            <option value="75">1 h 15 min</option>
+                            <option value="90">1 h 30 min</option>
+                            <option value="120">2 horas</option>
+                            <option value="150">2 h 30 min</option>
+                            <option value="180">3 horas</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-3">
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Precio ($)</label>
+                        <input type="number" min="0" step="100" class="q-svc-precio w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-semibold outline-none focus:border-primary" placeholder="Ej: 12000">
+                    </div>
+                    <div class="sm:col-span-1 flex justify-end">
+                        <button type="button" onclick="if(document.querySelectorAll('.q-svc-row').length>1){this.closest('.q-svc-row').remove();}" class="w-9 h-9 rounded-xl bg-white hover:bg-rose-50 text-slate-400 hover:text-rose-600 border border-slate-200 flex items-center justify-center cursor-pointer transition-colors" title="Quitar servicio">
+                            <span class="material-symbols-outlined text-[18px]">delete</span>
+                        </button>
+                    </div>
+                    <div class="q-svc-tipo-wrap ${hideTipo} sm:col-span-6">
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Modalidad</label>
+                        <select onchange="const cw=this.closest('.q-svc-row').querySelector('.q-svc-cupo-wrap'); if(cw) cw.classList.toggle('hidden', this.value!=='alumnos');" class="q-svc-tipo w-full bg-white border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-semibold outline-none focus:border-primary">
+                            <option value="calendario">Turno individual</option>
+                            <option value="alumnos">Clase grupal con cupos</option>
+                        </select>
+                    </div>
+                    <div class="q-svc-cupo-wrap ${hideCupo} sm:col-span-6">
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Cupos por clase</label>
+                        <input type="number" min="2" max="200" value="10" class="q-svc-cupo w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold outline-none focus:border-primary">
+                    </div>
+                `;
+                container.appendChild(row);
+            };
+
+            window.addQuestionnaireProfRow = function () {
+                const container = document.getElementById('qProfsContainer');
+                if (!container) return;
+                const currentRows = container.querySelectorAll('.q-prof-row').length;
+                if (!qState.isPremium && currentRows >= qState.maxProfSlots) {
+                    showQError(`Tu plan permite agregar hasta ${qState.maxProfSlots} profesional(es) adicional(es).`);
+                    return;
+                }
+                showQError('');
+                const row = document.createElement('div');
+                row.className = 'q-prof-row grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end bg-slate-50 border border-slate-200 rounded-2xl p-3.5';
+                row.innerHTML = `
+                    <div class="sm:col-span-4">
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Nombre completo *</label>
+                        <input type="text" class="q-prof-nombre w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-semibold outline-none focus:border-primary" placeholder="Ej: Camila Pérez">
+                    </div>
+                    <div class="sm:col-span-4">
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Correo electrónico *</label>
+                        <input type="email" class="q-prof-email w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-semibold outline-none focus:border-primary" placeholder="camila@email.com">
+                    </div>
+                    <div class="sm:col-span-3">
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Contraseña inicial</label>
+                        <input type="password" class="q-prof-pass w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-semibold outline-none focus:border-primary" placeholder="Opcional (mín. 6)">
+                    </div>
+                    <div class="sm:col-span-1 flex justify-end">
+                        <button type="button" onclick="this.closest('.q-prof-row').remove();" class="w-9 h-9 rounded-xl bg-white hover:bg-rose-50 text-slate-400 hover:text-rose-600 border border-slate-200 flex items-center justify-center cursor-pointer transition-colors" title="Quitar profesional">
+                            <span class="material-symbols-outlined text-[18px]">delete</span>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(row);
+            };
+
+            function validateQStep(step) {
+                if (step === 1) {
+                    if (!qState.rubro) {
+                        showQError('Elegí el tipo de negocio para continuar.');
+                        return false;
+                    }
+                    if (qState.rubro === 'Otro' && !(document.getElementById('qRubroOtro')?.value || '').trim()) {
+                        showQError('Escribí de qué rubro es tu negocio.');
+                        return false;
+                    }
+                } else if (step === 2) {
+                    if (qState.days.size === 0) {
+                        showQError('Seleccioná al menos un día de atención.');
+                        return false;
+                    }
+                    const ap = document.getElementById('qHoraApertura')?.value || '';
+                    const ci = document.getElementById('qHoraCierre')?.value || '';
+                    if (!ap || !ci || ci <= ap) {
+                        showQError('La hora de cierre debe ser posterior a la hora de apertura.');
+                        return false;
+                    }
+                    const di = document.getElementById('qDescansoInicio')?.value || '';
+                    const df = document.getElementById('qDescansoFin')?.value || '';
+                    if ((di && !df) || (!di && df) || (di && df && df <= di)) {
+                        showQError('Revisá el horario de descanso (completá ambos y que el fin sea posterior al inicio).');
+                        return false;
+                    }
+                } else if (step === 3) {
+                    const rows = Array.from(document.querySelectorAll('.q-svc-row'));
+                    const valid = rows.filter(r => (r.querySelector('.q-svc-nombre')?.value || '').trim() !== '' && parseInt(r.querySelector('.q-svc-duracion')?.value || 0, 10) > 0);
+                    if (valid.length === 0) {
+                        showQError('Cargá al menos un servicio con nombre y duración para activar tu calendario.');
+                        return false;
+                    }
+                }
+                showQError('');
+                return true;
+            }
+
+            window.questionnaireNextStep = function () {
+                if (!validateQStep(qState.step)) return;
+                if (qState.step < qState.totalSteps) {
+                    qState.step++;
+                    renderQStep();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+            };
+
+            window.questionnairePrevStep = function () {
+                if (qState.step > 1) {
+                    qState.step--;
+                    renderQStep();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+            };
+
+            window.submitSetupQuestionnaire = async function () {
+                for (let i = 1; i <= 3; i++) {
+                    if (!validateQStep(i)) {
+                        qState.step = i;
+                        renderQStep();
+                        return;
+                    }
+                }
+
+                const servicios = Array.from(document.querySelectorAll('.q-svc-row')).map(r => {
+                    const nombre = (r.querySelector('.q-svc-nombre')?.value || '').trim();
+                    const duracion = parseInt(r.querySelector('.q-svc-duracion')?.value || 0, 10);
+                    const precio = parseFloat(r.querySelector('.q-svc-precio')?.value || 0) || 0;
+                    const tipoEl = r.querySelector('.q-svc-tipo');
+                    const tipo_servicio = qState.modalidad === 'clases' ? 'alumnos' : (qState.modalidad === 'turnos' ? 'calendario' : (tipoEl ? tipoEl.value : 'calendario'));
+                    const cupo_maximo = tipo_servicio === 'alumnos' ? (parseInt(r.querySelector('.q-svc-cupo')?.value || 10, 10) || 10) : 1;
+                    return { nombre, duracion, precio, tipo_servicio, cupo_maximo };
+                }).filter(s => s.nombre !== '' && s.duracion > 0);
+
+                const profesionales = [];
+                if (qState.canAddProfs) {
+                    for (const r of Array.from(document.querySelectorAll('.q-prof-row'))) {
+                        const nombre = (r.querySelector('.q-prof-nombre')?.value || '').trim();
+                        const email = (r.querySelector('.q-prof-email')?.value || '').trim();
+                        const password = (r.querySelector('.q-prof-pass')?.value || '').trim();
+                        if (!nombre && !email) continue;
+                        if (!nombre || !email || !email.includes('@')) {
+                            showQError('Completá nombre y correo válido para cada profesional (o quitá la fila vacía).');
+                            return;
+                        }
+                        if (password && password.length < 6) {
+                            showQError(`La contraseña de ${nombre} debe tener al menos 6 caracteres (o dejala vacía).`);
+                            return;
+                        }
+                        profesionales.push({ nombre, email, password });
+                    }
+                }
+
+                const calChecked = document.querySelector('input[name="qTipoCalendario"]:checked');
+                const payload = {
+                    rubro: qState.rubro,
+                    rubro_otro: (document.getElementById('qRubroOtro')?.value || '').trim(),
+                    modalidad: qState.modalidad,
+                    whatsapp: (document.getElementById('qWhatsapp')?.value || '').trim(),
+                    dias_trabajo: Array.from(qState.days).join(','),
+                    hora_apertura: document.getElementById('qHoraApertura')?.value || '09:00',
+                    hora_cierre: document.getElementById('qHoraCierre')?.value || '18:00',
+                    hora_descanso_inicio: document.getElementById('qDescansoInicio')?.value || '',
+                    hora_descanso_fin: document.getElementById('qDescansoFin')?.value || '',
+                    tipo_calendario: calChecked ? calChecked.value : 'clasico',
+                    servicios,
+                    profesionales
+                };
+
+                const btnSubmit = document.getElementById('qBtnSubmit');
+                const btnText = document.getElementById('qBtnSubmitText');
+                if (btnSubmit) btnSubmit.disabled = true;
+                if (btnText) btnText.textContent = 'Guardando configuración...';
+                showQError('');
+
+                try {
+                    const res = await fetch('backend/guardar_cuestionario.php', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) {
+                        showQError(data.error || 'No se pudo guardar la configuración. Intentá de nuevo.');
+                        if (btnSubmit) btnSubmit.disabled = false;
+                        if (btnText) btnText.textContent = 'Guardar y activar mi página';
+                        return;
+                    }
+
+                    document.getElementById('qWizardCard')?.classList.add('hidden');
+                    const successCard = document.getElementById('qSuccessState');
+                    if (successCard) successCard.classList.remove('hidden');
+
+                    const sumParts = [];
+                    if (data.servicios_creados > 0) sumParts.push(`${data.servicios_creados} servicio(s)`);
+                    if (data.profesionales_creados > 0) sumParts.push(`${data.profesionales_creados} profesional(es)`);
+                    const sumEl = document.getElementById('qSuccessSummary');
+                    if (sumEl && sumParts.length > 0) {
+                        sumEl.textContent = `Guardamos tus horarios, tipo de calendario y agregamos ${sumParts.join(' y ')}. Tus clientes ya pueden empezar a reservar.`;
+                    }
+                    const pubLink = document.getElementById('qSuccessPublicLink');
+                    const ruta = qState.business?.ruta || '';
+                    if (pubLink && ruta) {
+                        pubLink.href = '/' + ruta;
+                        pubLink.classList.remove('hidden');
+                    }
+                } catch (err) {
+                    showQError('Error de conexión al guardar. Verificá tu internet e intentá nuevamente.');
+                    if (btnSubmit) btnSubmit.disabled = false;
+                    if (btnText) btnText.textContent = 'Guardar y activar mi página';
+                }
+            };
+
+            function bindEvents() {
+                document.querySelectorAll('.q-rubro-chip').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        qState.rubro = btn.getAttribute('data-rubro') || '';
+                        document.querySelectorAll('.q-rubro-chip').forEach(b => {
+                            const act = b === btn;
+                            b.classList.toggle('border-primary', act);
+                            b.classList.toggle('bg-primary/10', act);
+                            b.classList.toggle('text-primary', act);
+                            b.classList.toggle('border-slate-200', !act);
+                            b.classList.toggle('text-slate-700', !act);
+                        });
+                        document.getElementById('qRubroOtro')?.classList.toggle('hidden', qState.rubro !== 'Otro');
+                        showQError('');
+                    });
+                });
+
+                document.querySelectorAll('input[name="qModalidad"]').forEach(r => {
+                    r.addEventListener('change', () => {
+                        qState.modalidad = r.value;
+                        updateQModalidadUI();
+                    });
+                });
+
+                document.querySelectorAll('.q-day-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const day = btn.getAttribute('data-day');
+                        if (qState.days.has(day)) {
+                            qState.days.delete(day);
+                            btn.className = 'q-day-btn px-4 py-2.5 rounded-xl border text-xs font-bold bg-white text-slate-600 border-slate-200 cursor-pointer transition-all';
+                        } else {
+                            qState.days.add(day);
+                            btn.className = 'q-day-btn px-4 py-2.5 rounded-xl border text-xs font-bold bg-primary text-white border-primary cursor-pointer transition-all';
+                        }
+                    });
+                });
+
+                document.querySelectorAll('input[name="qTipoCalendario"]').forEach(r => {
+                    r.addEventListener('change', updateQCalUI);
+                });
+            }
+
+            async function init() {
+                try {
+                    const [perfilRes, webRes] = await Promise.all([
+                        fetch('backend/perfil.php?t=' + Date.now()),
+                        fetch('backend/guardar_web.php?t=' + Date.now()).catch(() => null)
+                    ]);
+                    const perfil = await perfilRes.json();
+                    if (!perfil || !perfil.success) {
+                        window.location.href = 'login.html';
+                        return;
+                    }
+
+                    const user = perfil.user || {};
+                    const business = perfil.business || {};
+                    const webData = (webRes && webRes.ok) ? (await webRes.json().catch(() => ({}))) : {};
+                    const rol = user.rol_en_local || user.rol || 'admin';
+
+                    if (rol === 'profesional') {
+                        window.location.href = 'dashboard.html';
+                        return;
+                    }
+
+                    const isDemoUser = (user.email && String(user.email).includes('demo')) ||
+                        (business.ruta && String(business.ruta).startsWith('demo')) ||
+                        sessionStorage.getItem('is_demo_user') === 'true';
+
+                    document.getElementById('qLoadingState')?.classList.add('hidden');
+
+                    if (!isDemoUser && parseInt(business.cuestionario_completado || 0, 10) === 1) {
+                        document.getElementById('qAlreadyDoneState')?.classList.remove('hidden');
+                        return;
+                    }
+
+                    qState.business = business;
+                    const planLow = String(business.plan || '').toLowerCase();
+                    const isPremium = planLow.includes('premium') || planLow.includes('completo');
+                    const maxProfs = isPremium ? 99 : Math.max(1, parseInt(business.max_profesionales || 1, 10));
+                    qState.isPremium = isPremium;
+                    qState.canAddProfs = isPremium || maxProfs > 1;
+                    qState.maxProfSlots = isPremium ? 99 : Math.max(0, maxProfs - 1);
+                    qState.totalSteps = qState.canAddProfs ? 4 : 3;
+
+                    const badge = document.getElementById('qProfSlotsBadge');
+                    if (badge) {
+                        badge.textContent = isPremium ? 'Ilimitados (Plan Premium)' : `Hasta ${qState.maxProfSlots} adicional(es)`;
+                    }
+
+                    const cfg = webData.data || webData || {};
+                    if (cfg.whatsapp_contacto) {
+                        const wEl = document.getElementById('qWhatsapp');
+                        if (wEl) wEl.value = cfg.whatsapp_contacto;
+                    }
+                    if (cfg.hora_apertura) {
+                        const hA = document.getElementById('qHoraApertura');
+                        if (hA) hA.value = String(cfg.hora_apertura).substring(0, 5);
+                    }
+                    if (cfg.hora_cierre) {
+                        const hC = document.getElementById('qHoraCierre');
+                        if (hC) hC.value = String(cfg.hora_cierre).substring(0, 5);
+                    }
+                    if (cfg.tipo_calendario) {
+                        const r = document.querySelector(`input[name="qTipoCalendario"][value="${cfg.tipo_calendario === 'semanal' ? 'semanal' : 'clasico'}"]`);
+                        if (r) r.checked = true;
+                    }
+
+                    bindEvents();
+                    window.addQuestionnaireServiceRow();
+                    if (qState.canAddProfs) window.addQuestionnaireProfRow();
+                    updateQModalidadUI();
+                    updateQCalUI();
+                    renderQStep();
+
+                    document.getElementById('qWizardCard')?.classList.remove('hidden');
+                } catch (e) {
+                    document.getElementById('qLoadingState')?.classList.add('hidden');
+                    document.getElementById('qWizardCard')?.classList.remove('hidden');
+                    showQError('No pudimos cargar tus datos actuales. Verificá tu conexión y recargá la página.');
+                }
+            }
+
+            document.addEventListener('DOMContentLoaded', init);
+        })();
+    </script>
+</body>
+</html>

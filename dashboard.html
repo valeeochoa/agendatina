@@ -187,206 +187,22 @@
                 <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[10px] font-bold border border-emerald-200 shrink-0">Próximamente</span>
             </div>
 
-            <!-- Widget de Cuestionario Inicial (reemplaza Primeros Pasos; se oculta al completarse) -->
-            <div id="onboardingWidget" class="hidden mb-8 bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs fade-up fade-up-2">
-                <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-100 bg-gradient-to-r from-[#d11149]/[0.04] to-[#fc8712]/[0.06]">
-                    <div class="flex items-center gap-3 min-w-0">
-                        <div class="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                            <span class="material-symbols-outlined text-[20px]">fact_check</span>
+            <!-- Banner de Configuración Inicial (lleva al módulo cuestionario.html; se oculta al completarse) -->
+            <div id="onboardingWidget" class="hidden mb-7 bg-gradient-to-r from-[#d11149]/[0.06] via-white to-[#fc8712]/[0.08] border border-primary/25 rounded-2xl p-4 sm:p-5 fade-up fade-up-2 shadow-2xs">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex items-start sm:items-center gap-3.5 min-w-0">
+                        <div class="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/15">
+                            <span class="material-symbols-outlined text-[24px]">fact_check</span>
                         </div>
                         <div class="min-w-0">
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <h2 class="text-base font-bold text-slate-800">Configurá tu página en 2 minutos</h2>
-                                <span id="qStepBadge" class="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">Paso 1 de 3</span>
-                            </div>
-                            <p class="text-xs text-slate-500 mt-0.5 truncate">Completá este cuestionario inicial para activar tu calendario y servicios al instante.</p>
+                            <h2 class="text-base font-extrabold text-slate-800 leading-snug">Terminá de completar la configuración inicial</h2>
+                            <p class="text-xs sm:text-sm text-slate-600 mt-0.5 leading-relaxed">Respondé un cuestionario breve de 2 minutos para dejar listos tus horarios, servicios y calendario.</p>
                         </div>
                     </div>
-                    <button type="button" onclick="toggleOnboardingCollapse()" id="btnToggleOnboarding" class="w-8 h-8 rounded-lg bg-white hover:bg-slate-100 text-slate-500 flex items-center justify-center transition-colors border border-slate-200 shrink-0 cursor-pointer" title="Minimizar / Maximizar">
-                        <span class="material-symbols-outlined text-[18px]" id="iconToggleOnboarding">remove</span>
-                    </button>
-                </div>
-
-                <div id="onboardingBody" class="p-5 sm:p-6">
-                    <!-- Barra de progreso -->
-                    <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mb-5">
-                        <div id="qProgressBar" class="h-full bg-gradient-to-r from-[#d11149] to-[#fc8712] rounded-full transition-all duration-300" style="width: 33%;"></div>
-                    </div>
-
-                    <!-- Indicador de pasos -->
-                    <div class="flex items-center gap-2 sm:gap-3 mb-6 overflow-x-auto pb-1 text-xs font-bold" id="qStepIndicators">
-                        <div data-qind="1" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary text-white whitespace-nowrap">
-                            <span>1</span> <span>Tu negocio</span>
-                        </div>
-                        <div data-qind="2" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 text-slate-500 whitespace-nowrap">
-                            <span>2</span> <span>Horarios</span>
-                        </div>
-                        <div data-qind="3" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 text-slate-500 whitespace-nowrap">
-                            <span>3</span> <span>Servicios</span>
-                        </div>
-                        <div data-qind="4" id="qStep4Indicator" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 text-slate-500 whitespace-nowrap">
-                            <span>4</span> <span>Profesionales</span>
-                        </div>
-                    </div>
-
-                    <!-- PASO 1: Tu negocio -->
-                    <div id="qStep1" class="space-y-5">
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2.5">¿Qué tipo de negocio tenés? *</label>
-                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="qRubroChips">
-                                <button type="button" data-rubro="Estética y Belleza" class="q-rubro-chip px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:border-primary/50 hover:bg-primary/5 transition-all text-left flex items-center gap-2 cursor-pointer"><span class="material-symbols-outlined text-[16px] text-primary">spa</span>Estética</button>
-                                <button type="button" data-rubro="Peluquería / Barbería" class="q-rubro-chip px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:border-primary/50 hover:bg-primary/5 transition-all text-left flex items-center gap-2 cursor-pointer"><span class="material-symbols-outlined text-[16px] text-primary">content_cut</span>Peluquería</button>
-                                <button type="button" data-rubro="Uñas / Pestañas" class="q-rubro-chip px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:border-primary/50 hover:bg-primary/5 transition-all text-left flex items-center gap-2 cursor-pointer"><span class="material-symbols-outlined text-[16px] text-primary">auto_awesome</span>Uñas / Cejas</button>
-                                <button type="button" data-rubro="Gimnasio / Pilates / Clases" class="q-rubro-chip px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:border-primary/50 hover:bg-primary/5 transition-all text-left flex items-center gap-2 cursor-pointer"><span class="material-symbols-outlined text-[16px] text-primary">fitness_center</span>Gimnasio / Clases</button>
-                                <button type="button" data-rubro="Salud / Consultorio" class="q-rubro-chip px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:border-primary/50 hover:bg-primary/5 transition-all text-left flex items-center gap-2 cursor-pointer"><span class="material-symbols-outlined text-[16px] text-primary">medical_services</span>Salud / Consultorio</button>
-                                <button type="button" data-rubro="Masajes / Spa" class="q-rubro-chip px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:border-primary/50 hover:bg-primary/5 transition-all text-left flex items-center gap-2 cursor-pointer"><span class="material-symbols-outlined text-[16px] text-primary">self_improvement</span>Masajes / Spa</button>
-                                <button type="button" data-rubro="Psicología / Terapia" class="q-rubro-chip px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:border-primary/50 hover:bg-primary/5 transition-all text-left flex items-center gap-2 cursor-pointer"><span class="material-symbols-outlined text-[16px] text-primary">psychology</span>Psicología</button>
-                                <button type="button" data-rubro="Otro" class="q-rubro-chip px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:border-primary/50 hover:bg-primary/5 transition-all text-left flex items-center gap-2 cursor-pointer"><span class="material-symbols-outlined text-[16px] text-primary">storefront</span>Otro</button>
-                            </div>
-                            <input type="text" id="qRubroOtro" placeholder="Contanos de qué es tu negocio..." class="hidden mt-2.5 w-full sm:max-w-sm bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:bg-white focus:border-primary">
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2.5">¿Cómo organizás tu atención? *</label>
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5" id="qModalidadGroup">
-                                <label class="q-mod-card cursor-pointer border-2 border-primary bg-primary/5 rounded-xl p-3.5 flex items-start gap-2.5 transition-all">
-                                    <input type="radio" name="qModalidad" value="turnos" checked class="mt-0.5 text-primary focus:ring-primary">
-                                    <div>
-                                        <span class="block text-sm font-bold text-slate-800">Turnos individuales</span>
-                                        <span class="block text-[11px] text-slate-500">Un cliente por horario.</span>
-                                    </div>
-                                </label>
-                                <label class="q-mod-card cursor-pointer border-2 border-slate-200 bg-white rounded-xl p-3.5 flex items-start gap-2.5 transition-all hover:border-slate-300">
-                                    <input type="radio" name="qModalidad" value="clases" class="mt-0.5 text-primary focus:ring-primary">
-                                    <div>
-                                        <span class="block text-sm font-bold text-slate-800">Clases con cupos</span>
-                                        <span class="block text-[11px] text-slate-500">Varios alumnos por clase.</span>
-                                    </div>
-                                </label>
-                                <label class="q-mod-card cursor-pointer border-2 border-slate-200 bg-white rounded-xl p-3.5 flex items-start gap-2.5 transition-all hover:border-slate-300">
-                                    <input type="radio" name="qModalidad" value="ambos" class="mt-0.5 text-primary focus:ring-primary">
-                                    <div>
-                                        <span class="block text-sm font-bold text-slate-800">Turnos y clases</span>
-                                        <span class="block text-[11px] text-slate-500">Usás ambas modalidades.</span>
-                                    </div>
-                                </label>
-                            </div>
-                        </div>
-
-                        <div class="sm:max-w-sm">
-                            <label for="qWhatsapp" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">WhatsApp del negocio <span class="text-slate-400 font-medium normal-case">(opcional)</span></label>
-                            <input type="tel" id="qWhatsapp" placeholder="Ej: 5491123456789" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:bg-white focus:border-primary">
-                        </div>
-                    </div>
-
-                    <!-- PASO 2: Horarios y Calendario -->
-                    <div id="qStep2" class="hidden space-y-5">
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2.5">¿Qué días atendés? *</label>
-                            <div class="flex flex-wrap gap-2" id="qDaysContainer">
-                                <button type="button" data-day="1" class="q-day-btn px-3.5 py-2 rounded-xl border text-xs font-bold bg-primary text-white border-primary cursor-pointer transition-all">Lun</button>
-                                <button type="button" data-day="2" class="q-day-btn px-3.5 py-2 rounded-xl border text-xs font-bold bg-primary text-white border-primary cursor-pointer transition-all">Mar</button>
-                                <button type="button" data-day="3" class="q-day-btn px-3.5 py-2 rounded-xl border text-xs font-bold bg-primary text-white border-primary cursor-pointer transition-all">Mié</button>
-                                <button type="button" data-day="4" class="q-day-btn px-3.5 py-2 rounded-xl border text-xs font-bold bg-primary text-white border-primary cursor-pointer transition-all">Jue</button>
-                                <button type="button" data-day="5" class="q-day-btn px-3.5 py-2 rounded-xl border text-xs font-bold bg-primary text-white border-primary cursor-pointer transition-all">Vie</button>
-                                <button type="button" data-day="6" class="q-day-btn px-3.5 py-2 rounded-xl border text-xs font-bold bg-primary text-white border-primary cursor-pointer transition-all">Sáb</button>
-                                <button type="button" data-day="0" class="q-day-btn px-3.5 py-2 rounded-xl border text-xs font-bold bg-white text-slate-600 border-slate-200 cursor-pointer transition-all">Dom</button>
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                            <div>
-                                <label for="qHoraApertura" class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Apertura *</label>
-                                <input type="time" id="qHoraApertura" value="09:00" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold outline-none focus:bg-white focus:border-primary">
-                            </div>
-                            <div>
-                                <label for="qHoraCierre" class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Cierre *</label>
-                                <input type="time" id="qHoraCierre" value="18:00" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold outline-none focus:bg-white focus:border-primary">
-                            </div>
-                            <div>
-                                <label for="qDescansoInicio" class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Descanso desde</label>
-                                <input type="time" id="qDescansoInicio" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold outline-none focus:bg-white focus:border-primary">
-                            </div>
-                            <div>
-                                <label for="qDescansoFin" class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Descanso hasta</label>
-                                <input type="time" id="qDescansoFin" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold outline-none focus:bg-white focus:border-primary">
-                            </div>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2.5">Vista preferida del calendario</label>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                <label class="q-cal-card cursor-pointer border-2 border-primary bg-primary/5 rounded-xl p-3.5 flex items-center gap-3 transition-all">
-                                    <input type="radio" name="qTipoCalendario" value="clasico" checked class="text-primary focus:ring-primary">
-                                    <div>
-                                        <span class="block text-sm font-bold text-slate-800">Calendario Mensual</span>
-                                        <span class="block text-[11px] text-slate-500">Ideal para ver todo el mes de un vistazo.</span>
-                                    </div>
-                                </label>
-                                <label class="q-cal-card cursor-pointer border-2 border-slate-200 bg-white rounded-xl p-3.5 flex items-center gap-3 transition-all hover:border-slate-300">
-                                    <input type="radio" name="qTipoCalendario" value="semanal" class="text-primary focus:ring-primary">
-                                    <div>
-                                        <span class="block text-sm font-bold text-slate-800">Calendario Semanal</span>
-                                        <span class="block text-[11px] text-slate-500">Vista rápida semana a semana.</span>
-                                    </div>
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- PASO 3: Servicios -->
-                    <div id="qStep3" class="hidden space-y-4">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div>
-                                <p class="text-sm font-bold text-slate-800">Cargá tus primeros servicios</p>
-                                <p class="text-xs text-slate-500">Siempre se mostrará la duración elegida en tu calendario, agenda y web pública.</p>
-                            </div>
-                            <button type="button" onclick="window.addQuestionnaireServiceRow()" class="px-3 py-1.5 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors">
-                                <span class="material-symbols-outlined text-[16px]">add</span> Agregar servicio
-                            </button>
-                        </div>
-                        <div id="qServicesContainer" class="space-y-3"></div>
-                    </div>
-
-                    <!-- PASO 4: Profesionales (solo si plan > 1) -->
-                    <div id="qStep4" class="hidden space-y-4">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div>
-                                <p class="text-sm font-bold text-slate-800 flex items-center gap-2">
-                                    Agregá a tu equipo de profesionales
-                                    <span id="qProfSlotsBadge" class="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200"></span>
-                                </p>
-                                <p class="text-xs text-slate-500">Opcional: podés darlos de alta ahora o más adelante desde el módulo Equipo.</p>
-                            </div>
-                            <button type="button" onclick="window.addQuestionnaireProfRow()" class="px-3 py-1.5 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors">
-                                <span class="material-symbols-outlined text-[16px]">person_add</span> Agregar profesional
-                            </button>
-                        </div>
-                        <div id="qProfsContainer" class="space-y-3"></div>
-                    </div>
-
-                    <!-- Mensaje de error inline (sin alert()) -->
-                    <div id="qErrorMsg" class="hidden mt-4 px-4 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2">
-                        <span class="material-symbols-outlined text-[16px] shrink-0">error</span>
-                        <span id="qErrorText"></span>
-                    </div>
-
-                    <!-- Botones de navegación -->
-                    <div class="mt-6 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-                        <button type="button" id="qBtnPrev" onclick="window.questionnairePrevStep()" class="hidden px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors">
-                            <span class="material-symbols-outlined text-[16px]">arrow_back</span> Anterior
-                        </button>
-                        <div class="flex items-center gap-2 ml-auto">
-                            <button type="button" id="qBtnNext" onclick="window.questionnaireNextStep()" class="px-5 py-2.5 rounded-xl bg-primary hover:bg-[#b50e3e] text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm shadow-primary/20 cursor-pointer transition-all">
-                                <span>Siguiente</span>
-                                <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
-                            </button>
-                            <button type="button" id="qBtnSubmit" onclick="window.submitSetupQuestionnaire()" class="hidden px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm shadow-emerald-600/20 cursor-pointer transition-all">
-                                <span class="material-symbols-outlined text-[16px]">check_circle</span>
-                                <span id="qBtnSubmitText">Guardar y activar mi página</span>
-                            </button>
-                        </div>
-                    </div>
+                    <a href="cuestionario.html" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-primary hover:bg-[#b50e3e] text-white text-xs sm:text-sm font-extrabold shadow-sm shadow-primary/20 transition-all hover:scale-[1.01] active:scale-95 shrink-0">
+                        <span>Completar cuestionario</span>
+                        <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+                    </a>
                 </div>
             </div>
 
