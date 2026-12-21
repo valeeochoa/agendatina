@@ -110,6 +110,7 @@ try {
         $sql = "SELECT t.id, t.id_servicio, t.cliente_nombre, t.nombre, t.apellido, t.cliente_celular, t.celular, t.fecha, t.hora, t.servicio, t.profesional, t.estado, t.asistio, t.no_asistio, t.notas, t.fecha_eliminado, t.metodo_pago, t.precio, t.created_at,
                        GREATEST(0, 3600 - TIMESTAMPDIFF(SECOND, COALESCE(t.created_at, NOW()), NOW())) AS segundos_restantes_sena,
                        COALESCE(s.cupo_maximo, s.capacidad, 1) AS cupo_maximo,
+                       COALESCE(s.duracion_minutos, 30) AS duracion_minutos,
                        COALESCE(s.tipo_servicio, 'calendario') AS tipo_servicio,
                        COALESCE(s.icono, '') AS servicio_icono,
                        s.imagen1 AS servicio_imagen
@@ -129,6 +130,7 @@ try {
         $sql = "SELECT t.id, t.id_servicio, t.cliente_nombre, t.nombre, t.apellido, t.cliente_celular, t.celular, t.fecha, t.hora, t.servicio, t.profesional, t.estado, t.asistio, t.no_asistio, t.notas, t.fecha_eliminado, t.metodo_pago, t.precio, t.created_at,
                        GREATEST(0, 3600 - TIMESTAMPDIFF(SECOND, COALESCE(t.created_at, NOW()), NOW())) AS segundos_restantes_sena,
                        COALESCE(s.cupo_maximo, s.capacidad, 1) AS cupo_maximo,
+                       COALESCE(s.duracion_minutos, 30) AS duracion_minutos,
                        COALESCE(s.tipo_servicio, 'calendario') AS tipo_servicio,
                        COALESCE(s.icono, '') AS servicio_icono,
                        s.imagen1 AS servicio_imagen

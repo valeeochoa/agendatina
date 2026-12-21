@@ -681,7 +681,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (h > 0 && m > 0) return `${h} h ${m} min`;
                 if (h > 0) return h === 1 ? '1 hora' : `${h} horas`;
                 return `${m} min`;
-            })(service.duracion);
+            })(service.duracion || service.duracion_minutos || 30);
 
                 const isAlumnosSvc = (service.tipo_servicio === 'alumnos' || (!service.tipo_servicio && (parseInt(service.cupo_maximo) > 1 || parseInt(service.capacidad) > 1)));
                 const cuposCount = parseInt(service.cupo_maximo || service.capacidad || 1);
@@ -961,7 +961,7 @@ window.openWebModalService = function(id) {
         if (h > 0 && m > 0) return `${h} h ${m} min`;
         if (h > 0) return h === 1 ? '1 hora' : `${h} horas`;
         return `${m} min`;
-    })(service.duracion);
+    })(service.duracion || service.duracion_minutos || 30);
     const profModalName = (service.profesional && service.profesional !== 'Cualquiera (Sin preferencia)' && service.profesional !== 'Cualquiera' && !String(service.profesional).toLowerCase().includes('agendatina'))
         ? service.profesional.trim()
         : '';

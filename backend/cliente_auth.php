@@ -808,7 +808,8 @@ try {
             $stmt = $pdo->prepare("
                 SELECT t.id, t.id_negocio, t.id_servicio, COALESCE(n.nombre_fantasia, 'Establecimiento') AS negocio, COALESCE(n.ruta, '') AS negocio_ruta, 
                        t.servicio, t.profesional, t.fecha, t.hora, t.estado,
-                       COALESCE(s.icono, '') AS icono, s.imagen1 AS servicio_imagen
+                       COALESCE(s.icono, '') AS icono, s.imagen1 AS servicio_imagen,
+                       COALESCE(s.duracion_minutos, 30) AS duracion_minutos
                 FROM turnos t
                 LEFT JOIN negocios n ON t.id_negocio = n.id
                 LEFT JOIN servicios s ON t.id_servicio = s.id

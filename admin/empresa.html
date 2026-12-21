@@ -217,6 +217,10 @@
                 <button id="tabBtnNotas" onclick="switchTab('notas')" class="px-5 py-3 font-bold text-sm text-slate-400 hover:text-slate-700 transition-all flex items-center gap-2">
                     <span class="material-symbols-outlined text-[20px]">notes</span> Notas Internas
                 </button>
+                <button id="tabBtnCuestionario" onclick="switchTab('cuestionario')" class="px-5 py-3 font-bold text-sm text-slate-400 hover:text-slate-700 transition-all flex items-center gap-2">
+                    <span class="material-symbols-outlined text-[20px]">fact_check</span> Cuestionario Inicial
+                    <span id="badgeCuestionarioEstado" class="hidden text-[10px] font-black px-2 py-0.5 rounded-full"></span>
+                </button>
             </div>
 
             <!-- Tab 1: Comprobantes de Pago -->
@@ -448,6 +452,11 @@
                         <span class="material-symbols-outlined text-[18px]">save</span> Guardar Nota Interna
                     </button>
                 </div>
+            </div>
+
+            <!-- Tab 6: Cuestionario Inicial -->
+            <div id="tabCuestionario" class="hidden space-y-5">
+                <div id="cuestionarioEmpresaContent"></div>
             </div>
         </div>
     </div>
@@ -1129,12 +1138,145 @@ function renderEmpresaDetails(client) {
 
     renderEquipo(client);
     renderHistorialEmpresa();
+    renderCuestionarioEmpresa(client);
 
     document.getElementById('notaInternaText').value = client.nota_interna || '';
 }
 
+function renderCuestionarioEmpresa(client) {
+    const container = document.getElementById('cuestionarioEmpresaContent');
+    const badge = document.getElementById('badgeCuestionarioEstado');
+    if (!container) return;
+
+    const completado = parseInt(client.cuestionario_completado || 0, 10) === 1;
+    if (badge) {
+        badge.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-700', 'border-emerald-200', 'bg-slate-100', 'text-slate-600', 'border-slate-200');
+        if (completado) {
+            badge.className = 'text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200';
+            badge.textContent = 'Completado';
+        } else {
+            badge.className = 'text-[10px] font-black px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200';
+            badge.textContent = 'Pendiente';
+        }
+    }
+
+    let q = null;
+    if (client.cuestionario_json) {
+        try {
+            q = typeof client.cuestionario_json === 'string' ? JSON.parse(client.cuestionario_json) : client.cuestionario_json;
+        } catch (e) {
+            q = null;
+        }
+    }
+
+    if (!completado || !q) {
+        container.innerHTML = `
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-8 text-center">
+                <span class="material-symbols-outlined text-4xl text-slate-300 mb-2 block">fact_check</span>
+                <p class="font-bold text-slate-700 text-sm">Este negocio todavía no completó el cuestionario inicial</p>
+                <p class="text-xs text-slate-500 mt-1">${client.rubro ? 'Rubro registrado: ' + escapeHtmlAdmin(client.rubro) : 'Cuando lo complete desde su panel, vas a ver todas sus respuestas acá.'}</p>
+            </div>
+        `;
+        return;
+    }
+
+    const dayNames = { '0': 'Dom', '1': 'Lun', '2': 'Mar', '3': 'Mié', '4': 'Jue', '5': 'Vie', '6': 'Sáb' };
+    const diasText = String(q.dias_trabajo || '')
+        .split(',')
+        .map(d => dayNames[d.trim()] || '')
+        .filter(Boolean)
+        .join(', ') || 'No especificado';
+
+    const modLabels = { turnos: 'Turnos individuales', clases: 'Clases con cupos', ambos: 'Turnos y clases' };
+    const modText = modLabels[q.modalidad] || q.modalidad || 'Turnos individuales';
+    const calText = q.tipo_calendario === 'semanal' ? 'Semanal' : 'Mensual';
+
+    let fechaText = 'Sin fecha';
+    if (client.cuestionario_fecha || q.fecha) {
+        try {
+            const rawF = String(client.cuestionario_fecha || q.fecha).replace(/-/g, '/');
+            fechaText = new Date(rawF).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        } catch (e) {
+            fechaText = String(client.cuestionario_fecha || q.fecha);
+        }
+    }
+
+    const esc = (v) => (typeof escapeHtmlAdmin === 'function' ? escapeHtmlAdmin(String(v ?? '')) : String(v ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])));
+
+    const svcs = Array.isArray(q.servicios_creados) ? q.servicios_creados : [];
+    const svcsHtml = svcs.length > 0
+        ? svcs.map(s => `
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-4 py-2.5">
+                <div class="min-w-0">
+                    <p class="font-bold text-slate-800 text-sm">${esc(s.nombre)}</p>
+                    <p class="text-[11px] text-slate-500">${esc(s.duracion)} min · ${s.tipo_servicio === 'alumnos' ? 'Clase grupal (' + esc(s.cupo_maximo || 1) + ' cupos)' : 'Turno individual'}${s.profesional ? ' · ' + esc(s.profesional) : ''}</p>
+                </div>
+                <span class="font-black text-slate-900 text-sm">$${Number(s.precio || 0).toLocaleString('es-AR')}</span>
+            </div>
+        `).join('')
+        : '<p class="text-xs text-slate-400">No se crearon servicios nuevos durante el cuestionario.</p>';
+
+    const profs = Array.isArray(q.profesionales_creados) ? q.profesionales_creados : [];
+    const profsHtml = profs.length > 0
+        ? profs.map(p => `
+            <div class="flex items-center gap-3 bg-white border border-slate-200 rounded-xl px-4 py-2.5">
+                <div class="w-8 h-8 rounded-full bg-purple-100 text-purple-700 flex items-center justify-center font-black text-xs shrink-0">${esc((p.nombre || 'P').charAt(0).toUpperCase())}</div>
+                <div class="min-w-0">
+                    <p class="font-bold text-slate-800 text-xs truncate">${esc(p.nombre)}</p>
+                    <p class="text-[11px] text-slate-500 truncate">${esc(p.email)}</p>
+                </div>
+            </div>
+        `).join('')
+        : '<p class="text-xs text-slate-400">Sin profesionales agregados desde el cuestionario.</p>';
+
+    container.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                <p class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-1">Rubro / Negocio</p>
+                <p class="font-black text-slate-900 text-sm">${esc(q.rubro || client.rubro || 'No indicado')}</p>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                <p class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-1">Modalidad</p>
+                <p class="font-black text-slate-900 text-sm">${esc(modText)}</p>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                <p class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-1">WhatsApp</p>
+                <p class="font-black text-slate-900 text-sm">${esc(q.whatsapp || 'No informado')}</p>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                <p class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-1">Completado el</p>
+                <p class="font-black text-slate-900 text-sm">${esc(fechaText)}</p>
+            </div>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-2">
+            <h4 class="font-bold text-slate-800 text-sm flex items-center gap-2"><span class="material-symbols-outlined text-[18px] text-[#d11149]">schedule</span> Horarios y Calendario</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs pt-1">
+                <div><span class="text-slate-400 font-bold uppercase text-[10px] block">Días</span><span class="font-bold text-slate-800">${esc(diasText)}</span></div>
+                <div><span class="text-slate-400 font-bold uppercase text-[10px] block">Horario</span><span class="font-bold text-slate-800">${esc(q.hora_apertura || '09:00')} a ${esc(q.hora_cierre || '18:00')}${q.hora_descanso_inicio && q.hora_descanso_fin ? ' (Descanso: ' + esc(q.hora_descanso_inicio) + ' - ' + esc(q.hora_descanso_fin) + ')' : ''}</span></div>
+                <div><span class="text-slate-400 font-bold uppercase text-[10px] block">Vista preferida</span><span class="font-bold text-slate-800">Calendario ${esc(calText)}</span></div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-2.5">
+                <h4 class="font-bold text-slate-800 text-sm flex items-center gap-2"><span class="material-symbols-outlined text-[18px] text-[#fc8712]">spa</span> Servicios creados (${svcs.length})</h4>
+                <div class="space-y-2">${svcsHtml}</div>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-2.5">
+                <h4 class="font-bold text-slate-800 text-sm flex items-center gap-2"><span class="material-symbols-outlined text-[18px] text-purple-600">groups</span> Profesionales agregados (${profs.length})</h4>
+                <div class="space-y-2">${profsHtml}</div>
+            </div>
+        </div>
+    `;
+}
+
+function escapeHtmlAdmin(str) {
+    return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+}
+
 function switchTab(tab) {
-    const tabs = ['comprobantes', 'equipo', 'reportes', 'historial', 'notas'];
+    const tabs = ['comprobantes', 'equipo', 'reportes', 'historial', 'notas', 'cuestionario'];
     tabs.forEach(t => {
         const btn = document.getElementById('tabBtn' + t.charAt(0).toUpperCase() + t.slice(1));
         const panel = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));

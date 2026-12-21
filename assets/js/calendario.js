@@ -2058,6 +2058,9 @@ function renderAdminDayView(dateString) {
                 const safeServ = typeof escapeHtml === 'function' ? escapeHtml(apt.servicio || 'Sin servicio') : (apt.servicio || 'Sin servicio');
                 const safeProf = apt.profesional ? (typeof escapeHtml === 'function' ? escapeHtml(apt.profesional) : apt.profesional) : '';
                 const horaStr = String(apt.hora || '').substring(0, 5);
+                const matchedPendingSvc = Array.isArray(services) ? services.find(s => (apt.id_servicio && s.id == apt.id_servicio) || (s.nombre && s.nombre.trim().toLowerCase() === String(apt.servicio || '').trim().toLowerCase())) : null;
+                const pendingDur = parseInt(apt.duracion_minutos || apt.duracion || matchedPendingSvc?.duracion || matchedPendingSvc?.duracion_minutos || 30, 10) || 30;
+                const pendingDurLabel = typeof formatDuracionText === 'function' ? formatDuracionText(pendingDur) : `${pendingDur} min`;
                 const cel = apt.cliente_celular || apt.celular || '';
 
                 const item = document.createElement('div');
@@ -2068,7 +2071,7 @@ function renderAdminDayView(dateString) {
                         <div class="min-w-0">
                             <div class="flex items-center gap-1.5 flex-wrap">
                                 <span class="inline-flex items-center gap-1 text-xs font-black text-amber-800 dark:text-amber-300 bg-amber-100 dark:bg-amber-900/50 px-2 py-0.5 rounded-lg tabular-nums">
-                                    <span class="material-symbols-outlined text-[13px]">schedule</span>${horaStr} hs
+                                    <span class="material-symbols-outlined text-[13px]">schedule</span>${horaStr} hs · ${pendingDurLabel}
                                 </span>
                                 ${safeProf && safeProf !== 'Cualquiera' ? `<span class="text-[11px] font-bold text-slate-600 dark:text-slate-300 bg-white/80 dark:bg-slate-800 px-2 py-0.5 rounded-lg border border-slate-200/70 dark:border-slate-700">${safeProf}</span>` : ''}
                             </div>
@@ -2220,13 +2223,15 @@ function renderAdminDayView(dateString) {
                         });
                     }
                     
+                    const aptDurMin = parseInt(apt.duracion_minutos || apt.duracion || 0, 10) || (Array.isArray(services) ? (parseInt((services.find(s => s.nombre && s.nombre.trim().toLowerCase() === String(apt.servicio || '').trim().toLowerCase()) || {}).duracion || 30, 10) || 30) : 30);
+                    const aptDurLabel = (apt.estado !== 'bloqueado' && apt.servicio) ? ` · ${typeof formatDuracionText === 'function' ? formatDuracionText(aptDurMin) : aptDurMin + ' min'}` : '';
                     slotDiv.innerHTML = `
                         <div class="flex justify-between items-center w-full">
                             <span class="text-xs font-bold text-slate-700 dark:text-slate-300">${time}</span>
                             <span class="${badgeClass} text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">${badgeText}</span>
                         </div>
                         <div class="text-[11px] text-slate-600 dark:text-slate-400 font-semibold truncate w-full" title="${escapeHtml(clientName)}">${escapeHtml(clientName)}</div>
-                        <div class="text-[9px] opacity-80 truncate w-full">${escapeHtml(apt.servicio || "")}</div>
+                        <div class="text-[9px] opacity-80 truncate w-full">${escapeHtml(apt.servicio || "")}${aptDurLabel}</div>
                     `;
                     slotDiv.onclick = () => {
                         if (typeof window.openEditTurnoModal === 'function') {
@@ -3256,7 +3261,7 @@ function renderCustomServiceDropdown(uniqueServicesList) {
         const priceLabel = p > 0 ? `$${p.toLocaleString('es-AR')}` : 'Gratis';
 
         let metaParts = [];
-        if (dur > 0) metaParts.push(`${dur} min`);
+        if (dur > 0) metaParts.push(typeof formatDuracionText === 'function' ? formatDuracionText(dur) : `${dur} min`);
         metaParts.push(priceLabel);
 
         const btn = document.createElement('button');

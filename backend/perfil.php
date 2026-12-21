@@ -152,9 +152,21 @@ try {
         try { $pdo->query("SELECT motivo_rechazo_pago FROM negocios LIMIT 1"); } 
         catch(Throwable $e) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN motivo_rechazo_pago TEXT DEFAULT NULL"); } catch(Throwable $ex) {} }
 
+        try { $pdo->query("SELECT rubro FROM negocios LIMIT 1"); } 
+        catch(Throwable $e) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN rubro VARCHAR(100) DEFAULT NULL"); } catch(Throwable $ex) {} }
+
+        try { $pdo->query("SELECT cuestionario_completado FROM negocios LIMIT 1"); } 
+        catch(Throwable $e) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN cuestionario_completado TINYINT(1) DEFAULT 0"); } catch(Throwable $ex) {} }
+
+        try { $pdo->query("SELECT cuestionario_json FROM negocios LIMIT 1"); } 
+        catch(Throwable $e) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN cuestionario_json LONGTEXT DEFAULT NULL"); } catch(Throwable $ex) {} }
+
+        try { $pdo->query("SELECT cuestionario_fecha FROM negocios LIMIT 1"); } 
+        catch(Throwable $e) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN cuestionario_fecha DATETIME DEFAULT NULL"); } catch(Throwable $ex) {} }
+
         // Reseteo mensual automático si cambió el mes (YYYY-MM)
         $currentMonthStr = date('Y-m');
-        $stmtN = $pdo->prepare("SELECT id, nombre_fantasia, ruta, plan, max_profesionales, estado_pago, ultimo_pago, fecha_alta, dias_prueba, comprobante, wpp_enviados_mes, mes_wpp_contador, codigo_descuento, descuento_aplicado_pct, precio_pactado, fecha_precio_pactado, aviso_cambio_precio, motivo_rechazo_pago FROM negocios WHERE id = ?");
+        $stmtN = $pdo->prepare("SELECT id, nombre_fantasia, ruta, plan, max_profesionales, estado_pago, ultimo_pago, fecha_alta, dias_prueba, comprobante, wpp_enviados_mes, mes_wpp_contador, codigo_descuento, descuento_aplicado_pct, precio_pactado, fecha_precio_pactado, aviso_cambio_precio, motivo_rechazo_pago, rubro, COALESCE(cuestionario_completado, 0) AS cuestionario_completado, cuestionario_json, cuestionario_fecha FROM negocios WHERE id = ?");
         $stmtN->execute([$id_negocio]);
         $business = $stmtN->fetch(PDO::FETCH_ASSOC);
 

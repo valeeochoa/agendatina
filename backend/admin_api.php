@@ -377,11 +377,16 @@ if ($method === 'GET') {
     try {
         $negocios = [];
         try { $pdo->query("SELECT email_verificado FROM usuarios LIMIT 1"); } catch (Throwable $eEv) { try { $pdo->exec("ALTER TABLE usuarios ADD COLUMN email_verificado TINYINT DEFAULT 0"); } catch (Throwable $eEv2) {} }
+        try { $pdo->query("SELECT rubro FROM negocios LIMIT 1"); } catch (Throwable $eC1) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN rubro VARCHAR(100) DEFAULT NULL"); } catch (Throwable $eC1b) {} }
+        try { $pdo->query("SELECT cuestionario_completado FROM negocios LIMIT 1"); } catch (Throwable $eC2) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN cuestionario_completado TINYINT(1) DEFAULT 0"); } catch (Throwable $eC2b) {} }
+        try { $pdo->query("SELECT cuestionario_json FROM negocios LIMIT 1"); } catch (Throwable $eC3) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN cuestionario_json LONGTEXT DEFAULT NULL"); } catch (Throwable $eC3b) {} }
+        try { $pdo->query("SELECT cuestionario_fecha FROM negocios LIMIT 1"); } catch (Throwable $eC4) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN cuestionario_fecha DATETIME DEFAULT NULL"); } catch (Throwable $eC4b) {} }
 
         try {
             $stmt = $pdo->query("
             SELECT n.id, n.nombre_fantasia, n.ruta, n.plan, n.max_profesionales, n.estado_pago, n.fecha_alta, n.dias_prueba,
                    n.ultimo_pago, n.fecha_subida_comprobante, n.comprobante, n.codigo_descuento, n.descuento_aplicado_pct, n.descuento_por_prof_pct, n.precio_pactado, u.nombre_completo, u.email, COALESCE(u.email_verificado, 0) AS email_verificado, u.id AS id_usuario_admin,
+                   n.rubro, COALESCE(n.cuestionario_completado, 0) AS cuestionario_completado, n.cuestionario_json, n.cuestionario_fecha,
                    COALESCE(cw.tipo_calendario, 'clasico') AS tipo_calendario,
                    an.nota AS nota_interna
             FROM negocios n
@@ -451,6 +456,10 @@ if ($method === 'GET') {
             if (!isset($neg['descuento_por_prof_pct'])) $neg['descuento_por_prof_pct'] = null;
             if (!isset($neg['tipo_calendario'])) $neg['tipo_calendario'] = 'clasico';
             if (!isset($neg['nota_interna'])) $neg['nota_interna'] = null;
+            if (!isset($neg['rubro'])) $neg['rubro'] = null;
+            if (!isset($neg['cuestionario_completado'])) $neg['cuestionario_completado'] = 0;
+            if (!isset($neg['cuestionario_json'])) $neg['cuestionario_json'] = null;
+            if (!isset($neg['cuestionario_fecha'])) $neg['cuestionario_fecha'] = null;
         }
         unset($neg);
     }

@@ -19,6 +19,37 @@ if (!document.getElementById('agenda-animations')) {
     document.head.appendChild(style);
 }
 
+window.formatAgendaDuration = function(minsRaw) {
+    const min = parseInt(minsRaw, 10) || 0;
+    if (min <= 0) return '30 min';
+    const h = Math.floor(min / 60);
+    const m = min % 60;
+    if (h > 0 && m > 0) return `${h} h ${m} min`;
+    if (h > 0) return h === 1 ? '1 hora' : `${h} horas`;
+    return `${m} min`;
+};
+
+window.resolveAgendaTurnoDuration = function(t) {
+    if (t) {
+        const direct = parseInt(t.duracion_minutos || t.duracion || 0, 10);
+        if (direct > 0) return direct;
+    }
+    const lists = [window.servicesList, window.services, window.businessServices];
+    for (const list of lists) {
+        if (Array.isArray(list)) {
+            const match = list.find(s =>
+                (t && t.id_servicio && s.id == t.id_servicio) ||
+                (s.nombre && (t?.servicio || '').trim().toLowerCase() === s.nombre.trim().toLowerCase())
+            );
+            if (match) {
+                const md = parseInt(match.duracion || match.duracion_minutos || 0, 10);
+                if (md > 0) return md;
+            }
+        }
+    }
+    return 30;
+};
+
 window.getAgendaServiceIcon = function(t) {
     if (t && t.servicio_icono && t.servicio_icono.trim() !== '') {
         return t.servicio_icono.trim();
@@ -389,7 +420,7 @@ function renderIosAgendaTimeline(container, dateStr, dayTurnos) {
     const parsed = dayTurnos.map(t => {
         const parts = String(t.hora || '09:00').substring(0, 5).split(':').map(Number);
         const startMins = ((parts[0] || 0) * 60) + (parts[1] || 0);
-        const dur = Math.max(20, parseInt(t.duracion_minutos || t.duracion || 45, 10) || 45);
+        const dur = Math.max(15, window.resolveAgendaTurnoDuration(t));
         return { t, startMins, endMins: startMins + dur, dur };
     }).sort((a, b) => a.startMins - b.startMins || b.dur - a.dur);
 
@@ -502,7 +533,7 @@ function renderIosAgendaTimeline(container, dateStr, dayTurnos) {
                     <div class="flex items-center gap-1.5 min-w-0">
                         <span class="inline-flex items-center gap-1 text-xs font-extrabold whitespace-nowrap shrink-0 tabular-nums" style="color: ${accent};">
                             <span class="material-symbols-outlined text-[14px]">schedule</span>
-                            ${fmtMins(startMins)} – ${fmtMins(endMins)}
+                            ${fmtMins(startMins)} – ${fmtMins(endMins)} <span class="opacity-80 font-bold">(${window.formatAgendaDuration(endMins - startMins)})</span>
                         </span>
                         ${prof ? `<span class="text-[11px] font-bold text-slate-600 bg-white/80 px-2 py-0.5 rounded-full border border-slate-200/70 truncate">${prof}</span>` : ''}
                     </div>
@@ -849,7 +880,7 @@ window.renderAgendaTurnos = function(data, searchTerm = '', profTerm = '') {
                     </div>
                     ${countdownBadge}
                     ${t.metodo_pago ? `<p class="text-sm mb-1 flex items-center gap-2" style="color: #475569;"><span class="material-symbols-outlined text-[18px] text-slate-500">payments</span> <span class="font-medium">${t.metodo_pago}</span></p>` : ''}
-                    <p class="text-sm mb-5 flex items-center gap-2" style="color: #475569;"><span class="material-symbols-outlined text-[18px] text-slate-500">spa</span> <span class="font-medium">${escapeHtml(t.servicio || '')}</span></p>
+                    <p class="text-sm mb-5 flex flex-wrap items-center gap-2" style="color: #475569;"><span class="material-symbols-outlined text-[18px] text-slate-500">spa</span> <span class="font-medium">${escapeHtml(t.servicio || '')}</span> <span class="inline-flex items-center gap-0.5 text-[11px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md"><span class="material-symbols-outlined text-[13px]">schedule</span>${window.formatAgendaDuration(window.resolveAgendaTurnoDuration(t))}</span></p>
                     
                     <div class="flex items-center gap-3 pt-4 border-t" style="border-color: #e2e8f0;">
                         <button onclick="window.confirmarTurnoAdmin('${t.id}')" class="flex-1 bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold py-2.5 rounded-xl transition-colors flex items-center justify-center gap-1 shadow-sm shadow-amber-500/20">
@@ -957,7 +988,7 @@ window.renderAgendaTurnos = function(data, searchTerm = '', profTerm = '') {
                                 <button onclick="window.contactarWhatsApp('${t.id}')" class="text-emerald-600 bg-emerald-50 hover:bg-emerald-100 p-1.5 rounded-lg transition-colors flex items-center justify-center border border-emerald-100" title="Enviar WhatsApp"><span class="material-symbols-outlined text-[18px]">chat</span></button>
                             </div>
                             ${t.metodo_pago ? `<p class="text-sm mb-1 flex items-center gap-2" style="color: #475569;"><span class="material-symbols-outlined text-[18px] text-slate-500">payments</span> <span class="font-medium">${t.metodo_pago}</span></p>` : ''}
-                            <p class="text-sm mb-5 flex items-center gap-2" style="color: #475569;"><span class="material-symbols-outlined text-[18px] text-slate-500">spa</span> <span class="font-medium">${escapeHtml(t.servicio || '')}</span></p>
+                            <p class="text-sm mb-5 flex flex-wrap items-center gap-2" style="color: #475569;"><span class="material-symbols-outlined text-[18px] text-slate-500">spa</span> <span class="font-medium">${escapeHtml(t.servicio || '')}</span> <span class="inline-flex items-center gap-0.5 text-[11px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md"><span class="material-symbols-outlined text-[13px]">schedule</span>${window.formatAgendaDuration(window.resolveAgendaTurnoDuration(t))}</span></p>
                             <div class="flex items-center gap-3 pt-4 border-t" style="border-color: #e2e8f0;">
                                 <button onclick="window.confirmarTurnoAdmin('${t.id}')" class="flex-1 bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold py-2.5 rounded-xl transition-colors flex items-center justify-center gap-1 shadow-sm shadow-amber-500/20">
                                     <span class="material-symbols-outlined text-[18px]">check</span> Confirmar
@@ -1052,7 +1083,7 @@ window.renderAgendaTurnos = function(data, searchTerm = '', profTerm = '') {
                                     <button onclick="window.contactarWhatsApp('${t.id}')" class="text-emerald-600 bg-emerald-50 hover:bg-emerald-100 p-1.5 rounded-lg transition-colors flex items-center justify-center border border-emerald-100" title="Enviar WhatsApp"><span class="material-symbols-outlined text-[18px]">chat</span></button>
                                 </div>
                                 ${t.metodo_pago ? `<p class="text-sm mb-1 flex items-center gap-2" style="color: #475569;"><span class="material-symbols-outlined text-[18px] text-slate-500">payments</span> <span class="font-medium">${t.metodo_pago}</span></p>` : ''}
-                                <p class="text-sm mb-5 flex items-center gap-2" style="color: #475569;"><span class="material-symbols-outlined text-[18px] text-slate-500">${tIcon}</span> <span class="font-medium">${escapeHtml(t.servicio || '')}</span></p>
+                                <p class="text-sm mb-5 flex flex-wrap items-center gap-2" style="color: #475569;"><span class="material-symbols-outlined text-[18px] text-slate-500">${tIcon}</span> <span class="font-medium">${escapeHtml(t.servicio || '')}</span> <span class="inline-flex items-center gap-0.5 text-[11px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md"><span class="material-symbols-outlined text-[13px]">schedule</span>${window.formatAgendaDuration(window.resolveAgendaTurnoDuration(t))}</span></p>
                                 <div class="flex items-center gap-3 pt-4 border-t" style="border-color: #e2e8f0;">
                                     <button onclick="window.enviarAvisoConfirmacion('${t.id}')" class="text-xs sm:text-sm font-bold py-2.5 px-3 rounded-xl transition-all flex items-center justify-center gap-1.5 border bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100 shadow-2xs cursor-pointer" title="Avisar al cliente que su turno está confirmado">
                                         <span class="material-symbols-outlined text-[17px] text-emerald-600">mark_chat_read</span> Avisar
@@ -1128,7 +1159,7 @@ window.renderAgendaTurnos = function(data, searchTerm = '', profTerm = '') {
                                 <button onclick="window.contactarWhatsApp('${t.id}')" class="text-emerald-600 bg-emerald-50 hover:bg-emerald-100 p-1.5 rounded-lg transition-colors flex items-center justify-center border border-emerald-100" title="Enviar WhatsApp"><span class="material-symbols-outlined text-[18px]">chat</span></button>
                             </div>
                             ${t.metodo_pago ? `<p class="text-sm mb-1 flex items-center gap-2" style="color: #475569;"><span class="material-symbols-outlined text-[18px] text-slate-500">payments</span> <span class="font-medium">${t.metodo_pago}</span></p>` : ''}
-                            <p class="text-sm mb-5 flex items-center gap-2" style="color: #475569;"><span class="material-symbols-outlined text-[18px] text-slate-500">${tIcon}</span> <span class="font-medium">${escapeHtml(t.servicio || '')}</span></p>
+                            <p class="text-sm mb-5 flex flex-wrap items-center gap-2" style="color: #475569;"><span class="material-symbols-outlined text-[18px] text-slate-500">${tIcon}</span> <span class="font-medium">${escapeHtml(t.servicio || '')}</span> <span class="inline-flex items-center gap-0.5 text-[11px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md"><span class="material-symbols-outlined text-[13px]">schedule</span>${window.formatAgendaDuration(window.resolveAgendaTurnoDuration(t))}</span></p>
                             <div class="flex items-center gap-3 pt-4 border-t" style="border-color: #e2e8f0;">
                                 <button onclick="window.enviarAvisoConfirmacion('${t.id}')" class="text-xs sm:text-sm font-bold py-2.5 px-3 rounded-xl transition-all flex items-center justify-center gap-1.5 border bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100 shadow-2xs cursor-pointer" title="Avisar al cliente que su turno está confirmado">
                                     <span class="material-symbols-outlined text-[17px] text-emerald-600">mark_chat_read</span> Avisar
@@ -1214,7 +1245,7 @@ window.renderAgendaTurnos = function(data, searchTerm = '', profTerm = '') {
                                 <button onclick="window.contactarWhatsApp('${t.id}')" class="text-emerald-600 bg-emerald-50 hover:bg-emerald-100 p-1.5 rounded-lg transition-colors flex items-center justify-center border border-emerald-100" title="Enviar WhatsApp"><span class="material-symbols-outlined text-[18px]">chat</span></button>
                             </div>
                             ${t.metodo_pago ? `<p class="text-sm mb-1 flex items-center gap-2" style="color: #475569;"><span class="material-symbols-outlined text-[18px] text-slate-500">payments</span> <span class="font-medium">${t.metodo_pago}</span></p>` : ''}
-                            <p class="text-sm mb-4 flex items-center gap-2" style="color: #475569;"><span class="material-symbols-outlined text-[18px] text-slate-500">${tHistIcon}</span> <span class="font-medium">${escapeHtml(t.servicio || '')}</span></p>
+                            <p class="text-sm mb-4 flex flex-wrap items-center gap-2" style="color: #475569;"><span class="material-symbols-outlined text-[18px] text-slate-500">${tHistIcon}</span> <span class="font-medium">${escapeHtml(t.servicio || '')}</span> <span class="inline-flex items-center gap-0.5 text-[11px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md"><span class="material-symbols-outlined text-[13px]">schedule</span>${window.formatAgendaDuration(window.resolveAgendaTurnoDuration(t))}</span></p>
                             <div class="flex items-center gap-3 pt-3 border-t" style="border-color: #e2e8f0;">
                                 <button onclick="window.cancelarTurnoAdmin('${t.id}')" class="bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold py-2 px-3 rounded-xl transition-colors flex items-center justify-center border border-red-100 gap-1" title="Eliminar turno">
                                     <span class="material-symbols-outlined text-[16px]">delete</span> Eliminar
@@ -1303,7 +1334,7 @@ window.renderAgendaTurnos = function(data, searchTerm = '', profTerm = '') {
                                     </span>
                                     <p class="text-base sm:text-lg font-extrabold mb-1.5 leading-tight tracking-tight line-through opacity-70" style="color: #1e293b;">${escapeHtml(t.cliente_nombre || (t.nombre + ' ' + (t.apellido || '')))}</p>
                                     <div class="p-2 rounded-xl" style="background-color: #f8fafc;">
-                                        <p class="text-xs font-semibold flex items-center gap-2" style="color: #475569;"><span class="material-symbols-outlined text-[16px] opacity-70">spa</span> <span class="break-words">${escapeHtml(t.servicio || '')}</span></p>
+                                        <p class="text-xs font-semibold flex flex-wrap items-center gap-2" style="color: #475569;"><span class="material-symbols-outlined text-[16px] opacity-70">spa</span> <span class="break-words">${escapeHtml(t.servicio || '')}</span> <span class="text-[10px] font-bold text-slate-500 bg-white border border-slate-200 px-1.5 py-0.5 rounded">${window.formatAgendaDuration(window.resolveAgendaTurnoDuration(t))}</span></p>
                                     </div>
                                 </div>
                             </div>
@@ -1587,7 +1618,7 @@ function renderPapeleraModalList(list) {
                     <h4 class="font-bold text-slate-900 text-sm sm:text-base line-through opacity-80">${clienteName}</h4>
                     <p class="text-[11px] text-slate-500 font-medium mt-0.5 flex flex-wrap items-center gap-2">
                         <span>📅 ${t.fecha} • ${t.hora} hs</span>
-                        <span>✂️ ${escapeHtml(t.servicio || '')}</span>
+                        <span>✂️ ${escapeHtml(t.servicio || '')} (${window.formatAgendaDuration(window.resolveAgendaTurnoDuration(t))})</span>
                         ${celular ? `<span>📱 ${celular}</span>` : ''}
                     </p>
                 </div>

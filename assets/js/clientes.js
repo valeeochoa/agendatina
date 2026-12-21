@@ -2444,11 +2444,13 @@ function renderGrillaSemanal() {
                             fecha: d.fechaStr,
                             hora: c.hora,
                             profesional: c.profesional,
-                            cupoMaximo: c.cupoMaximo
+                            cupoMaximo: c.cupoMaximo,
+                            duracion: parseInt(c.duracion || 30, 10) || 30
                         }).replace(/"/g, '&quot;');
 
                         const [ch, cm] = String(c.hora || '09:00').split(':').map(Number);
                         const durMin = parseInt(c.duracion || 30, 10) || 30;
+                        const durLabel = durMin >= 60 ? (durMin % 60 === 0 ? (durMin === 60 ? '1 hora' : `${durMin / 60} horas`) : `${Math.floor(durMin / 60)} h ${durMin % 60} min`) : `${durMin} min`;
                         const endTot = ((isNaN(ch) ? 9 : ch) * 60) + (isNaN(cm) ? 0 : cm) + durMin;
                         const horaFin = `${String(Math.floor(endTot / 60) % 24).padStart(2, '0')}:${String(endTot % 60).padStart(2, '0')}`;
 
@@ -2464,7 +2466,7 @@ function renderGrillaSemanal() {
                             <div onclick="abrirModalDetalleClaseFromCard('${jsonCardData}')" ${cardStyle} class="border rounded-lg p-2 shadow-2xs hover:shadow-sm transition-all cursor-pointer group">
                                 <div class="flex flex-wrap items-center justify-between gap-1 mb-1">
                                     <span ${timePillStyle} class="inline-flex items-center gap-0.5 text-[10px] font-black px-1.5 py-0.5 rounded border whitespace-nowrap">
-                                        <span class="material-symbols-outlined text-[11px]">schedule</span> ${c.hora} - ${horaFin}
+                                        <span class="material-symbols-outlined text-[11px]">schedule</span> ${c.hora} - ${horaFin} · ${durLabel}
                                     </span>
                                     ${badgeOcupacion}
                                 </div>
@@ -2546,6 +2548,7 @@ function renderGrillaSemanal() {
 
                     const [ch, cm] = String(c.hora || '09:00').split(':').map(Number);
                     const durMin = parseInt(c.duracion || 30, 10) || 30;
+                    const durLabelM = durMin >= 60 ? (durMin % 60 === 0 ? (durMin === 60 ? '1 hora' : `${durMin / 60} horas`) : `${Math.floor(durMin / 60)} h ${durMin % 60} min`) : `${durMin} min`;
                     const endTot = ((isNaN(ch) ? 9 : ch) * 60) + (isNaN(cm) ? 0 : cm) + durMin;
                     const horaFin = `${String(Math.floor(endTot / 60) % 24).padStart(2, '0')}:${String(endTot % 60).padStart(2, '0')}`;
 
@@ -2571,7 +2574,8 @@ function renderGrillaSemanal() {
                         fecha: d.fechaStr,
                         hora: c.hora,
                         profesional: c.profesional,
-                        cupoMaximo: c.cupoMaximo
+                        cupoMaximo: c.cupoMaximo,
+                        duracion: durMin
                     }).replace(/"/g, '&quot;');
 
                     const barStyle = isCustom ? `style="width: ${pctOcupacion}%; background-color: ${svcHex};"` : `style="width: ${pctOcupacion}%;"`;
@@ -2581,7 +2585,7 @@ function renderGrillaSemanal() {
                         <div onclick="abrirModalDetalleClaseFromCard('${jsonCardData}')" style="background-color: ${svcHex}12; border-color: ${svcHex}45; border-left: 4px solid ${svcHex};" class="border rounded-xl p-3 active:scale-[0.99] transition-all cursor-pointer">
                             <div class="flex items-center justify-between gap-2 mb-1.5">
                                 <span style="background-color: ${svcHex}1F; color: ${svcHex}; border-color: ${svcHex}40;" class="inline-flex items-center gap-1 text-xs font-black px-2 py-0.5 rounded-md border">
-                                    <span class="material-symbols-outlined text-[13px]">schedule</span> ${c.hora} - ${horaFin}
+                                    <span class="material-symbols-outlined text-[13px]">schedule</span> ${c.hora} - ${horaFin} · ${durLabelM}
                                 </span>
                                 ${badgeOcupacion}
                             </div>
@@ -2674,7 +2678,13 @@ function abrirModalDetalleClase(data) {
     // Título y encabezado
     document.getElementById('modalDetalleClaseServicioNombre').textContent = data.servicioNombre;
     document.getElementById('modalDetalleClaseTitulo').textContent = data.servicioNombre;
-    document.getElementById('modalDetalleClaseHora').textContent = data.hora;
+    const svcMatch = Array.isArray(semanaData?.servicios) ? semanaData.servicios.find(s => String(s.id) === String(data.servicioId)) : null;
+    const durM = parseInt(data.duracion || svcMatch?.duracion || svcMatch?.duracion_minutos || 30, 10) || 30;
+    const durMText = durM >= 60 ? (durM % 60 === 0 ? (durM === 60 ? '1 hora' : `${durM / 60} horas`) : `${Math.floor(durM / 60)} h ${durM % 60} min`) : `${durM} min`;
+    const [mh, mm] = String(data.hora || '09:00').split(':').map(Number);
+    const mEnd = ((isNaN(mh) ? 9 : mh) * 60) + (isNaN(mm) ? 0 : mm) + durM;
+    const mHoraFin = `${String(Math.floor(mEnd / 60) % 24).padStart(2, '0')}:${String(mEnd % 60).padStart(2, '0')}`;
+    document.getElementById('modalDetalleClaseHora').textContent = `${data.hora} - ${mHoraFin} (${durMText})`;
     document.getElementById('modalDetalleClaseProf').textContent = data.profesional || 'Instructor';
 
     // Formatear fecha bonita

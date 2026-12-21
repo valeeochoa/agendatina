@@ -1584,7 +1584,7 @@
                                     <h4 class="font-black text-slate-900 text-lg sm:text-xl">${c.servicio}</h4>
                                     <p class="text-xs font-bold text-slate-600 flex flex-wrap items-center gap-3 pt-1">
                                         <span class="flex items-center gap-1 text-[#FC8712]"><span class="material-symbols-outlined text-[16px]">calendar_month</span> ${dateFmt}</span>
-                                        <span class="flex items-center gap-1 text-slate-700"><span class="material-symbols-outlined text-[16px]">schedule</span> ${timeFmt}</span>
+                                        <span class="flex items-center gap-1 text-slate-700"><span class="material-symbols-outlined text-[16px]">schedule</span> ${timeFmt} · ${formatDuracionText(c.duracion_minutos || c.duracion || 30)}</span>
                                         <span class="flex items-center gap-1 text-slate-500"><span class="material-symbols-outlined text-[16px]">person</span> ${c.profesional || 'Instructor'}</span>
                                     </p>
                                 </div>
@@ -1766,7 +1766,7 @@
                                 <h5 class="font-bold text-slate-800 text-sm sm:text-base leading-snug">${c.servicio}</h5>
                                 <div class="text-xs text-slate-500 flex flex-wrap items-center gap-x-3 gap-y-1 mt-1">
                                     <span class="inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">calendar_month</span> ${hDateFmt}</span>
-                                    <span class="inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">schedule</span> ${hTimeFmt}</span>
+                                    <span class="inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">schedule</span> ${hTimeFmt} · ${formatDuracionText(c.duracion_minutos || c.duracion || 30)}</span>
                                     <span class="inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">person</span> ${c.profesional || 'Instructor'}</span>
                                 </div>
                             </div>

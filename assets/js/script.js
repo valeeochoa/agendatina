@@ -1109,11 +1109,15 @@ window.openEditTurnoModal = function (id) {
         const servSelect = document.getElementById('editTurnoServicio');
         servSelect.innerHTML = '';
 
-        // Servicios únicos
+        // Servicios únicos (mostrando siempre la duración)
         const uniqueServNames = [...new Set(servs.map(s => s.nombre))];
         uniqueServNames.forEach(s => {
+            const matchS = servs.find(item => item.nombre === s);
+            const durMin = parseInt(matchS?.duracion || matchS?.duracion_minutos || 0, 10) || 0;
+            const durFmt = durMin > 0 ? (durMin >= 60 ? (durMin % 60 === 0 ? `${durMin / 60} h` : `${Math.floor(durMin / 60)} h ${durMin % 60} min`) : `${durMin} min`) : '';
+            const label = durFmt ? `${s} (${durFmt})` : s;
             const selected = s === turno.servicio ? 'selected' : '';
-            servSelect.innerHTML += `<option value="${s}" ${selected}>${s}</option>`;
+            servSelect.innerHTML += `<option value="${s}" ${selected}>${label}</option>`;
         });
 
         // Profesionales
@@ -1840,77 +1844,40 @@ function loadDashboardData() {
             subscriptionData.priceFormatted = formattedPrice;
             checkSubscription(subscriptionData);
 
-            // --- ONBOARDING WIDGET (TUTORIAL & TOUR VIRTUAL) ---
+            // --- CUESTIONARIO DE CONFIGURACIÓN INICIAL (reemplaza Primeros Pasos; se oculta al completarse) ---
             const onboardingWidget = document.getElementById('onboardingWidget');
             if (onboardingWidget) {
-                if (isProfUser) {
+                const isDemoUser = (window.currentUserData && window.currentUserData.email && window.currentUserData.email.includes('demo')) ||
+                    (business && (business.ruta === 'demo' || business.subdominio === 'demo' || business.is_demo === true)) ||
+                    sessionStorage.getItem('is_demo_user') === 'true';
+
+                const hasConfig = Boolean(webData && webData.dias_trabajo && String(webData.dias_trabajo).trim() !== '');
+                const hasServices = Array.isArray(services) && services.length > 0;
+                const cuestionarioCompletado = parseInt(business?.cuestionario_completado || 0, 10) === 1;
+                const isAlreadyConfiguredLegacy = (hasConfig && hasServices);
+
+                if (isProfUser || (!isDemoUser && (cuestionarioCompletado || isAlreadyConfiguredLegacy))) {
                     onboardingWidget.classList.add('hidden');
                     onboardingWidget.style.display = 'none';
                 } else {
-                    let hasConfig = webData.dias_trabajo && webData.dias_trabajo.trim() !== '';
-                    let hasServices = Array.isArray(services) && services.length > 0;
-                    let hasTurnos = Array.isArray(turnos) && turnos.length > 0;
-
-                    const isDemoUser = (window.currentUserData && window.currentUserData.email && window.currentUserData.email.includes('demo')) ||
-                        (business && (business.ruta === 'demo' || business.subdominio === 'demo' || business.is_demo === true)) ||
-                        sessionStorage.getItem('is_demo_user') === 'true';
-
-                    // En cuentas reales se oculta al completar los 3 pasos. En cuentas DEMO permanece SIEMPRE visible.
-                    if (hasConfig && hasServices && hasTurnos && !isDemoUser) {
-                        onboardingWidget.classList.add('hidden');
-                        onboardingWidget.style.display = 'none';
-                    } else {
-                        onboardingWidget.classList.remove('hidden');
-                        onboardingWidget.style.display = 'block';
-
-                        const step1Icon = document.getElementById('step1Icon');
-                        const step1Text = document.getElementById('step1Text');
-                        if (hasConfig && !isDemoUser) {
-                            if (step1Icon) { step1Icon.innerHTML = '<span class="material-symbols-outlined text-white text-xs">check</span>'; step1Icon.className = 'w-6 h-6 rounded bg-emerald-500 text-white flex items-center justify-center shrink-0'; }
-                            if (step1Text) {
-                                step1Text.classList.add('line-through', 'text-slate-400');
-                                const desc = step1Text.parentElement.nextElementSibling;
-                                if (desc) desc.classList.add('line-through', 'opacity-50');
-                                const link = desc ? desc.nextElementSibling : null;
-                                if (link) link.style.display = 'none';
-                            }
-                        }
-
-                        const step2Icon = document.getElementById('step2Icon');
-                        const step2Text = document.getElementById('step2Text');
-                        const step2Link = document.getElementById('step2Link');
-                        if (step2Link) step2Link.href = 'servicios.html';
-
-                        if (hasServices && !isDemoUser) {
-                            if (step2Icon) { step2Icon.innerHTML = '<span class="material-symbols-outlined text-white text-xs">check</span>'; step2Icon.className = 'w-6 h-6 rounded bg-emerald-500 text-white flex items-center justify-center shrink-0'; }
-                            if (step2Text) {
-                                step2Text.classList.add('line-through', 'text-slate-400');
-                                const desc = step2Text.parentElement.nextElementSibling;
-                                if (desc) desc.classList.add('line-through', 'opacity-50');
-                                const link = desc ? desc.nextElementSibling : null;
-                                if (link) link.style.display = 'none';
-                            }
-                        }
-
-                        const step3Link = document.getElementById('step3Link');
-                        const step3Icon = document.getElementById('step3Icon');
-                        const step3Text = document.getElementById('step3Text');
-                        if (hasConfig && hasServices && step3Link) {
-                            step3Link.classList.remove('opacity-50', 'pointer-events-none');
-                            step3Link.href = (business.ruta || business.subdominio) ? '/' + (business.ruta || business.subdominio) : '#';
-                        }
-                        if (hasTurnos && !isDemoUser) {
-                            if (step3Icon) { step3Icon.innerHTML = '<span class="material-symbols-outlined text-white text-xs">check</span>'; step3Icon.className = 'w-6 h-6 rounded bg-emerald-500 text-white flex items-center justify-center shrink-0'; }
-                            if (step3Text) {
-                                step3Text.classList.add('line-through', 'text-slate-400');
-                                const desc = step3Text.parentElement.nextElementSibling;
-                                if (desc) desc.classList.add('line-through', 'opacity-50');
-                                const link = desc ? desc.nextElementSibling : null;
-                                if (link) link.style.display = 'none';
-                            }
-                        }
+                    onboardingWidget.classList.remove('hidden');
+                    onboardingWidget.style.display = 'block';
+                    if (typeof window.initSetupQuestionnaire === 'function') {
+                        window.initSetupQuestionnaire({
+                            business: business || {},
+                            webData: webData || {},
+                            services: Array.isArray(services) ? services : [],
+                            planStr: String(planStr || ''),
+                            profCount: profCount,
+                            isDemoUser: isDemoUser
+                        });
                     }
                 }
+            }
+
+            // Inicializar buscador inteligente de módulos en el Dashboard
+            if (typeof window.initDashboardModuleSearch === 'function') {
+                window.initDashboardModuleSearch(webData || {}, business || {});
             }
 
             // --- QUICK STATS EN EL HERO ---
@@ -6602,3 +6569,542 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     window.checkUserMultipleBusinesses();
 });
+
+// =========================================================================
+// CUESTIONARIO DE CONFIGURACIÓN INICIAL (DASHBOARD)
+// =========================================================================
+(function () {
+    const qState = {
+        step: 1,
+        totalSteps: 3,
+        rubro: '',
+        modalidad: 'turnos',
+        days: new Set(['1', '2', '3', '4', '5', '6']),
+        canAddProfs: false,
+        maxProfSlots: 0,
+        isPremium: false,
+        bound: false,
+        isDemoUser: false
+    };
+
+    function showQError(msg) {
+        const box = document.getElementById('qErrorMsg');
+        const txt = document.getElementById('qErrorText');
+        if (!box || !txt) return;
+        if (!msg) {
+            box.classList.add('hidden');
+            txt.textContent = '';
+        } else {
+            txt.textContent = msg;
+            box.classList.remove('hidden');
+        }
+    }
+
+    function updateQModalidadUI() {
+        const mod = qState.modalidad;
+        document.querySelectorAll('.q-mod-card').forEach(card => {
+            const radio = card.querySelector('input[type="radio"]');
+            const active = radio && radio.value === mod;
+            if (radio) radio.checked = active;
+            card.classList.toggle('border-primary', active);
+            card.classList.toggle('bg-primary/5', active);
+            card.classList.toggle('border-slate-200', !active);
+            card.classList.toggle('bg-white', !active);
+        });
+        document.querySelectorAll('.q-svc-cupo-wrap').forEach(w => {
+            w.classList.toggle('hidden', mod === 'turnos');
+        });
+        document.querySelectorAll('.q-svc-tipo-wrap').forEach(w => {
+            w.classList.toggle('hidden', mod !== 'ambos');
+        });
+    }
+
+    function updateQCalUI() {
+        const checked = document.querySelector('input[name="qTipoCalendario"]:checked');
+        const val = checked ? checked.value : 'clasico';
+        document.querySelectorAll('.q-cal-card').forEach(card => {
+            const radio = card.querySelector('input[type="radio"]');
+            const active = radio && radio.value === val;
+            card.classList.toggle('border-primary', active);
+            card.classList.toggle('bg-primary/5', active);
+            card.classList.toggle('border-slate-200', !active);
+            card.classList.toggle('bg-white', !active);
+        });
+    }
+
+    function renderQStep() {
+        showQError('');
+        const { step, totalSteps } = qState;
+        for (let i = 1; i <= 4; i++) {
+            const el = document.getElementById('qStep' + i);
+            if (el) el.classList.toggle('hidden', i !== step);
+        }
+
+        const badge = document.getElementById('qStepBadge');
+        if (badge) badge.textContent = `Paso ${step} de ${totalSteps}`;
+        const bar = document.getElementById('qProgressBar');
+        if (bar) bar.style.width = `${Math.round((step / totalSteps) * 100)}%`;
+
+        document.querySelectorAll('#qStepIndicators [data-qind]').forEach(ind => {
+            const num = parseInt(ind.getAttribute('data-qind'), 10);
+            if (num === 4 && !qState.canAddProfs) {
+                ind.classList.add('hidden');
+                ind.classList.remove('flex');
+                return;
+            }
+            if (num === 4 && qState.canAddProfs) {
+                ind.classList.remove('hidden');
+                ind.classList.add('flex');
+            }
+            if (num === step) {
+                ind.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary text-white whitespace-nowrap';
+            } else if (num < step) {
+                ind.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-700 whitespace-nowrap';
+            } else {
+                ind.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 text-slate-500 whitespace-nowrap';
+            }
+        });
+
+        const btnPrev = document.getElementById('qBtnPrev');
+        const btnNext = document.getElementById('qBtnNext');
+        const btnSubmit = document.getElementById('qBtnSubmit');
+        if (btnPrev) btnPrev.classList.toggle('hidden', step === 1);
+        if (btnNext) btnNext.classList.toggle('hidden', step >= totalSteps);
+        if (btnSubmit) btnSubmit.classList.toggle('hidden', step < totalSteps);
+    }
+
+    window.addQuestionnaireServiceRow = function () {
+        const container = document.getElementById('qServicesContainer');
+        if (!container) return;
+        const row = document.createElement('div');
+        row.className = 'q-svc-row grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end bg-slate-50 border border-slate-200 rounded-xl p-3 relative';
+        const hideTipo = qState.modalidad !== 'ambos' ? 'hidden' : '';
+        const hideCupo = qState.modalidad === 'turnos' ? 'hidden' : '';
+        row.innerHTML = `
+            <div class="sm:col-span-5">
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Nombre del servicio *</label>
+                <input type="text" class="q-svc-nombre w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-semibold outline-none focus:border-primary" placeholder="Ej: Corte de cabello, Limpieza facial...">
+            </div>
+            <div class="sm:col-span-3">
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Duración *</label>
+                <select class="q-svc-duracion w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-xs font-semibold outline-none focus:border-primary">
+                    <option value="15">15 min</option>
+                    <option value="30">30 min</option>
+                    <option value="45">45 min</option>
+                    <option value="60" selected>1 hora (60 min)</option>
+                    <option value="75">1 h 15 min</option>
+                    <option value="90">1 h 30 min</option>
+                    <option value="120">2 horas</option>
+                    <option value="150">2 h 30 min</option>
+                    <option value="180">3 horas</option>
+                </select>
+            </div>
+            <div class="sm:col-span-3">
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Precio ($)</label>
+                <input type="number" min="0" step="100" class="q-svc-precio w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-semibold outline-none focus:border-primary" placeholder="Ej: 12000">
+            </div>
+            <div class="sm:col-span-1 flex justify-end">
+                <button type="button" onclick="if(document.querySelectorAll('.q-svc-row').length>1){this.closest('.q-svc-row').remove();}" class="w-8 h-8 rounded-lg bg-white hover:bg-rose-50 text-slate-400 hover:text-rose-600 border border-slate-200 flex items-center justify-center cursor-pointer transition-colors" title="Quitar servicio">
+                    <span class="material-symbols-outlined text-[16px]">delete</span>
+                </button>
+            </div>
+            <div class="q-svc-tipo-wrap ${hideTipo} sm:col-span-6">
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Modalidad</label>
+                <select onchange="const cw=this.closest('.q-svc-row').querySelector('.q-svc-cupo-wrap'); if(cw) cw.classList.toggle('hidden', this.value!=='alumnos');" class="q-svc-tipo w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-xs font-semibold outline-none focus:border-primary">
+                    <option value="calendario">Turno individual</option>
+                    <option value="alumnos">Clase grupal con cupos</option>
+                </select>
+            </div>
+            <div class="q-svc-cupo-wrap ${hideCupo} sm:col-span-6">
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Cupos por clase</label>
+                <input type="number" min="2" max="200" value="10" class="q-svc-cupo w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-semibold outline-none focus:border-primary">
+            </div>
+        `;
+        container.appendChild(row);
+    };
+
+    window.addQuestionnaireProfRow = function () {
+        const container = document.getElementById('qProfsContainer');
+        if (!container) return;
+        const currentRows = container.querySelectorAll('.q-prof-row').length;
+        if (!qState.isPremium && currentRows >= qState.maxProfSlots) {
+            showQError(`Tu plan permite agregar hasta ${qState.maxProfSlots} profesional(es) adicional(es).`);
+            return;
+        }
+        showQError('');
+        const row = document.createElement('div');
+        row.className = 'q-prof-row grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end bg-slate-50 border border-slate-200 rounded-xl p-3';
+        row.innerHTML = `
+            <div class="sm:col-span-4">
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Nombre completo *</label>
+                <input type="text" class="q-prof-nombre w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-semibold outline-none focus:border-primary" placeholder="Ej: Camila Pérez">
+            </div>
+            <div class="sm:col-span-4">
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Correo electrónico *</label>
+                <input type="email" class="q-prof-email w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-semibold outline-none focus:border-primary" placeholder="camila@email.com">
+            </div>
+            <div class="sm:col-span-3">
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Contraseña inicial</label>
+                <input type="password" class="q-prof-pass w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-semibold outline-none focus:border-primary" placeholder="Opcional (mín. 6)">
+            </div>
+            <div class="sm:col-span-1 flex justify-end">
+                <button type="button" onclick="this.closest('.q-prof-row').remove();" class="w-8 h-8 rounded-lg bg-white hover:bg-rose-50 text-slate-400 hover:text-rose-600 border border-slate-200 flex items-center justify-center cursor-pointer transition-colors" title="Quitar profesional">
+                    <span class="material-symbols-outlined text-[16px]">delete</span>
+                </button>
+            </div>
+        `;
+        container.appendChild(row);
+    };
+
+    function validateQStep(step) {
+        if (step === 1) {
+            if (!qState.rubro) {
+                showQError('Elegí el tipo de negocio para continuar.');
+                return false;
+            }
+            if (qState.rubro === 'Otro') {
+                const otro = (document.getElementById('qRubroOtro')?.value || '').trim();
+                if (!otro) {
+                    showQError('Escribí de qué rubro es tu negocio.');
+                    return false;
+                }
+            }
+        } else if (step === 2) {
+            if (qState.days.size === 0) {
+                showQError('Seleccioná al menos un día de atención.');
+                return false;
+            }
+            const ap = document.getElementById('qHoraApertura')?.value || '';
+            const ci = document.getElementById('qHoraCierre')?.value || '';
+            if (!ap || !ci || ci <= ap) {
+                showQError('La hora de cierre debe ser posterior a la hora de apertura.');
+                return false;
+            }
+            const di = document.getElementById('qDescansoInicio')?.value || '';
+            const df = document.getElementById('qDescansoFin')?.value || '';
+            if ((di && !df) || (!di && df) || (di && df && df <= di)) {
+                showQError('Revisá el horario de descanso (completá ambos y que el fin sea posterior al inicio).');
+                return false;
+            }
+        } else if (step === 3) {
+            const rows = Array.from(document.querySelectorAll('.q-svc-row'));
+            const valid = rows.filter(r => (r.querySelector('.q-svc-nombre')?.value || '').trim() !== '' && parseInt(r.querySelector('.q-svc-duracion')?.value || 0, 10) > 0);
+            if (valid.length === 0) {
+                showQError('Cargá al menos un servicio con nombre y duración para activar tu calendario.');
+                return false;
+            }
+        }
+        showQError('');
+        return true;
+    }
+
+    window.questionnaireNextStep = function () {
+        if (!validateQStep(qState.step)) return;
+        if (qState.step < qState.totalSteps) {
+            qState.step++;
+            renderQStep();
+        }
+    };
+
+    window.questionnairePrevStep = function () {
+        if (qState.step > 1) {
+            qState.step--;
+            renderQStep();
+        }
+    };
+
+    window.submitSetupQuestionnaire = async function () {
+        for (let i = 1; i <= 3; i++) {
+            if (!validateQStep(i)) {
+                qState.step = i;
+                renderQStep();
+                return;
+            }
+        }
+
+        const servicios = Array.from(document.querySelectorAll('.q-svc-row')).map(r => {
+            const nombre = (r.querySelector('.q-svc-nombre')?.value || '').trim();
+            const duracion = parseInt(r.querySelector('.q-svc-duracion')?.value || 0, 10);
+            const precio = parseFloat(r.querySelector('.q-svc-precio')?.value || 0) || 0;
+            const tipoEl = r.querySelector('.q-svc-tipo');
+            const tipo_servicio = qState.modalidad === 'clases' ? 'alumnos' : (qState.modalidad === 'turnos' ? 'calendario' : (tipoEl ? tipoEl.value : 'calendario'));
+            const cupo_maximo = tipo_servicio === 'alumnos' ? (parseInt(r.querySelector('.q-svc-cupo')?.value || 10, 10) || 10) : 1;
+            return { nombre, duracion, precio, tipo_servicio, cupo_maximo };
+        }).filter(s => s.nombre !== '' && s.duracion > 0);
+
+        const profesionales = [];
+        if (qState.canAddProfs) {
+            const profRows = Array.from(document.querySelectorAll('.q-prof-row'));
+            for (const r of profRows) {
+                const nombre = (r.querySelector('.q-prof-nombre')?.value || '').trim();
+                const email = (r.querySelector('.q-prof-email')?.value || '').trim();
+                const password = (r.querySelector('.q-prof-pass')?.value || '').trim();
+                if (!nombre && !email) continue;
+                if (!nombre || !email || !email.includes('@')) {
+                    showQError('Completá nombre y correo válido para cada profesional (o quitá la fila vacía).');
+                    return;
+                }
+                if (password && password.length < 6) {
+                    showQError(`La contraseña de ${nombre} debe tener al menos 6 caracteres (o dejala vacía).`);
+                    return;
+                }
+                profesionales.push({ nombre, email, password });
+            }
+        }
+
+        const calChecked = document.querySelector('input[name="qTipoCalendario"]:checked');
+        const payload = {
+            rubro: qState.rubro,
+            rubro_otro: (document.getElementById('qRubroOtro')?.value || '').trim(),
+            modalidad: qState.modalidad,
+            whatsapp: (document.getElementById('qWhatsapp')?.value || '').trim(),
+            dias_trabajo: Array.from(qState.days).join(','),
+            hora_apertura: document.getElementById('qHoraApertura')?.value || '09:00',
+            hora_cierre: document.getElementById('qHoraCierre')?.value || '18:00',
+            hora_descanso_inicio: document.getElementById('qDescansoInicio')?.value || '',
+            hora_descanso_fin: document.getElementById('qDescansoFin')?.value || '',
+            tipo_calendario: calChecked ? calChecked.value : 'clasico',
+            servicios,
+            profesionales
+        };
+
+        const btnSubmit = document.getElementById('qBtnSubmit');
+        const btnText = document.getElementById('qBtnSubmitText');
+        if (btnSubmit) btnSubmit.disabled = true;
+        if (btnText) btnText.textContent = 'Guardando configuración...';
+        showQError('');
+
+        try {
+            const res = await fetch('backend/guardar_cuestionario.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                showQError(data.error || 'No se pudo guardar la configuración. Intentá de nuevo.');
+                if (btnSubmit) btnSubmit.disabled = false;
+                if (btnText) btnText.textContent = 'Guardar y activar mi página';
+                return;
+            }
+
+            const widget = document.getElementById('onboardingWidget');
+            if (widget) {
+                widget.classList.add('hidden');
+                widget.style.display = 'none';
+            }
+            if (typeof showToast === 'function') {
+                showToast('¡Listo! Tu calendario y servicios ya quedaron configurados.', 'success');
+            }
+            setTimeout(() => window.location.reload(), 1200);
+        } catch (err) {
+            showQError('Error de conexión al guardar. Verificá tu internet e intentá nuevamente.');
+            if (btnSubmit) btnSubmit.disabled = false;
+            if (btnText) btnText.textContent = 'Guardar y activar mi página';
+        }
+    };
+
+    window.initSetupQuestionnaire = function (ctx) {
+        const planLow = String(ctx.planStr || '').toLowerCase();
+        const isPremium = planLow.includes('premium') || planLow.includes('completo');
+        const maxProfs = isPremium ? 99 : Math.max(1, parseInt(ctx.profCount || ctx.business?.max_profesionales || 1, 10));
+        qState.isPremium = isPremium;
+        qState.canAddProfs = isPremium || maxProfs > 1;
+        qState.maxProfSlots = isPremium ? 99 : Math.max(0, maxProfs - 1);
+        qState.totalSteps = qState.canAddProfs ? 4 : 3;
+        qState.isDemoUser = Boolean(ctx.isDemoUser);
+
+        const badge = document.getElementById('qProfSlotsBadge');
+        if (badge) {
+            badge.textContent = isPremium ? 'Ilimitados (Plan Premium)' : `Hasta ${qState.maxProfSlots} adicional(es)`;
+        }
+
+        const webData = ctx.webData || {};
+        if (webData.whatsapp_contacto) {
+            const wEl = document.getElementById('qWhatsapp');
+            if (wEl && !wEl.value) wEl.value = webData.whatsapp_contacto;
+        }
+        if (webData.hora_apertura) {
+            const hA = document.getElementById('qHoraApertura');
+            if (hA) hA.value = String(webData.hora_apertura).substring(0, 5);
+        }
+        if (webData.hora_cierre) {
+            const hC = document.getElementById('qHoraCierre');
+            if (hC) hC.value = String(webData.hora_cierre).substring(0, 5);
+        }
+        if (webData.tipo_calendario) {
+            const r = document.querySelector(`input[name="qTipoCalendario"][value="${webData.tipo_calendario === 'semanal' ? 'semanal' : 'clasico'}"]`);
+            if (r) r.checked = true;
+        }
+
+        if (!qState.bound) {
+            qState.bound = true;
+
+            document.querySelectorAll('.q-rubro-chip').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    qState.rubro = btn.getAttribute('data-rubro') || '';
+                    document.querySelectorAll('.q-rubro-chip').forEach(b => {
+                        const act = b === btn;
+                        b.classList.toggle('border-primary', act);
+                        b.classList.toggle('bg-primary/10', act);
+                        b.classList.toggle('text-primary', act);
+                        b.classList.toggle('border-slate-200', !act);
+                        b.classList.toggle('text-slate-700', !act);
+                    });
+                    const otroInput = document.getElementById('qRubroOtro');
+                    if (otroInput) otroInput.classList.toggle('hidden', qState.rubro !== 'Otro');
+                    showQError('');
+                });
+            });
+
+            document.querySelectorAll('input[name="qModalidad"]').forEach(r => {
+                r.addEventListener('change', () => {
+                    qState.modalidad = r.value;
+                    updateQModalidadUI();
+                });
+            });
+
+            document.querySelectorAll('.q-day-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const day = btn.getAttribute('data-day');
+                    if (qState.days.has(day)) {
+                        qState.days.delete(day);
+                        btn.className = 'q-day-btn px-3.5 py-2 rounded-xl border text-xs font-bold bg-white text-slate-600 border-slate-200 cursor-pointer transition-all';
+                    } else {
+                        qState.days.add(day);
+                        btn.className = 'q-day-btn px-3.5 py-2 rounded-xl border text-xs font-bold bg-primary text-white border-primary cursor-pointer transition-all';
+                    }
+                });
+            });
+
+            document.querySelectorAll('input[name="qTipoCalendario"]').forEach(r => {
+                r.addEventListener('change', updateQCalUI);
+            });
+        }
+
+        const svcContainer = document.getElementById('qServicesContainer');
+        if (svcContainer && svcContainer.children.length === 0) {
+            window.addQuestionnaireServiceRow();
+        }
+        const profContainer = document.getElementById('qProfsContainer');
+        if (profContainer && profContainer.children.length === 0 && qState.canAddProfs) {
+            window.addQuestionnaireProfRow();
+        }
+
+        updateQModalidadUI();
+        updateQCalUI();
+        renderQStep();
+    };
+})();
+
+// =========================================================================
+// BUSCADOR INTELIGENTE DE MÓDULOS (DASHBOARD)
+// =========================================================================
+window.initDashboardModuleSearch = function (webData, business) {
+    const input = document.getElementById('dashboardModuleSearch');
+    const resultsBox = document.getElementById('dashboardSearchResults');
+    const clearBtn = document.getElementById('btnClearDashSearch');
+    if (!input || !resultsBox || input.dataset.dashSearchBound === '1') return;
+    input.dataset.dashSearchBound = '1';
+
+    const calHref = (webData && webData.tipo_calendario === 'semanal') ? 'calendarioSemanal.html' : 'calendarioMensual.html';
+    const normalize = (str) => String(str || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+    const SEARCH_ITEMS = [
+        { title: 'Calendario y vista de turnos', module: 'Calendario', desc: 'Ver horarios disponibles, bloquear días y cargar turnos.', href: calHref, icon: 'calendar_month', cardId: 'cardCalendario', keywords: 'calendario turno fecha bloquear dia libre feriado mensual semanal horario' },
+        { title: 'Bloquear días o feriados', module: 'Calendario', desc: 'Desactivar uno o varios días para que no reserven.', href: calHref, icon: 'event_busy', cardId: 'cardCalendario', keywords: 'bloquear vacaciones feriado cerrar dia descanso' },
+        { title: 'Turnos pendientes y confirmados', module: 'Agenda Virtual', desc: 'Confirmar solicitudes, marcar asistencia y avisar por WhatsApp.', href: 'agenda.html', icon: 'menu_book', cardId: 'cardAgenda', keywords: 'agenda confirmar pendiente asistencia cancelar turno hoy historial vencido' },
+        { title: 'Papelera de turnos eliminados', module: 'Agenda Virtual', desc: 'Restaurar o borrar definitivamente turnos cancelados.', href: 'agenda.html', icon: 'delete', cardId: 'cardAgenda', keywords: 'papelera borrado eliminado restaurar recuperar' },
+        { title: 'Alumnos, cupos y pases', module: 'Alumnos / Clientes', desc: 'Grilla semanal de clases, pases, créditos y vencimientos.', href: 'clientes.html', icon: 'groups', cardId: 'cardClientes', keywords: 'alumnos clientes cupos clase grilla pase pases credito vencimiento gimnasio pilates asistencia' },
+        { title: 'Crear o editar servicios', module: 'Servicios', desc: 'Configurar nombre, duración, precio, cupos y colores.', href: 'servicios.html', icon: 'spa', cardId: 'cardServicios', keywords: 'servicio servicios precio duracion tiempo minuto hora cupo grupo pase paquete' },
+        { title: 'Equipo y profesionales', module: 'Equipo', desc: 'Agregar profesionales, editar correos y asignar permisos.', href: 'equipo.html', icon: 'badge', cardId: 'cardEquipo', keywords: 'profesional profesionales equipo empleado permiso rol agregar usuario' },
+        { title: 'Horarios de atención y descanso', module: 'Ajustes', desc: 'Días laborables, apertura, cierre, descanso e intervalo.', href: 'ajustes.html', icon: 'schedule', cardId: 'cardAjustes', keywords: 'horario horarios apertura cierre descanso almuerzo dia lunes sabado intervalo anticipacion' },
+        { title: 'Seña, alias y transferencias', module: 'Ajustes', desc: 'Configurar porcentaje de seña, CBU/alias y métodos de pago.', href: 'ajustes.html', icon: 'payments', cardId: 'cardAjustes', keywords: 'sena senia alias cbu transferencia pago mercado pago efectivo retencion comprobante' },
+        { title: 'Cupones de descuento', module: 'Ajustes', desc: 'Activar descuentos automáticos y fidelización de clientes.', href: 'ajustes.html', icon: 'local_offer', cardId: 'cardAjustes', keywords: 'cupon cupones descuento promo retorno fidelizacion' },
+        { title: 'Notificaciones por email y WhatsApp', module: 'Ajustes', desc: 'Resumen diario, avisos de reservas y listado de inscriptos.', href: 'ajustes.html', icon: 'notifications', cardId: 'cardAjustes', keywords: 'notificacion correo email mail whatsapp recordatorio aviso listado clase' },
+        { title: 'Página web, portada y mapa', module: 'Editar Web', desc: 'Textos, fotos, certificados, Google Maps e Instagram.', href: 'mi-web.html', icon: 'language', cardId: 'cardMiWeb', keywords: 'web pagina portada mapa google maps ubicacion certificado foto galeria instagram' },
+        { title: 'Logo, colores y enlace público', module: 'Mi Perfil', desc: 'Personalizar marca, paleta de colores y link del negocio.', href: 'perfil.html', icon: 'palette', cardId: 'cardPerfil', keywords: 'logo color colores paleta perfil enlace link url ruta nombre negocio' },
+        { title: 'Cambiar contraseña o cuenta', module: 'Mi Perfil', desc: 'Verificar correo electrónico y actualizar tu contraseña.', href: 'perfil.html', icon: 'lock', cardId: 'cardPerfil', keywords: 'contrasena clave password verificar mail correo cuenta' },
+        { title: 'Abonar plan / suscripción', module: 'Suscripción', desc: 'Ver estado de tu plan, vencimiento y subir comprobante.', href: 'pago.html', icon: 'credit_card', keywords: 'plan pagar pago suscripcion comprobante factura vencer vencimiento precio' },
+        { title: 'Estadísticas y métricas', module: 'Estadísticas', desc: 'Visitas, ingresos estimados y servicios más reservados.', href: 'estadisticas.html', icon: 'analytics', cardId: 'cardEstadisticas', keywords: 'estadistica estadisticas metrica reporte ingreso visita grafico' },
+        { title: 'Manual de uso', module: 'Ayuda', desc: 'Guía paso a paso para aprovechar todas las funciones.', href: 'manual.html', icon: 'help', keywords: 'ayuda manual tutorial guia duda soporte' }
+    ];
+
+    function isItemVisible(item) {
+        if (!item.cardId) return true;
+        const card = document.getElementById(item.cardId);
+        if (!card) return true;
+        if (card.classList.contains('hidden') || card.style.display === 'none') return false;
+        return true;
+    }
+
+    function renderResults(query) {
+        const q = normalize(query).trim();
+        if (clearBtn) clearBtn.classList.toggle('hidden', q === '');
+        if (!q) {
+            resultsBox.classList.add('hidden');
+            resultsBox.innerHTML = '';
+            return;
+        }
+
+        const terms = q.split(/\s+/).filter(Boolean);
+        const matches = SEARCH_ITEMS.filter(item => {
+            if (!isItemVisible(item)) return false;
+            const hay = normalize(`${item.title} ${item.module} ${item.desc} ${item.keywords}`);
+            return terms.every(t => hay.includes(t));
+        });
+
+        if (matches.length === 0) {
+            resultsBox.innerHTML = `
+                <div class="px-5 py-6 text-center text-xs text-slate-500">
+                    <span class="material-symbols-outlined text-2xl text-slate-300 block mb-1">search_off</span>
+                    No encontramos un módulo para "<strong>${String(query).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]))}</strong>". Probá con <em>seña, horarios, alumnos, logo, servicios</em>.
+                </div>
+            `;
+        } else {
+            resultsBox.innerHTML = matches.map(m => `
+                <a href="${m.href}" class="flex items-center gap-3.5 px-4 py-3 hover:bg-slate-50 border-b last:border-b-0 border-slate-100 transition-colors group">
+                    <div class="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                        <span class="material-symbols-outlined text-[19px]">${m.icon}</span>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="text-sm font-bold text-slate-800 group-hover:text-primary transition-colors">${m.title}</span>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">${m.module}</span>
+                        </div>
+                        <p class="text-xs text-slate-500 truncate">${m.desc}</p>
+                    </div>
+                    <span class="material-symbols-outlined text-[18px] text-slate-300 group-hover:text-primary shrink-0">arrow_forward</span>
+                </a>
+            `).join('');
+        }
+        resultsBox.classList.remove('hidden');
+    }
+
+    input.addEventListener('input', () => renderResults(input.value));
+    input.addEventListener('focus', () => { if (input.value.trim()) renderResults(input.value); });
+    input.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            resultsBox.classList.add('hidden');
+        } else if (e.key === 'Enter') {
+            const firstLink = resultsBox.querySelector('a');
+            if (firstLink) {
+                e.preventDefault();
+                window.location.href = firstLink.getAttribute('href');
+            }
+        }
+    });
+    if (clearBtn) {
+        clearBtn.addEventListener('click', () => {
+            input.value = '';
+            renderResults('');
+            input.focus();
+        });
+    }
+    document.addEventListener('click', (e) => {
+        const wrapper = document.getElementById('dashboardSearchWrapper');
+        if (wrapper && !wrapper.contains(e.target)) {
+            resultsBox.classList.add('hidden');
+        }
+    });
+};
