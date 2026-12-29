@@ -29,7 +29,9 @@ if ($rol !== 'admin') {
     exit;
 }
 
-// Auto-migraciones transparentes
+// Auto-migraciones transparentes (una sola vez por versión)
+$_cuestMigFlag = sys_get_temp_dir() . '/agendatina_mig_cuest_' . (int)@filemtime(__FILE__) . '.flag';
+if (!file_exists($_cuestMigFlag)) {
 $migrations = [
     ["SELECT rubro FROM negocios LIMIT 1", "ALTER TABLE negocios ADD COLUMN rubro VARCHAR(100) DEFAULT NULL"],
     ["SELECT cuestionario_completado FROM negocios LIMIT 1", "ALTER TABLE negocios ADD COLUMN cuestionario_completado TINYINT(1) DEFAULT 0"],
@@ -60,6 +62,8 @@ foreach ($migrations as $mig) {
             $pdo->exec($mig[1]);
         } catch (Throwable $ex) {}
     }
+}
+@file_put_contents($_cuestMigFlag, '1');
 }
 
 $raw = file_get_contents('php://input');

@@ -3,7 +3,9 @@ header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/conexion.php';
 
 try {
-    // Asegurar que la tabla y columnas existan sin sobreescribir valores del Superadmin
+    // Asegurar que la tabla y columnas existan sin sobreescribir valores del Superadmin (una sola vez por versión)
+    $_preciosMigFlag = sys_get_temp_dir() . '/agendatina_mig_precios_' . (int)@filemtime(__FILE__) . '.flag';
+    if (!file_exists($_preciosMigFlag)) {
     $pdo->exec("CREATE TABLE IF NOT EXISTS configuracion_global (
         id INT PRIMARY KEY DEFAULT 1,
         precio_basico DECIMAL(10,2) DEFAULT 8889,
@@ -46,6 +48,8 @@ try {
         try { $pdo->exec("ALTER TABLE configuracion_global ADD COLUMN pago_alias VARCHAR(120) NOT NULL DEFAULT 'valentina.ochoa'"); } catch(Exception $ex) {}
         try { $pdo->exec("ALTER TABLE configuracion_global ADD COLUMN pago_titular VARCHAR(160) NOT NULL DEFAULT 'Ochoa Olguin Valentina'"); } catch(Exception $ex) {}
         try { $pdo->exec("ALTER TABLE configuracion_global ADD COLUMN pago_cbu VARCHAR(60) DEFAULT ''"); } catch(Exception $ex) {}
+    }
+    @file_put_contents($_preciosMigFlag, '1');
     }
 
     $stmt = $pdo->query("SELECT precio_basico, precio_intermedio, precio_premium, descuento_porcentaje, descuento_hasta, COALESCE(dias_prueba_defecto, 30) AS dias_prueba_defecto, COALESCE(alumnos_incluidos_premium, 100) AS alumnos_incluidos_premium, COALESCE(precio_alumno_extra_premium, 1000) AS precio_alumno_extra_premium, COALESCE(prem_desc_100_200, 20) AS prem_desc_100_200, COALESCE(prem_desc_300_400, 30) AS prem_desc_300_400, COALESCE(prem_desc_400_500, 40) AS prem_desc_400_500, COALESCE(prem_desc_500_600, 50) AS prem_desc_500_600, COALESCE(NULLIF(TRIM(pago_alias), ''), 'valentina.ochoa') AS pago_alias, COALESCE(NULLIF(TRIM(pago_titular), ''), 'Ochoa Olguin Valentina') AS pago_titular, COALESCE(TRIM(pago_cbu), '') AS pago_cbu FROM configuracion_global ORDER BY id ASC LIMIT 1");

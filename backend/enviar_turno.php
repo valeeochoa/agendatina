@@ -236,7 +236,9 @@ $message = "
 </html>
 ";
 
-// --- GUARDAR EN BASE DE DATOS PARA LA AGENDA VIRTUAL ---
+// --- GUARDAR EN BASE DE DATOS PARA LA AGENDA VIRTUAL (auto-migraciones una sola vez por versión) ---
+$_enviarMigFlag = sys_get_temp_dir() . '/agendatina_mig_enviar_' . (int)@filemtime(__FILE__) . '.flag';
+if (!file_exists($_enviarMigFlag)) {
 try { $pdo->query("SELECT profesional FROM turnos LIMIT 1"); } 
 catch(\Throwable $e) { try { $pdo->exec("ALTER TABLE turnos ADD COLUMN profesional VARCHAR(255) DEFAULT 'Cualquiera (Sin preferencia)'"); } catch(\Throwable $ex) {} }
 
@@ -349,6 +351,8 @@ foreach ([
 ] as $colPn => $defPn) {
     try { $pdo->query("SELECT $colPn FROM personal_negocio LIMIT 1"); }
     catch(\Throwable $ePn) { try { $pdo->exec("ALTER TABLE personal_negocio ADD COLUMN $colPn $defPn"); } catch(\Throwable $ePn2) {} }
+}
+@file_put_contents($_enviarMigFlag, '1');
 }
 
 $cuponAplicadoCodigo = null;

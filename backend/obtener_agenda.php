@@ -43,7 +43,9 @@ try {
         error_log("Error during auto-deletion cleanup: " . $delEx->getMessage());
     }
 
-    // 1. MIGRACIÓN: Crear índice compuesto si no existe (Optimización extrema de lectura)
+    // 1. MIGRACIÓN: Crear índice compuesto y asegurar columnas (una sola vez por versión)
+    $_agendaMigFlag = sys_get_temp_dir() . '/agendatina_mig_agenda_' . (int)@filemtime(__FILE__) . '.flag';
+    if (!file_exists($_agendaMigFlag)) {
     try { $pdo->exec("ALTER TABLE turnos ADD INDEX idx_negocio_fecha (id_negocio, fecha)"); } 
     catch (Exception $e) { /* El índice ya existe, continuamos silenciosamente */ }
 
@@ -68,6 +70,8 @@ try {
     foreach ($columnas as $columna => $tipo) {
         try { $pdo->query("SELECT $columna FROM turnos LIMIT 1"); } 
         catch (Exception $e) { try { $pdo->exec("ALTER TABLE turnos ADD COLUMN $columna $tipo"); } catch(Exception $ex) {} }
+    }
+    @file_put_contents($_agendaMigFlag, '1');
     }
 
     // Auto-liberar turnos pendientes de confirmación tras 1 hora (3600 seg) si son con seña / transferencia

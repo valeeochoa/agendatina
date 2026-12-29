@@ -3,7 +3,9 @@ header('Content-Type: application/json; charset=utf-8');
 
 require_once __DIR__ . '/conexion.php';
 
-// Auto-crear tabla de clientes_negocio si no existe
+// Auto-crear tabla y asegurar columnas una sola vez por versión
+$_cliMigFlag = sys_get_temp_dir() . '/agendatina_mig_clientes_' . (int)@filemtime(__FILE__) . '.flag';
+if (!file_exists($_cliMigFlag)) {
 try {
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS clientes_negocio (
@@ -61,6 +63,8 @@ catch(Exception $e) { try { $pdo->exec("ALTER TABLE servicios ADD COLUMN grupo_p
 
 try { $pdo->query("SELECT limite_alumnos FROM negocios LIMIT 1"); } 
 catch(Exception $e) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN limite_alumnos INT DEFAULT NULL"); } catch(Exception $ex) {} }
+@file_put_contents($_cliMigFlag, '1');
+}
 
 
 

@@ -5,13 +5,33 @@ try {
     require_once __DIR__ . '/conexion.php';
     header('Content-Type: application/json; charset=utf-8');
 
-    // Auto-migración para garantizar la existencia de la columna subdominio
-    try { 
-        $pdo->query("SELECT subdominio FROM negocios LIMIT 1"); 
-    } catch(Throwable $eSub) { 
-        try { 
-            $pdo->exec("ALTER TABLE negocios ADD COLUMN subdominio VARCHAR(100) DEFAULT NULL"); 
-        } catch(Throwable $exSub) {} 
+    // Auto-migraciones consolidadas (una sola vez por versión del archivo)
+    $_perfilMigFlag = sys_get_temp_dir() . '/agendatina_mig_perfil_' . (int)@filemtime(__FILE__) . '.flag';
+    if (!file_exists($_perfilMigFlag)) {
+        $perfilMigrations = [
+            ["SELECT subdominio FROM negocios LIMIT 1", "ALTER TABLE negocios ADD COLUMN subdominio VARCHAR(100) DEFAULT NULL"],
+            ["SELECT email_verificado FROM usuarios LIMIT 1", "ALTER TABLE usuarios ADD COLUMN email_verificado TINYINT DEFAULT 0"],
+            ["SELECT wpp_enviados_mes FROM negocios LIMIT 1", "ALTER TABLE negocios ADD COLUMN wpp_enviados_mes INT DEFAULT 0"],
+            ["SELECT mes_wpp_contador FROM negocios LIMIT 1", "ALTER TABLE negocios ADD COLUMN mes_wpp_contador VARCHAR(7) DEFAULT NULL"],
+            ["SELECT codigo_descuento FROM negocios LIMIT 1", "ALTER TABLE negocios ADD COLUMN codigo_descuento VARCHAR(50) DEFAULT NULL"],
+            ["SELECT precio_pactado FROM negocios LIMIT 1", "ALTER TABLE negocios ADD COLUMN precio_pactado DECIMAL(10,2) DEFAULT NULL"],
+            ["SELECT fecha_precio_pactado FROM negocios LIMIT 1", "ALTER TABLE negocios ADD COLUMN fecha_precio_pactado DATETIME DEFAULT CURRENT_TIMESTAMP"],
+            ["SELECT aviso_cambio_precio FROM negocios LIMIT 1", "ALTER TABLE negocios ADD COLUMN aviso_cambio_precio TINYINT(1) DEFAULT 0"],
+            ["SELECT descuento_aplicado_pct FROM negocios LIMIT 1", "ALTER TABLE negocios ADD COLUMN descuento_aplicado_pct INT DEFAULT 0"],
+            ["SELECT motivo_rechazo_pago FROM negocios LIMIT 1", "ALTER TABLE negocios ADD COLUMN motivo_rechazo_pago TEXT DEFAULT NULL"],
+            ["SELECT rubro FROM negocios LIMIT 1", "ALTER TABLE negocios ADD COLUMN rubro VARCHAR(100) DEFAULT NULL"],
+            ["SELECT cuestionario_completado FROM negocios LIMIT 1", "ALTER TABLE negocios ADD COLUMN cuestionario_completado TINYINT(1) DEFAULT 0"],
+            ["SELECT cuestionario_json FROM negocios LIMIT 1", "ALTER TABLE negocios ADD COLUMN cuestionario_json LONGTEXT DEFAULT NULL"],
+            ["SELECT cuestionario_fecha FROM negocios LIMIT 1", "ALTER TABLE negocios ADD COLUMN cuestionario_fecha DATETIME DEFAULT NULL"],
+            ["SELECT id FROM notificaciones LIMIT 1", "CREATE TABLE notificaciones (id INT AUTO_INCREMENT PRIMARY KEY, id_negocio INT NULL, titulo VARCHAR(255), mensaje TEXT, fecha DATETIME DEFAULT CURRENT_TIMESTAMP)"],
+            ["SELECT metadata_json FROM notificaciones LIMIT 1", "ALTER TABLE notificaciones ADD COLUMN metadata_json TEXT DEFAULT NULL"],
+            ["SELECT rol_destino FROM notificaciones LIMIT 1", "ALTER TABLE notificaciones ADD COLUMN rol_destino VARCHAR(50) DEFAULT 'todos'"],
+        ];
+        foreach ($perfilMigrations as $pm) {
+            try { $pdo->query($pm[0]); }
+            catch (Throwable $ePm) { try { $pdo->exec($pm[1]); } catch (Throwable $exPm) {} }
+        }
+        @file_put_contents($_perfilMigFlag, '1');
     }
 
     // Verificación de sesión con auto-instanciación aislada para el entorno Demo
@@ -113,9 +133,6 @@ try {
         }
 
         // Obtener datos de usuario
-        try { $pdo->query("SELECT email_verificado FROM usuarios LIMIT 1"); } 
-        catch(Throwable $e) { try { $pdo->exec("ALTER TABLE usuarios ADD COLUMN email_verificado TINYINT DEFAULT 0"); } catch(Throwable $ex) {} }
-
         $stmtU = $pdo->prepare("SELECT nombre_completo, email, email_verificado FROM usuarios WHERE id = ?");
         $stmtU->execute([$id_usuario]);
         $user = $stmtU->fetch(PDO::FETCH_ASSOC);
@@ -126,43 +143,6 @@ try {
             $user['permisos'] = $ctxPerfil['permisos'];
             $_SESSION['permisos'] = $user['permisos'];
         }
-
-        // Auto-Migración para contador mensual de WhatsApp y Descuentos por negocio
-        try { $pdo->query("SELECT wpp_enviados_mes FROM negocios LIMIT 1"); } 
-        catch(Throwable $e) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN wpp_enviados_mes INT DEFAULT 0"); } catch(Throwable $ex) {} }
-        
-        try { $pdo->query("SELECT mes_wpp_contador FROM negocios LIMIT 1"); } 
-        catch(Throwable $e) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN mes_wpp_contador VARCHAR(7) DEFAULT NULL"); } catch(Throwable $ex) {} }
-
-        try { $pdo->query("SELECT codigo_descuento FROM negocios LIMIT 1"); } 
-        catch(Throwable $e) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN codigo_descuento VARCHAR(50) DEFAULT NULL"); } catch(Throwable $ex) {} }
-        
-        try { $pdo->query("SELECT precio_pactado FROM negocios LIMIT 1"); } 
-        catch(Throwable $e) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN precio_pactado DECIMAL(10,2) DEFAULT NULL"); } catch(Throwable $ex) {} }
-
-        try { $pdo->query("SELECT fecha_precio_pactado FROM negocios LIMIT 1"); } 
-        catch(Throwable $e) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN fecha_precio_pactado DATETIME DEFAULT CURRENT_TIMESTAMP"); } catch(Throwable $ex) {} }
-
-        try { $pdo->query("SELECT aviso_cambio_precio FROM negocios LIMIT 1"); } 
-        catch(Throwable $e) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN aviso_cambio_precio TINYINT(1) DEFAULT 0"); } catch(Throwable $ex) {} }
-
-        try { $pdo->query("SELECT descuento_aplicado_pct FROM negocios LIMIT 1"); } 
-        catch(Throwable $e) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN descuento_aplicado_pct INT DEFAULT 0"); } catch(Throwable $ex) {} }
-
-        try { $pdo->query("SELECT motivo_rechazo_pago FROM negocios LIMIT 1"); } 
-        catch(Throwable $e) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN motivo_rechazo_pago TEXT DEFAULT NULL"); } catch(Throwable $ex) {} }
-
-        try { $pdo->query("SELECT rubro FROM negocios LIMIT 1"); } 
-        catch(Throwable $e) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN rubro VARCHAR(100) DEFAULT NULL"); } catch(Throwable $ex) {} }
-
-        try { $pdo->query("SELECT cuestionario_completado FROM negocios LIMIT 1"); } 
-        catch(Throwable $e) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN cuestionario_completado TINYINT(1) DEFAULT 0"); } catch(Throwable $ex) {} }
-
-        try { $pdo->query("SELECT cuestionario_json FROM negocios LIMIT 1"); } 
-        catch(Throwable $e) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN cuestionario_json LONGTEXT DEFAULT NULL"); } catch(Throwable $ex) {} }
-
-        try { $pdo->query("SELECT cuestionario_fecha FROM negocios LIMIT 1"); } 
-        catch(Throwable $e) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN cuestionario_fecha DATETIME DEFAULT NULL"); } catch(Throwable $ex) {} }
 
         // Reseteo mensual automático si cambió el mes (YYYY-MM)
         $currentMonthStr = date('Y-m');
@@ -397,15 +377,6 @@ try {
         }
 
         // Notificaciones
-        try { $pdo->query("SELECT id FROM notificaciones LIMIT 1"); } 
-        catch(Throwable $e) { 
-            try { $pdo->exec("CREATE TABLE notificaciones (id INT AUTO_INCREMENT PRIMARY KEY, id_negocio INT NULL, titulo VARCHAR(255), mensaje TEXT, fecha DATETIME DEFAULT CURRENT_TIMESTAMP)"); } catch(Throwable $ex) {}
-        }
-        try { $pdo->query("SELECT metadata_json FROM notificaciones LIMIT 1"); } 
-        catch(Throwable $e) { try { $pdo->exec("ALTER TABLE notificaciones ADD COLUMN metadata_json TEXT DEFAULT NULL"); } catch(Throwable $ex) {} }
-        try { $pdo->query("SELECT rol_destino FROM notificaciones LIMIT 1"); } 
-        catch(Throwable $e) { try { $pdo->exec("ALTER TABLE notificaciones ADD COLUMN rol_destino VARCHAR(50) DEFAULT 'todos'"); } catch(Throwable $ex) {} }
-
         $notificaciones = [];
         try {
             if ($userRole === 'admin') {

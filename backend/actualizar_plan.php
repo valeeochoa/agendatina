@@ -1,17 +1,31 @@
 <?php
 ob_start();
 ini_set('display_errors', 0);
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/conexion.php';
 
 if (!isset($_SESSION['user_id']) || !isset($_SESSION['id_negocio'])) {
+    http_response_code(401);
     echo json_encode(['success' => false, 'error' => 'No autorizado. Inicia sesión.']);
     exit;
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    http_response_code(405);
     echo json_encode(['success' => false, 'error' => 'Método no permitido.']);
+    exit;
+}
+
+// Verificar que el usuario sea administrador del negocio (no un profesional del equipo)
+$stmtRol = $pdo->prepare("SELECT rol_en_local FROM personal_negocio WHERE id_negocio = ? AND id_usuario = ? LIMIT 1");
+$stmtRol->execute([$_SESSION['id_negocio'], $_SESSION['user_id']]);
+if ($stmtRol->fetchColumn() !== 'admin') {
+    http_response_code(403);
+    if (ob_get_length()) ob_clean();
+    echo json_encode(['success' => false, 'error' => 'Solo el administrador del negocio puede modificar el plan.']);
     exit;
 }
 
@@ -138,7 +152,14 @@ try {
             }
 
             $precioUno = round($rawBase * (100 - $discPct) / 100);
-            $profCount = max(1, (int)($business['max_profesionales'] ?? 1));
+            if ($currentRank === 3 || (int)($business['max_profesionales'] ?? 1) > 5) {
+                $stmtTeamCnt = $pdo->prepare("SELECT COUNT(*) FROM personal_negocio WHERE id_negocio = ?");
+                $stmtTeamCnt->execute([$id_negocio]);
+                $newMaxProfs = max(1, min(5, (int)$stmtTeamCnt->fetchColumn()));
+            } else {
+                $newMaxProfs = max(1, min(5, (int)($business['max_profesionales'] ?? 1)));
+            }
+            $profCount = $newMaxProfs;
             if ($profCount === 1) {
                 $nuevoPrecioPactado = $precioUno;
             } else {
@@ -148,15 +169,42 @@ try {
         }
     } catch (Exception $ePactado) {}
 
-    try { $pdo->query("SELECT precio_pactado FROM negocios LIMIT 1"); } 
-    catch(Exception $eCol) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN precio_pactado DECIMAL(10,2) DEFAULT NULL"); } catch(Exception $eCol2) {} }
+    if (!isset($newMaxProfs)) {
+        if ($currentRank === 3 || (int)($business['max_profesionales'] ?? 1) > 5) {
+            $stmtTeamCnt = $pdo->prepare("SELECT COUNT(*) FROM personal_negocio WHERE id_negocio = ?");
+            $stmtTeamCnt->execute([$id_negocio]);
+            $newMaxProfs = max(1, min(5, (int)$stmtTeamCnt->fetchColumn()));
+        } else {
+            $newMaxProfs = max(1, min(5, (int)($business['max_profesionales'] ?? 1)));
+        }
+    }
+
+    $_updPlanMigFlag = sys_get_temp_dir() . '/agendatina_mig_actplan_' . (int)@filemtime(__FILE__) . '.flag';
+    if (!file_exists($_updPlanMigFlag)) {
+        try { $pdo->query("SELECT precio_pactado FROM negocios LIMIT 1"); }
+        catch(Exception $eCol) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN precio_pactado DECIMAL(10,2) DEFAULT NULL"); } catch(Exception $eCol2) {} }
+        try {
+            $pdo->exec("CREATE TABLE IF NOT EXISTS `historial_cambios_negocio` (
+                `id` INT AUTO_INCREMENT PRIMARY KEY,
+                `id_negocio` INT NOT NULL,
+                `tipo_evento` VARCHAR(50) NOT NULL,
+                `valor_anterior` VARCHAR(100) DEFAULT NULL,
+                `valor_nuevo` VARCHAR(100) DEFAULT NULL,
+                `detalle` TEXT DEFAULT NULL,
+                `origen` VARCHAR(50) DEFAULT 'cliente',
+                `fecha` DATETIME DEFAULT CURRENT_TIMESTAMP,
+                KEY `idx_negocio_fecha` (`id_negocio`, `fecha`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        } catch(Throwable $eTbl) {}
+        @file_put_contents($_updPlanMigFlag, '1');
+    }
 
     if ($planNormalizado === 'Premium') {
         $stmtUp = $pdo->prepare("UPDATE negocios SET plan = ?, precio_pactado = ?, max_profesionales = 999 WHERE id = ?");
         $stmtUp->execute([$planNormalizado, $nuevoPrecioPactado, $id_negocio]);
     } else {
-        $stmtUp = $pdo->prepare("UPDATE negocios SET plan = ?, precio_pactado = ? WHERE id = ?");
-        $stmtUp->execute([$planNormalizado, $nuevoPrecioPactado, $id_negocio]);
+        $stmtUp = $pdo->prepare("UPDATE negocios SET plan = ?, precio_pactado = ?, max_profesionales = ? WHERE id = ?");
+        $stmtUp->execute([$planNormalizado, $nuevoPrecioPactado, $newMaxProfs, $id_negocio]);
     }
 
     // Actualizar también la sesión del usuario activo
@@ -171,18 +219,6 @@ try {
 
     // Registrar en historial_cambios_negocio
     try {
-        $pdo->exec("CREATE TABLE IF NOT EXISTS `historial_cambios_negocio` (
-            `id` INT AUTO_INCREMENT PRIMARY KEY,
-            `id_negocio` INT NOT NULL,
-            `tipo_evento` VARCHAR(50) NOT NULL,
-            `valor_anterior` VARCHAR(100) DEFAULT NULL,
-            `valor_nuevo` VARCHAR(100) DEFAULT NULL,
-            `detalle` TEXT DEFAULT NULL,
-            `origen` VARCHAR(50) DEFAULT 'cliente',
-            `fecha` DATETIME DEFAULT CURRENT_TIMESTAMP,
-            KEY `idx_negocio_fecha` (`id_negocio`, `fecha`)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-
         $stmtHist = $pdo->prepare("INSERT INTO historial_cambios_negocio (id_negocio, tipo_evento, valor_anterior, valor_nuevo, detalle, origen, fecha) VALUES (?, 'cambio_plan', ?, ?, ?, 'cliente', NOW())");
         $stmtHist->execute([$id_negocio, $nombrePlanAnterior, $nombrePlanDisplay, $descAlerta]);
     } catch(Throwable $eHist) {}
@@ -209,8 +245,10 @@ try {
         'plan' => $planNormalizado,
         'is_downgrade' => $isDowngrade
     ]);
-} catch (Exception $e) {
+} catch (Throwable $e) {
+    error_log("Error en actualizar_plan.php: " . $e->getMessage());
+    http_response_code(500);
     if (ob_get_length()) ob_clean();
-    echo json_encode(['success' => false, 'error' => 'Error en base de datos: ' . $e->getMessage()]);
+    echo json_encode(['success' => false, 'error' => 'No pudimos actualizar tu plan en este momento. Intentá nuevamente.']);
 }
 ?>

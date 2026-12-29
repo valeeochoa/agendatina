@@ -33,10 +33,40 @@ require_once __DIR__ . '/conexion.php';
 // Forzar modo de excepciones para evitar fallos silenciosos en la base de datos (Ej: al hacer DELETE)
 $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
+/**
+ * Resuelve la fecha real del último pago: prioriza la fecha en que el cliente subió
+ * el comprobante (no la fecha en que el SuperAdmin lo aprobó).
+ */
+function resolveFechaUltimoComprobante(PDO $pdo, int $idNegocio, int $comprobanteId = 0): string {
+    try {
+        if ($comprobanteId > 0) {
+            $st = $pdo->prepare("SELECT fecha_pago FROM comprobantes_pago WHERE id = ? AND id_negocio = ? LIMIT 1");
+            $st->execute([$comprobanteId, $idNegocio]);
+            $f = $st->fetchColumn();
+            if (!empty($f)) return (string)$f;
+        }
+        $stLast = $pdo->prepare("SELECT fecha_pago FROM comprobantes_pago WHERE id_negocio = ? AND COALESCE(estado, '') <> 'rechazado' ORDER BY fecha_pago DESC, id DESC LIMIT 1");
+        $stLast->execute([$idNegocio]);
+        $fLast = $stLast->fetchColumn();
+        if (!empty($fLast)) return (string)$fLast;
+    } catch (Throwable $e) {}
+
+    try {
+        $stNeg = $pdo->prepare("SELECT fecha_subida_comprobante FROM negocios WHERE id = ? LIMIT 1");
+        $stNeg->execute([$idNegocio]);
+        $fSub = $stNeg->fetchColumn();
+        if (!empty($fSub)) return (string)$fSub;
+    } catch (Throwable $e) {}
+
+    return date('Y-m-d H:i:s');
+}
+
 // =========================================================================
-// Asegurar que las columnas existan dinámicamente
+// Asegurar que las columnas existan dinámicamente (una sola vez por versión)
 // Evita errores si la Base de Datos no tiene estos campos aún agregados.
 // =========================================================================
+$_adminMigFlag = sys_get_temp_dir() . '/agendatina_mig_admin_' . (int)@filemtime(__FILE__) . '.flag';
+if (!file_exists($_adminMigFlag)) {
 try { $pdo->query("SELECT plan FROM negocios LIMIT 1"); } 
 catch(Exception $e) { $pdo->exec("ALTER TABLE negocios ADD COLUMN plan VARCHAR(50) DEFAULT 'Basico'"); }
 
@@ -69,34 +99,6 @@ catch(Exception $e) { $pdo->exec("ALTER TABLE negocios ADD COLUMN ultimo_pago DA
 
 try { $pdo->query("SELECT fecha_subida_comprobante FROM negocios LIMIT 1"); }
 catch(Exception $e) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN fecha_subida_comprobante DATETIME DEFAULT NULL"); } catch(Exception $e2) {} }
-
-/**
- * Resuelve la fecha real del último pago: prioriza la fecha en que el cliente subió
- * el comprobante (no la fecha en que el SuperAdmin lo aprobó).
- */
-function resolveFechaUltimoComprobante(PDO $pdo, int $idNegocio, int $comprobanteId = 0): string {
-    try {
-        if ($comprobanteId > 0) {
-            $st = $pdo->prepare("SELECT fecha_pago FROM comprobantes_pago WHERE id = ? AND id_negocio = ? LIMIT 1");
-            $st->execute([$comprobanteId, $idNegocio]);
-            $f = $st->fetchColumn();
-            if (!empty($f)) return (string)$f;
-        }
-        $stLast = $pdo->prepare("SELECT fecha_pago FROM comprobantes_pago WHERE id_negocio = ? AND COALESCE(estado, '') <> 'rechazado' ORDER BY fecha_pago DESC, id DESC LIMIT 1");
-        $stLast->execute([$idNegocio]);
-        $fLast = $stLast->fetchColumn();
-        if (!empty($fLast)) return (string)$fLast;
-    } catch (Throwable $e) {}
-
-    try {
-        $stNeg = $pdo->prepare("SELECT fecha_subida_comprobante FROM negocios WHERE id = ? LIMIT 1");
-        $stNeg->execute([$idNegocio]);
-        $fSub = $stNeg->fetchColumn();
-        if (!empty($fSub)) return (string)$fSub;
-    } catch (Throwable $e) {}
-
-    return date('Y-m-d H:i:s');
-}
 
 try { $pdo->query("SELECT dias_prueba FROM negocios LIMIT 1"); } 
 catch(Exception $e) { $pdo->exec("ALTER TABLE negocios ADD COLUMN dias_prueba INT DEFAULT 30"); }
@@ -277,6 +279,15 @@ try { $pdo->exec("ALTER TABLE configuracion_web ADD COLUMN tipo_calendario VARCH
 // Ampliar la columna password para que no corte la encriptación
 try { $pdo->exec("ALTER TABLE usuarios MODIFY password VARCHAR(255)"); } catch(Exception $e) {}
 
+// Columnas adicionales verificadas antes en cada GET
+try { $pdo->query("SELECT email_verificado FROM usuarios LIMIT 1"); } catch (Throwable $eEv) { try { $pdo->exec("ALTER TABLE usuarios ADD COLUMN email_verificado TINYINT DEFAULT 0"); } catch (Throwable $eEv2) {} }
+try { $pdo->query("SELECT rubro FROM negocios LIMIT 1"); } catch (Throwable $eC1) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN rubro VARCHAR(100) DEFAULT NULL"); } catch (Throwable $eC1b) {} }
+try { $pdo->query("SELECT cuestionario_completado FROM negocios LIMIT 1"); } catch (Throwable $eC2) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN cuestionario_completado TINYINT(1) DEFAULT 0"); } catch (Throwable $eC2b) {} }
+try { $pdo->query("SELECT cuestionario_json FROM negocios LIMIT 1"); } catch (Throwable $eC3) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN cuestionario_json LONGTEXT DEFAULT NULL"); } catch (Throwable $eC3b) {} }
+try { $pdo->query("SELECT cuestionario_fecha FROM negocios LIMIT 1"); } catch (Throwable $eC4) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN cuestionario_fecha DATETIME DEFAULT NULL"); } catch (Throwable $eC4b) {} }
+@file_put_contents($_adminMigFlag, '1');
+}
+
 $method = $_SERVER['REQUEST_METHOD'];
 
 // =========================================================================
@@ -376,11 +387,6 @@ if ($method === 'GET') {
 
     try {
         $negocios = [];
-        try { $pdo->query("SELECT email_verificado FROM usuarios LIMIT 1"); } catch (Throwable $eEv) { try { $pdo->exec("ALTER TABLE usuarios ADD COLUMN email_verificado TINYINT DEFAULT 0"); } catch (Throwable $eEv2) {} }
-        try { $pdo->query("SELECT rubro FROM negocios LIMIT 1"); } catch (Throwable $eC1) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN rubro VARCHAR(100) DEFAULT NULL"); } catch (Throwable $eC1b) {} }
-        try { $pdo->query("SELECT cuestionario_completado FROM negocios LIMIT 1"); } catch (Throwable $eC2) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN cuestionario_completado TINYINT(1) DEFAULT 0"); } catch (Throwable $eC2b) {} }
-        try { $pdo->query("SELECT cuestionario_json FROM negocios LIMIT 1"); } catch (Throwable $eC3) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN cuestionario_json LONGTEXT DEFAULT NULL"); } catch (Throwable $eC3b) {} }
-        try { $pdo->query("SELECT cuestionario_fecha FROM negocios LIMIT 1"); } catch (Throwable $eC4) { try { $pdo->exec("ALTER TABLE negocios ADD COLUMN cuestionario_fecha DATETIME DEFAULT NULL"); } catch (Throwable $eC4b) {} }
 
         try {
             $stmt = $pdo->query("
